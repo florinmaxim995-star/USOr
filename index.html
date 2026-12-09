@@ -138,6 +138,19 @@ h3{margin:18px 0 8px;font-size:14px;color:var(--gold2);text-transform:uppercase;
 .nrow.new{border-color:var(--gold)}.nrow small{color:var(--mu);white-space:nowrap}
 .who2{margin:-4px 0 12px;padding:8px 11px;border-radius:9px;background:#2a2110;border:1px solid #5a4416;font-size:13.5px;min-height:20px}
 details.more{margin:6px 0 12px}details.more summary{cursor:pointer;color:var(--gold2);font-weight:600;margin-bottom:8px}
+.imperbar{position:sticky;top:0;z-index:30;background:#3a2f0d;border-bottom:1px solid var(--gold);color:var(--gold2);padding:7px 20px;font-size:13.5px;display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap}
+.fchips{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:12px}
+.fchip{display:flex;align-items:center;gap:7px;background:var(--panel);border:1px solid var(--bd);border-radius:20px;padding:5px 7px 5px 13px;cursor:pointer;font-size:13px;font-weight:600}
+.fchip:hover{border-color:var(--gold)}
+.fchip.on{border-color:var(--gold);background:var(--panel2);color:var(--gold2)}
+.fchip b{background:#2e2619;border-radius:14px;padding:1px 8px;font-size:12px;color:var(--mu)}
+.fchip.on b{background:var(--gold);color:#1a1205}
+.prow{display:flex;gap:10px;align-items:center;justify-content:space-between;padding:11px 13px;border:1px solid #5a4416;background:#2a2110;border-radius:10px;margin-bottom:8px}
+.prow .pa2{display:flex;gap:6px}
+.scope{display:inline-flex;border:1px solid var(--bd);border-radius:9px;overflow:hidden;margin-left:auto}
+.scope button{background:var(--panel);color:var(--mu);border:0;padding:7px 12px;cursor:pointer;font-weight:600;font-size:13px}
+.scope button.on{background:var(--gold);color:#1a1205}
+.team-card{cursor:pointer}
 .pin{letter-spacing:.5em;text-align:center;font-size:20px}
 @media(max-width:900px){.board{grid-template-columns:repeat(4,260px)}}
 </style>
@@ -171,7 +184,7 @@ const app=$('#app');
 
 let token=localStorage.getItem('uso_token')||'';
 let D=null, view=localStorage.getItem('uso_view')||'dash', modal=null;
-let F={q:'',status:'',dept:'',ev:'',mine:false}, showArch=false, TM=localStorage.getItem('uso_tm')||'board';
+let F={q:'',status:'',dept:'',ev:'',mine:false,scope:'',functie:''}, showArch=false, TM=localStorage.getItem('uso_tm')||'board';
 let L={functions:[],functie:localStorage.getItem('uso_fn')||'',mode:'otp',sent:false,masked:'',err:''};
 
 /* ---------- API ---------- */
@@ -238,9 +251,10 @@ async function refresh(silent){
 const TABS=[['dash','Panou'],['events','Evenimente'],['tasks','Task-uri'],['votes','Voturi'],['sq','Sidequest'],['team','Echipă']];
 function renderApp(){
   if(!D)return;
-  const cnt={votes:D.kpi.inVote,sq:D.kpi.newSidequests};
-  app.innerHTML=`<header class="top"><img src="${LOGO_WIDE}" alt="USO"><div class="who"><b>${esc(me().nume)}</b><small>${esc(me().functie)}${me().dept?' · '+esc(me().dept):''}</small></div>
-  <button class="btn ghost sm" data-act="refresh" title="Reîncarcă">⟳</button><button class="btn ghost sm bell" data-act="openNotif" title="Notificări">🔔${unread()?`<b class="bdg">${unread()}</b>`:''}</button><button class="btn ghost sm" data-act="openAccount">Cont</button><button class="btn ghost sm" data-act="logout">Ieșire</button></header>
+  const cnt={votes:D.kpi.inVote+(D.kpi.pendingProposals||0),sq:D.kpi.newSidequests};
+  app.innerHTML=`${D.impersonating?`<div class="imperbar">👁 Vezi ca <b>${esc(me().nume)}</b> (${esc(me().functie)}) — sesiune deschisă de ${esc(D.impersonatedByName)} <button class="btn sm ghost" data-act="stopImpersonate">Revino la contul tău</button></div>`:''}
+  <header class="top"><img src="${LOGO_WIDE}" alt="USO"><div class="who"><b>${esc(me().nume)}</b><small>${esc(me().functie)}${me().dept?' · '+esc(me().dept):''}</small></div>
+  <button class="btn ghost sm" data-act="refresh" title="Reîncarcă">⟳</button><button class="btn ghost sm bell" data-act="openNotif" title="Notificări">🔔${unread()?`<b class="bdg">${unread()}</b>`:''}</button>${D.canImpersonate&&!D.impersonating?'<button class="btn ghost sm" data-act="openImpersonate" title="Vezi ca altă funcție">👁 Vezi ca</button>':''}<button class="btn ghost sm" data-act="openAccount">Cont</button><button class="btn ghost sm" data-act="logout">Ieșire</button></header>
   <nav>${TABS.map(([k,l])=>`<button class="${view===k?'on':''}" data-act="nav" data-v="${k}">${l}${cnt[k]?`<span class="cnt">${cnt[k]}</span>`:''}</button>`).join('')}</nav>
   <main id="view">${VIEWS[view]()}</main><div class="foot"><span class="dot"></span>Sincronizat ${esc(D.serverTime)} · API v${esc(D.apiVersion)}</div>`;
 }
@@ -266,7 +280,8 @@ const VIEWS={
   ${evs.length?evs.map(evCard).join(''):'<div class="empty">Niciun eveniment.</div>'}`;
  },
  tasks(){
-  return `<div class="row sec"><h2 class="grow" style="margin:0">Task-uri</h2><div class="vtog">${[['board','Tablou'],['func','Funcții'],['list','Listă']].map(([k,l])=>`<button class="${TM===k?'on':''}" data-act="tmode" data-m="${k}">${l}</button>`).join('')}</div>${isMgr()?'<button class="btn" data-act="newTask" data-ev="GENERAL">+ Task nou</button>':''}</div>
+  return `<div class="row sec"><h2 class="grow" style="margin:0">Task-uri</h2><div class="vtog">${[['board','Tablou'],['func','Funcții'],['list','Listă']].map(([k,l])=>`<button class="${TM===k?'on':''}" data-act="tmode" data-m="${k}">${l}</button>`).join('')}</div><div class="scope">${[['','Toate'],['general','Generale'],['event','Evenimente']].map(([k,l])=>`<button class="${F.scope===k?'on':''}" data-act="scope" data-s="${k}">${l}</button>`).join('')}</div><button class="btn" data-act="newTask" data-ev="GENERAL">+ Task nou</button></div>
+  ${D.canSeeAll?funcChips():''}
   <div class="filters"><input id="fq" placeholder="Caută…" value="${esc(F.q)}"><select id="fst"><option value="">Toate statusurile</option>${opts([...new Set(D.tasks.map(t=>t.status))],F.status)}</select>
   <select id="fdp"><option value="">Toate departamentele</option>${opts([...new Set(D.tasks.map(t=>t.dept))].sort(),F.dept)}</select>
   <select id="fev"><option value="">Toate evenimentele</option>${opts([['GENERAL','Activitate generală'],['SIDEQUEST','Postări Sidequest'],...D.events.map(e=>[e.id,e.nume])],F.ev)}</select>
@@ -274,7 +289,10 @@ const VIEWS={
  },
  votes(){
   const t=D.tasks.filter(t=>VOTABLE.includes(t.tip)&&['La vot','Modificări'].includes(t.status)).sort(byDead);
-  return `<div class="sec"><div class="hd"><h2>În votare</h2></div>${t.length?t.map(x=>`<div class="trow" data-act="openTask" data-id="${esc(x.id)}"><div class="tmain"><div class="ttl">${esc(x.titlu)}</div><div class="tmeta"><span>${esc(evName(x.idEv))}</span><span>👍 ${x.pro} · 👎 ${x.contra}</span>${myVote(x.id)?'<span>✔ ai votat</span>':''}</div></div><div class="tside">${badge(x.status)}</div></div>`).join(''):'<div class="empty">Nimic în votare acum.</div>'}</div>`;
+  const canReview=me().poateVota||isMgr();
+  const props=canReview?D.tasks.filter(x=>x.status==='Propunere'):[];
+  return `${canReview?`<div class="sec"><div class="hd"><h2>Propuneri de task</h2></div>${props.length?props.map(x=>`<div class="prow"><div><b>${esc(x.titlu)}</b><div class="muted small">pentru ${esc(x.respFunctie||'nealocat')}${x.respNume?' — '+esc(x.respNume):''} · propus de ${esc(x.autorCerere)}${x.deadData?' · termen '+fmtD(x.deadData):''}</div></div><div class="pa2"><button class="btn sm" data-act="approveProp" data-id="${esc(x.id)}">✔ Aprobă</button><button class="btn sm ghost" data-act="rejectProp" data-id="${esc(x.id)}">✕ Respinge</button></div></div>`).join(''):'<div class="empty">Nicio propunere în așteptare.</div>'}</div>`:''}
+  <div class="sec"><div class="hd"><h2>În votare</h2></div>${t.length?t.map(x=>`<div class="trow" data-act="openTask" data-id="${esc(x.id)}"><div class="tmain"><div class="ttl">${esc(x.titlu)}</div><div class="tmeta"><span>${esc(evName(x.idEv))}</span><span>👍 ${x.pro} · 👎 ${x.contra}</span>${myVote(x.id)?'<span>✔ ai votat</span>':''}</div></div><div class="tside">${badge(x.status)}</div></div>`).join(''):'<div class="empty">Nimic în votare acum.</div>'}</div>`;
  },
  sq(){
   const t=D.tasks.filter(t=>t.idEv==='SIDEQUEST').sort((a,b)=>(b.id).localeCompare(a.id));
@@ -284,10 +302,16 @@ const VIEWS={
   <div class="sec"><div class="hd"><h2>Cereri</h2></div>${list(t,false)}</div>`;
  },
  team(){
-  return `<div class="grid">${D.coordStats.map(c=>`<div class="card"><b>${esc(c.functie)}</b><div class="muted small">${esc(c.nume)}${c.dept?' · '+esc(c.dept):''}</div>
+  return `<div class="grid">${D.coordStats.map(c=>`<div class="card team-card" data-act="teamFilter" data-f="${esc(c.functie)}"><b>${esc(c.functie)}</b><div class="muted small">${esc(c.nume)}${c.dept?' · '+esc(c.dept):''}</div>
   <div class="row" style="margin:10px 0 6px"><span class="badge s-prog">${c.count} active</span><span class="badge s-ok">${c.doneCount} finalizate</span></div>${c.journalUrl?linkA(c.journalUrl,'Jurnal activitate →'):'<span class="muted small">Fără jurnal încă</span>'}</div>`).join('')}</div>`;
  }
 };
+function funcChips(){
+  const byF={};D.allUsers.forEach(u=>{(byF[u.functie]=byF[u.functie]||{functie:u.functie,n:0}).n++;});
+  const active=D.tasks.filter(x=>!CLOSED.includes(x.status));
+  const rows=Object.keys(byF).sort().map(f=>({functie:f,count:active.filter(x=>x.respFunctie===f).length}));
+  return `<div class="fchips">${rows.map(r=>`<div class="fchip ${F.functie===r.functie?'on':''}" data-act="pickFunc" data-f="${esc(r.functie)}">${esc(r.functie)}<b>${r.count}</b></div>`).join('')}</div>`;
+}
 function filteredTasks(){
   let t=D.tasks.slice();
   if(F.q){const q=norm(F.q);t=t.filter(x=>norm(x.titlu+' '+x.respNume+' '+evName(x.idEv)).includes(q));}
@@ -295,6 +319,9 @@ function filteredTasks(){
   if(F.dept)t=t.filter(x=>x.dept===F.dept);
   if(F.ev)t=t.filter(x=>x.idEv===F.ev);
   if(F.mine)t=t.filter(x=>x.respEmail===me().email);
+  if(F.scope==='general')t=t.filter(x=>x.idEv==='GENERAL'||x.idEv==='SIDEQUEST');
+  if(F.scope==='event')t=t.filter(x=>x.idEv!=='GENERAL'&&x.idEv!=='SIDEQUEST');
+  if(F.functie)t=t.filter(x=>x.respFunctie===F.functie);
   return t;
 }
 const ago=ms=>{if(!ms)return '';const m=Math.floor((Date.now()-ms)/60000);if(m<1)return 'acum';if(m<60)return 'acum '+m+' min';const h=Math.floor(m/60);if(h<24)return 'acum '+h+(h===1?' oră':' ore');const d=Math.floor(h/24);return 'acum '+d+(d===1?' zi':' zile');};
@@ -327,7 +354,8 @@ function boardView(t){
 function funcView(t){
   t=t.filter(x=>showArch||x.status!=='Arhivat');
   const byMail={};D.allUsers.forEach(u=>byMail[u.email]=u);
-  const groups=D.allUsers.map(u=>({k:u.email,title:u.functie,sub:u.nume+(u.dept?' · '+u.dept:''),items:t.filter(x=>x.respEmail===u.email)}));
+  const relevant=D.canSeeAll?D.allUsers:D.allUsers.filter(u=>u.email===me().email||t.some(x=>x.respEmail===u.email));
+  const groups=relevant.map(u=>({k:u.email,title:u.functie,sub:u.nume+(u.dept?' · '+u.dept:''),items:t.filter(x=>x.respEmail===u.email)}));
   const un=t.filter(x=>!x.respEmail||!byMail[x.respEmail]);
   if(un.length)groups.push({k:'none',title:'Nealocate',sub:'Fără responsabil',items:un});
   return `<div class="fgrid">${groups.map(g=>{
@@ -366,6 +394,7 @@ function renderModal(){
     else if(modal.type==='newTask')h=mNewTask(modal.ev);
     else if(modal.type==='notif')h=notifModal();
     else if(modal.type==='account')h=mAccount();
+    else if(modal.type==='impersonate')h=mImpersonate();
   }catch(err){console.error(err);h='<p class="err">Eroare la afișare.</p>';}
   const sc=el.scrollTop;
   el.innerHTML=`<div class="mdl"><button class="x" data-act="closeModal">×</button>${h}</div>`;
@@ -444,12 +473,17 @@ function mNewEvent(){
 function mNewTask(idEv){
   const evs=D.events.filter(e=>e.status!=='Arhivat').map(e=>[e.id,e.nume]);
   const dl=D.allUsers.map(u=>`<option value="${esc(u.nume+' — '+u.functie)}"></option>`).join('')+D.allUsers.map(u=>`<option value="${esc(u.functie)}"></option>`).join('');
-  return `<h1>Task nou</h1><form data-form="newTask">${field('Ce trebuie făcut?','<input name="titlu" maxlength="150" required autofocus placeholder="ex. Pregătit sala">')}
+  return `<h1>Task nou</h1>${!isMgr()?'<p class="muted small" style="margin-top:0">Pentru tine, task-ul se adaugă direct. Pentru altă funcție, trimiți o propunere care se aprobă de un membru cu drept de vot.</p>':''}<form data-form="newTask">${field('Ce trebuie făcut?','<input name="titlu" maxlength="150" required autofocus placeholder="ex. Pregătit sala">')}
   ${field('Pentru cine? (scrie un nume SAU o funcție)','<input name="who" id="who" list="whol" autocomplete="off" placeholder="ex. Ana sau Manager PR"><datalist id="whol">'+dl+'</datalist>')}
   <div class="who2" id="whoh">Alege o persoană sau o funcție — o completez pe cealaltă. Lasă gol = nealocat.</div>
-  <details class="more"><summary>Mai multe opțiuni (opțional)</summary>${field('Eveniment','<select name="idEv">'+opts([['GENERAL','Fără eveniment (activitate generală)'],...evs],idEv||'GENERAL')+'</select>')}
+  <details class="more"><summary>Mai multe opțiuni (opțional)</summary>${evs.length?field('Eveniment','<select name="idEv">'+opts([['GENERAL','Fără eveniment (activitate generală)'],...evs],idEv||'GENERAL')+'</select>'):'<p class="muted small">Niciun eveniment activ acum — task-ul rămâne fără eveniment.</p>'}
   <div class="two">${field('Termen','<input type="date" name="deadData">')}${field('Ora','<input type="time" name="deadOra">')}</div>${field('Link','<input type="url" name="link" placeholder="https://…">')}${field('Detalii','<textarea name="copy"></textarea>')}</details>
   <button class="btn">Adaugă task</button></form>`;
+}
+function mImpersonate(){
+  const opts2=D.allUsers.filter(u=>u.email!==me().email).map(u=>`<option value="${esc(u.nume+' — '+u.functie)}"></option>`).join('');
+  return `<h1>Vezi ca altă funcție</h1><p class="muted small">Doar tu, ca VPI, poți face asta. Rămâne consemnat în jurnalul de activitate, iar celălalt cont vede un banner cât timp ești autentificat ca el.</p>
+  <form data-form="impersonate">${field('Funcție / persoană','<input name="who" list="wimp" autocomplete="off" required placeholder="ex. Manager HR sau Ana Pop"><datalist id="wimp">'+opts2+'</datalist>')}<button class="btn">Intră ca el/ea</button></form>`;
 }
 function resolveWho(q){
   q=norm(q);if(!q)return {u:null,n:0};
@@ -492,6 +526,13 @@ const ACTIONS={
  toggleArch(el){showArch=el.checked;renderApp();},
  loginMode(el){L.mode=el.dataset.m;L.err='';drawLogin();},
  tmode(el){TM=el.dataset.m;localStorage.setItem('uso_tm',TM);renderApp();},
+ scope(el){F.scope=el.dataset.s;renderApp();},
+ pickFunc(el){const f=el.dataset.f;F.functie=F.functie===f?'':f;renderApp();},
+ teamFilter(el){F.functie=el.dataset.f;F.scope='';F.dept='';F.ev='';F.mine=false;view='tasks';localStorage.setItem('uso_view',view);renderApp();},
+ openImpersonate(){openModal({type:'impersonate'});},
+ stopImpersonate(el){return run(el,async()=>{const prev=localStorage.getItem('uso_prev_token');if(!prev){localLogout();return;}localStorage.removeItem('uso_prev_token');token=prev;localStorage.setItem('uso_token',token);await refresh();});},
+ approveProp(el){return run(el,async()=>{await api('approveProposal',{idTask:el.dataset.id});await done('Propunere aprobată');});},
+ rejectProp(el){const motiv=prompt('Motivul respingerii (opțional):')||'';return run(el,async()=>{await api('rejectProposal',{idTask:el.dataset.id,motiv});await done('Propunere respinsă');});},
  otpBack(){L.sent=false;drawLogin();},
  saveTask(el){return run(el,async()=>{
    const t=curTask(),v=vals(el.closest('[data-scope]')),p={idTask:t.id};
@@ -529,7 +570,9 @@ const FORMS={
  async otpVerify(f){const v=vals(f);const r=await api('verifyOtp',{functie:L.functie,otp:v.otp});await afterLogin(r);if(!r.hasPin)toast('Poți seta un PIN din „Cont”.');},
  async loginPin(f){const v=vals(f);L.functie=v.functie;const r=await api('loginPin',{functie:v.functie,pin:v.pin});await afterLogin(r);},
  async newEvent(f){const v=vals(f);await api('addEvent',{nume:v.nume,data:v.data,internationali:v.internationali?'DA':'NU',descriere:v.descriere});modal=null;view='events';await done('Eveniment creat');},
- async newTask(f){const v=vals(f);if(v.who){const r=resolveWho(v.who);if(!r.u)throw new Error(r.n>1?'Mai multe potriviri — alege din listă.':'Nu găsesc persoana/funcția „'+v.who+'”.');v.respEmail=r.u.email;v.dept=r.u.dept||'';}delete v.who;const back=modal&&modal.ev&&modal.ev!=='GENERAL'?{type:'event',id:modal.ev}:null;await api('addTask',v);modal=back;await done('Task adăugat');},
+ async impersonate(f){const v=vals(f);const r=resolveWho(v.who);if(!r.u)throw new Error(r.n>1?'Mai multe potriviri — fii mai specific.':'Nu găsesc persoana/funcția „'+v.who+'”.');
+  const res=await api('impersonate',{email:r.u.email});localStorage.setItem('uso_prev_token',token);token=res.token;localStorage.setItem('uso_token',token);modal=null;L.err='';await refresh();toast('Ai intrat ca '+r.u.functie);},
+ async newTask(f){const v=vals(f);if(v.who){const r=resolveWho(v.who);if(!r.u)throw new Error(r.n>1?'Mai multe potriviri — alege din listă.':'Nu găsesc persoana/funcția „'+v.who+'”.');v.respEmail=r.u.email;v.dept=r.u.dept||'';}delete v.who;const back=modal&&modal.ev&&modal.ev!=='GENERAL'?{type:'event',id:modal.ev}:null;const r=await api('addTask',v);modal=back;await done(r.proposed?'Propunere trimisă spre aprobare':'Task adăugat');},
  async newSq(f){const v=vals(f);await api('addSidequest',v);f.reset();await done('Cerere trimisă');},
  async chat(f){const v=vals(f);await api('sendChat',{idTask:curTask().id,mesaj:v.mesaj});await done();},
  async setPin(f){const v=vals(f);await api('setPin',{pin:v.pin,currentPin:v.currentPin});modal=null;await done('PIN salvat');}
