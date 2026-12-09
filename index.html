@@ -1,0 +1,457 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>USO Management</title>
+<link rel="icon" type="image/png" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAADAAAAAmCAMAAAC1U+gzAAAAYFBMVEUAAAHWoCktIRiZcCuziS/OsFVnUSitlVXpyWNxbw5MOSFnZWJiUjJiWkxtWTKHaCwOGWSnp1f//wB4FBSReEhjXlTw2Y/29vY4NC9kXlCqVVWbhVEAAKRFOi+kWgCJeE1EqsQ3AAAAIHRSTlMB/f34+vz38P0H/Qte+JOnEAMBA/Vu/QJWjgOnA1YDnyPkU/QAAAJUSURBVHjalVWJcuowDJQt2XIS56AklKN9/P9fdmVzzbxCqAaYEHa1q8OB6EV80vvRUTcr0eYPhKWf5S8CizrnTpuPN/FbmoGf5/dNHQSEvqeueQc9TUsPPINAbxH6vq8C/WGiaQW8JfIMuEDgwMLdGxoxikTnoseHi9Nqh3yU6BnQFjJuQItf+Gm2tIcjwwMtAoFmVcAzFwLa5FZmPeWBvPcRZiwiuzgMzzvb0De71kej3Agon57iSQOqNcLVEbxpWJ5IbGgJaCjfBBgl+BgSf/2+gR+kCiRLW/ECGSjMKvtfO9tQ5jZGpIV1G0C07Whb5nD6/+hhnbfdyMwR6Q3IZdYOBbHM2mFnMaHHcu0dgTLjjlsQ7AKWvF1VTw++pm+irxF4lIwhoGi2cFiRFneZgQHk37VY5OYRP7ONwQJCqADNLR023QH8fM2/xxeA7X7Ft9gif52hzUTIvMpQB9IU9eKh4qEgfEEXhoUZ00M54aNzQViC+bhB/JULvVlcCGYgqfknCSGAA0JIWkVuyXGpKeFneyMyCh8N7sDCCxR05p4cjU52UwoAOIbEoFIJJUURu9QSNRRhhCYAUpBxsplnTEB1zCPSgSDKXLyjUmS3vDmrip7ybcxfVK8HMTxYNryyIS4gkz0GcnOZmVHq0/Bo3/LAwKNOTQ65JebL6pfP+zo1x7JPm0/Khg5B1YpJ6YyFKLmPzdNDVxUkQQIx0PHlP47udqFEbRtqzi+eSx3tYSUh/w41BGel6EArfxH5DNJup7skMubVx2o9i8tZ+9NyP12P8QPochZ/ucHOxwAAAABJRU5ErkJggg==">
+<style>
+:root{--bg:#12100d;--panel:#1c1813;--panel2:#241e17;--bd:#35291c;--gold:#e0a526;--gold2:#f6c445;--tx:#f3ead9;--mu:#a39880;--ok:#4cc38a;--bad:#ef6b6b;--blue:#6aa8ff;--vio:#b58cff;--r:12px}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+body{min-height:100vh;background:radial-gradient(1200px 500px at 80% -10%,#2a1f0f 0%,transparent 60%),var(--bg)}
+a{color:var(--gold2)}
+button,input,select,textarea{font:inherit;color:inherit}
+input,select,textarea{width:100%;background:#120f0b;border:1px solid var(--bd);border-radius:9px;padding:9px 11px;outline:none}
+input:focus,select:focus,textarea:focus{border-color:var(--gold)}
+textarea{min-height:84px;resize:vertical}
+input[type=radio],input[type=checkbox]{width:auto}
+label.f{display:block;margin:0 0 10px}
+label.f>span{display:block;font-size:12px;color:var(--mu);margin-bottom:4px;text-transform:uppercase;letter-spacing:.04em}
+.btn{background:var(--gold);color:#1a1205;border:0;border-radius:9px;padding:9px 15px;font-weight:650;cursor:pointer}
+.btn:hover{background:var(--gold2)}
+.btn:disabled{opacity:.5;cursor:wait}
+.btn.ghost{background:transparent;color:var(--tx);border:1px solid var(--bd)}
+.btn.ghost:hover{border-color:var(--gold);background:#241e17}
+.btn.danger{background:#3a1a1a;color:#ff9c9c;border:1px solid #5a2a2a}
+.btn.sm{padding:5px 10px;font-size:13px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.grow{flex:1}
+.hide{display:none!important}
+.top{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:14px;padding:10px 20px;background:rgba(18,16,13,.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--bd)}
+.top img{height:38px;display:block}
+.who{margin-left:auto;text-align:right;line-height:1.2}
+.who b{display:block}.who small{color:var(--mu)}
+nav{display:flex;gap:4px;padding:10px 20px 0;overflow-x:auto;border-bottom:1px solid var(--bd)}
+nav button{background:none;border:0;border-bottom:2px solid transparent;padding:9px 14px;color:var(--mu);cursor:pointer;white-space:nowrap;font-weight:600}
+nav button.on{color:var(--gold2);border-color:var(--gold)}
+nav .cnt{background:var(--gold);color:#1a1205;border-radius:20px;padding:0 7px;font-size:12px;margin-left:5px}
+main{max-width:1180px;margin:0 auto;padding:20px}
+.foot{text-align:center;color:var(--mu);font-size:12px;padding:16px}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--ok);margin-right:6px;box-shadow:0 0 8px var(--ok)}
+h2{margin:0 0 12px;font-size:18px}
+h3{margin:18px 0 8px;font-size:14px;color:var(--gold2);text-transform:uppercase;letter-spacing:.05em}
+.grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(250px,1fr))}
+.card{background:var(--panel);border:1px solid var(--bd);border-radius:var(--r);padding:15px}
+.kpi{display:flex;flex-direction:column;gap:2px}
+.kpi b{font-size:30px;color:var(--gold2)}.kpi span{color:var(--mu);font-size:13px}
+.kpi.warn b{color:var(--bad)}
+.sec{margin-bottom:26px}
+.sec>.hd{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.sec>.hd h2{margin:0}
+.trow{display:flex;gap:12px;align-items:center;padding:11px 13px;background:var(--panel);border:1px solid var(--bd);border-radius:10px;margin-bottom:7px;cursor:pointer}
+.trow:hover{border-color:var(--gold);background:var(--panel2)}
+.tmain{flex:1;min-width:0}
+.ttl{font-weight:600;overflow:hidden;text-overflow:ellipsis}
+.tmeta{display:flex;gap:6px 12px;flex-wrap:wrap;color:var(--mu);font-size:12.5px;margin-top:2px}
+.tside{display:flex;flex-direction:column;align-items:flex-end;gap:4px;font-size:12.5px;white-space:nowrap}
+.dl{color:var(--mu)}.dl.late{color:var(--bad);font-weight:600}
+.badge{display:inline-block;padding:2px 9px;border-radius:20px;font-size:12px;font-weight:650;background:#2e2619;color:var(--mu);border:1px solid var(--bd)}
+.s-todo{color:#cbbf9f}.s-prog{color:var(--blue);background:#14223a;border-color:#23406e}
+.s-vote{color:var(--vio);background:#241a3a;border-color:#43307a}.s-mod{color:#ffb866;background:#3a2511;border-color:#6e4519}
+.s-ok{color:var(--ok);background:#0f2b20;border-color:#1c5a40}.s-bad{color:var(--bad);background:#3a1717;border-color:#6a2a2a}
+.s-arch{color:var(--mu)}.s-new{color:var(--gold2);background:#33270d;border-color:#6e5217}
+.tag{font-size:12px;color:var(--mu);border:1px solid var(--bd);border-radius:6px;padding:1px 7px}
+.bar{height:7px;background:#2a2217;border-radius:6px;overflow:hidden}
+.bar>i{display:block;height:100%;background:linear-gradient(90deg,var(--gold),var(--gold2))}
+.ev{margin-bottom:16px}
+.ev .evh{display:flex;gap:12px;align-items:flex-start;flex-wrap:wrap;margin-bottom:10px}
+.ev .evh h2{margin:0}
+.muted{color:var(--mu)}.small{font-size:13px}
+.empty{color:var(--mu);padding:18px;text-align:center;border:1px dashed var(--bd);border-radius:10px}
+.filters{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));margin-bottom:14px}
+.ov{position:fixed;inset:0;background:rgba(0,0,0,.66);z-index:50;display:flex;align-items:flex-start;justify-content:center;overflow:auto;padding:30px 12px}
+.mdl{background:var(--panel);border:1px solid var(--bd);border-radius:14px;width:100%;max-width:760px;padding:20px;position:relative}
+.mdl .x{position:absolute;right:12px;top:10px;background:none;border:0;color:var(--mu);font-size:24px;cursor:pointer}
+.mdl h1{font-size:19px;margin:0 30px 6px 0}
+.two{display:grid;gap:0 12px;grid-template-columns:1fr 1fr}
+@media(max-width:600px){.two{grid-template-columns:1fr}.top img{height:30px}.who small{display:none}}
+.chat{max-height:280px;overflow:auto;display:flex;flex-direction:column;gap:7px;margin-bottom:9px}
+.msg{background:var(--panel2);border:1px solid var(--bd);border-radius:10px;padding:7px 11px}
+.msg small{color:var(--mu)}
+.msg .del{float:right;background:none;border:0;color:var(--bad);cursor:pointer}
+.chip{display:inline-block;padding:3px 10px;border-radius:20px;border:1px solid var(--bd);color:var(--mu);font-size:13px;margin-right:6px}
+.chip.on{color:var(--ok);border-color:#1c5a40;background:#0f2b20}
+.vote{border-left:3px solid var(--bd);padding:4px 10px;margin-bottom:6px;font-size:13.5px}
+.vote.good{border-color:var(--ok)}.vote.bad{border-color:var(--bad)}.vote.old{opacity:.5}
+#toasts{position:fixed;right:14px;bottom:14px;z-index:99;display:flex;flex-direction:column;gap:8px}
+.toast{background:#1f3a2c;border:1px solid #2f6a4c;padding:10px 14px;border-radius:10px;max-width:340px;box-shadow:0 6px 20px #0008}
+.toast.err{background:#3a1d1d;border-color:#7a3030}
+.login{min-height:100vh;display:grid;place-items:center;padding:20px}
+.login .box{width:100%;max-width:400px;background:var(--panel);border:1px solid var(--bd);border-radius:16px;padding:26px}
+.login img{display:block;height:92px;margin:0 auto 10px}
+.login h1{text-align:center;font-size:21px;margin:0 0 4px}
+.login p.s{text-align:center;color:var(--mu);margin:0 0 18px}
+.seg{display:flex;background:#120f0b;border:1px solid var(--bd);border-radius:10px;padding:3px;margin-bottom:14px}
+.seg button{flex:1;border:0;background:none;padding:7px;border-radius:8px;color:var(--mu);cursor:pointer;font-weight:600}
+.seg button.on{background:var(--gold);color:#1a1205}
+.err{color:var(--bad)}.note{background:#2a2110;border:1px solid #5a4416;border-radius:10px;padding:10px 13px;margin-bottom:14px}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="modal" class="ov hide"></div>
+<div id="toasts"></div>
+<script>
+'use strict';
+const API='https://script.google.com/macros/s/AKfycbzkFqqI1Hr7TKTNw5bQhuzlIIv9_IEsTr76NWbARof8SkwD3dL2uECIh86oTLrJYjhQ/exec';
+const LOGO_ICON='data:image/png;base64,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', LOGO_WIDE='data:image/png;base64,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';
+const CLOSED=['Arhivat','Aprobat','Finalizat','Respins'];
+const VOTABLE=['Grafica_PR','Sidequest_PR','Edu_Descriere','Intl_Validare'];
+const SETTABLE=['De făcut','În lucru','La vot'];
+const SLOTS=['PRESEDINTE','VPI','VPE'];
+const SLOT_LABEL={PRESEDINTE:'Președinte',VPI:'VPI',VPE:'VPE'};
+const CATS=['Text / conținut','Grafică / design','Dată / oră','Greșeli de scriere','Informații lipsă','Altele'];
+const TIP_LABEL={Proiecte_Principal:'Prezentare Proiecte',Edu_Descriere:'Validare descriere',Grafica_PR:'Grafică PR',HR_Formular:'Formular HR',HR_Nr_Voluntari:'Nr. voluntari',Promo_Planificare:'Planificare promo',Promo_Executie:'Execuție promo',FR_Principal:'Sponsori FR',Intl_Validare:'Validare intl.',Intl_Traducere:'Traducere',Sidequest_PR:'Sidequest',General:'General'};
+const STATUS_CLS={'De făcut':'s-todo','În lucru':'s-prog','La vot':'s-vote','Modificări':'s-mod','Aprobat':'s-ok','Finalizat':'s-ok','Respins':'s-bad','Arhivat':'s-arch','Cerere nouă':'s-new'};
+const MAX_UPLOAD=10*1024*1024;
+const MIMES=['application/pdf','image/png','image/jpeg','application/vnd.openxmlformats-officedocument.wordprocessingml.document','application/vnd.openxmlformats-officedocument.presentationml.presentation','application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'];
+
+const $=(s,r=document)=>r.querySelector(s);
+const $$=(s,r=document)=>[...r.querySelectorAll(s)];
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const norm=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().trim();
+const safeUrl=u=>/^https?:\/\//i.test(u||'')?esc(u):'#';
+const fmtD=d=>d?String(d).split('-').reverse().join('.'):'—';
+const app=$('#app');
+
+let token=localStorage.getItem('uso_token')||'';
+let D=null, view=localStorage.getItem('uso_view')||'dash', modal=null;
+let F={q:'',status:'',dept:'',ev:'',mine:false}, showArch=false;
+let L={functions:[],functie:localStorage.getItem('uso_fn')||'',mode:'otp',sent:false,masked:'',err:''};
+
+/* ---------- API ---------- */
+async function api(action,payload){
+  const res=await fetch(API,{method:'POST',redirect:'follow',body:JSON.stringify(Object.assign({action,token},payload||{}))});
+  let j; try{j=await res.json();}catch(e){throw new Error('Răspuns invalid de la server.');}
+  if(j.authError){localLogout();throw new Error(j.error||'Sesiune expirată.');}
+  if(!j.ok){const e=new Error(j.error||'Eroare necunoscută.');e.extra=j;throw e;}
+  return j;
+}
+function toast(msg,type){const t=document.createElement('div');t.className='toast'+(type==='err'?' err':'');t.textContent=msg;$('#toasts').append(t);setTimeout(()=>t.remove(),type==='err'?6000:3000);}
+async function run(btn,fn){if(btn)btn.disabled=true;try{await fn();}catch(e){toast(e.message||'Eroare','err');}finally{if(btn&&btn.isConnected)btn.disabled=false;}}
+function vals(root){const o={};$$('[name]',root).forEach(i=>{if(i.type==='radio'){if(i.checked)o[i.name]=i.value;}else if(i.type==='checkbox')o[i.name]=i.checked;else if(i.type!=='file')o[i.name]=i.value;});return o;}
+
+/* ---------- helpers domeniu ---------- */
+const me=()=>D.user;
+const isMgr=()=>D.canManage;
+const canEditTask=t=>isMgr()||t.respEmail===me().email||(!!norm(me().dept)&&norm(me().dept)===norm(t.dept))||(t.tip==='Sidequest_PR'&&D.isPrMgr);
+const canProiecte=()=>isMgr()||norm(me().dept).includes('proiecte');
+const canFr=()=>isMgr()||norm(me().dept)==='fr';
+const canVote=()=>me().poateVota||isMgr();
+const evById=id=>D.events.find(e=>e.id===id);
+const taskById=id=>D.tasks.find(t=>t.id===id);
+const evName=id=>id==='SIDEQUEST'?'Postări Sidequest':id==='GENERAL'?'Activitate generală':(evById(id)?evById(id).nume:id);
+const isOverdue=t=>!CLOSED.includes(t.status)&&t.deadData&&t.deadData<D.todayStr;
+const byDead=(a,b)=>(a.deadData||'9999').localeCompare(b.deadData||'9999')||(a.deadOra||'').localeCompare(b.deadOra||'');
+const badge=s=>`<span class="badge ${STATUS_CLS[s]||''}">${esc(s)}</span>`;
+const isActiveVote=v=>!String(v.decizie).startsWith('[');
+const myVote=id=>D.votes.find(v=>v.idTask===id&&isActiveVote(v)&&String(v.email).toLowerCase()===me().email);
+const field=(l,inner,cls)=>`<label class="f ${cls||''}"><span>${l}</span>${inner}</label>`;
+const opts=(arr,sel)=>arr.map(o=>{const v=Array.isArray(o)?o[0]:o,l=Array.isArray(o)?o[1]:o;return `<option value="${esc(v)}"${v===sel?' selected':''}>${esc(l)}</option>`;}).join('');
+const userOpts=sel=>`<option value="">— Nealocat —</option>`+D.allUsers.map(u=>`<option value="${esc(u.email)}"${u.email===sel?' selected':''}>${esc(u.functie)} — ${esc(u.nume)}</option>`).join('');
+const linkA=(u,l)=>u?`<a href="${safeUrl(u)}" target="_blank" rel="noopener noreferrer">${esc(l||u)}</a>`:'';
+
+/* ---------- LOGIN ---------- */
+async function showLogin(){
+  D=null;modal=null;$('#modal').classList.add('hide');
+  drawLogin();
+  if(!L.functions.length){try{L.functions=(await api('getLoginOptions')).functions;if(!L.functie||!L.functions.includes(L.functie))L.functie=L.functions[0]||'';}catch(e){L.err=e.message;}drawLogin();}
+}
+function drawLogin(){
+  const fsel=`<label class="f"><span>Funcția ta</span><select id="fsel" name="functie">${opts(L.functions,L.functie)}</select></label>`;
+  let body;
+  if(L.mode==='pwd') body=`<form data-form="loginPwd">${fsel}${field('Parolă','<input type="password" name="password" autocomplete="current-password" required>')}<button class="btn" style="width:100%">Intră</button></form>`;
+  else if(!L.sent) body=`<form data-form="otpReq">${fsel}<button class="btn" style="width:100%">Trimite cod pe email</button></form>`;
+  else body=`<form data-form="otpVerify"><p class="muted small">Cod trimis la <b>${esc(L.masked)}</b>. Valabil 10 minute.</p>${field('Cod de 6 cifre','<input name="otp" inputmode="numeric" maxlength="6" autocomplete="one-time-code" autofocus required>')}<button class="btn" style="width:100%">Confirmă</button><div class="row" style="margin-top:10px"><button type="button" class="btn ghost sm" data-act="otpBack">Altă funcție</button></div></form>`;
+  app.innerHTML=`<div class="login"><div class="box"><img src="${LOGO_ICON}" alt="USO"><h1>USO Management</h1><p class="s">Uniunea Studenților din Oradea</p>
+  <div class="seg"><button class="${L.mode==='otp'?'on':''}" data-act="loginMode" data-m="otp">Cod pe email</button><button class="${L.mode==='pwd'?'on':''}" data-act="loginMode" data-m="pwd">Parolă</button></div>
+  ${L.err?`<p class="err small">${esc(L.err)}</p>`:''}${body}</div></div>`;
+}
+async function afterLogin(r){
+  token=r.token;localStorage.setItem('uso_token',token);localStorage.setItem('uso_fn',L.functie);L.err='';L.sent=false;
+  await refresh();
+}
+function localLogout(){token='';localStorage.removeItem('uso_token');D=null;L.sent=false;showLogin();}
+
+/* ---------- date ---------- */
+async function refresh(silent){
+  try{D=await api('getData');renderApp();if(modal)renderModal();}
+  catch(e){if(!silent)toast(e.message,'err');}
+}
+
+/* ---------- RENDER APP ---------- */
+const TABS=[['dash','Panou'],['events','Evenimente'],['tasks','Task-uri'],['votes','Voturi'],['sq','Sidequest'],['team','Echipă']];
+function renderApp(){
+  if(!D)return;
+  const cnt={votes:D.kpi.inVote,sq:D.kpi.newSidequests};
+  app.innerHTML=`<header class="top"><img src="${LOGO_WIDE}" alt="USO"><div class="who"><b>${esc(me().nume)}</b><small>${esc(me().functie)}${me().dept?' · '+esc(me().dept):''}</small></div>
+  <button class="btn ghost sm" data-act="refresh" title="Reîncarcă">⟳</button><button class="btn ghost sm" data-act="openAccount">Cont</button><button class="btn ghost sm" data-act="logout">Ieșire</button></header>
+  <nav>${TABS.map(([k,l])=>`<button class="${view===k?'on':''}" data-act="nav" data-v="${k}">${l}${cnt[k]?`<span class="cnt">${cnt[k]}</span>`:''}</button>`).join('')}</nav>
+  <main id="view">${VIEWS[view]()}</main><div class="foot"><span class="dot"></span>Sincronizat ${esc(D.serverTime)} · API v${esc(D.apiVersion)}</div>`;
+}
+function taskRow(t,showEv){
+  return `<div class="trow" data-act="openTask" data-id="${esc(t.id)}"><div class="tmain"><div class="ttl">${esc(t.titlu)}</div>
+  <div class="tmeta">${showEv===false?'':`<span>${esc(evName(t.idEv))}</span>`}<span>${esc(t.dept)}</span><span>${t.respNume?esc(t.respNume):'<i>Nealocat</i>'}</span><span class="tag">${esc(TIP_LABEL[t.tip]||t.tip)}</span></div></div>
+  <div class="tside">${badge(t.status)}<span class="dl ${isOverdue(t)?'late':''}">${t.deadData?fmtD(t.deadData)+(t.deadOra?' '+esc(t.deadOra):''):'fără termen'}</span></div></div>`;
+}
+const list=(arr,showEv)=>arr.length?arr.map(t=>taskRow(t,showEv)).join(''):'<div class="empty">Nimic de afișat.</div>';
+
+const VIEWS={
+ dash(){
+  const k=D.kpi, mine=D.tasks.filter(t=>t.respEmail===me().email&&!CLOSED.includes(t.status)).sort(byDead);
+  const toVote=canVote()?D.tasks.filter(t=>VOTABLE.includes(t.tip)&&['La vot','Modificări'].includes(t.status)&&!myVote(t.id)):[];
+  return `${!D.hasPassword?`<div class="note">Nu ai parolă setată. Poți intra mai rapid cu parolă în loc de cod pe email. <button class="btn sm" data-act="openAccount" style="margin-left:8px">Setează parolă</button></div>`:''}
+  <div class="grid sec"><div class="card kpi"><b>${k.activeEvents}</b><span>Evenimente active</span></div><div class="card kpi ${k.overdueTasks?'warn':''}"><b>${k.overdueTasks}</b><span>Task-uri întârziate</span></div><div class="card kpi"><b>${k.inVote}</b><span>În votare</span></div><div class="card kpi"><b>${k.newSidequests}</b><span>Cereri Sidequest noi</span></div></div>
+  ${toVote.length?`<div class="sec"><div class="hd"><h2>Așteaptă votul tău</h2></div>${list(toVote)}</div>`:''}
+  <div class="sec"><div class="hd"><h2>Task-urile mele</h2></div>${list(mine)}</div>`;
+ },
+ events(){
+  const evs=D.events.filter(e=>showArch||e.status!=='Arhivat').sort((a,b)=>(a.data||'9999').localeCompare(b.data||'9999'));
+  return `<div class="row sec"><h2 class="grow" style="margin:0">Evenimente</h2><label class="small muted"><input type="checkbox" data-act="toggleArch" ${showArch?'checked':''}> arată arhivate</label>${isMgr()?'<button class="btn" data-act="newEvent">+ Eveniment nou</button>':''}</div>
+  ${evs.length?evs.map(evCard).join(''):'<div class="empty">Niciun eveniment.</div>'}`;
+ },
+ tasks(){
+  return `<div class="row sec"><h2 class="grow" style="margin:0">Task-uri</h2>${isMgr()?'<button class="btn" data-act="newTask" data-ev="GENERAL">+ Task nou</button>':''}</div>
+  <div class="filters"><input id="fq" placeholder="Caută…" value="${esc(F.q)}"><select id="fst"><option value="">Toate statusurile</option>${opts([...new Set(D.tasks.map(t=>t.status))],F.status)}</select>
+  <select id="fdp"><option value="">Toate departamentele</option>${opts([...new Set(D.tasks.map(t=>t.dept))].sort(),F.dept)}</select>
+  <select id="fev"><option value="">Toate evenimentele</option>${opts([['GENERAL','Activitate generală'],['SIDEQUEST','Postări Sidequest'],...D.events.map(e=>[e.id,e.nume])],F.ev)}</select>
+  <label class="small" style="align-self:center"><input type="checkbox" id="fmine" ${F.mine?'checked':''}> doar ale mele</label></div><div id="tl">${tasksList()}</div>`;
+ },
+ votes(){
+  const t=D.tasks.filter(t=>VOTABLE.includes(t.tip)&&['La vot','Modificări'].includes(t.status)).sort(byDead);
+  return `<div class="sec"><div class="hd"><h2>În votare</h2></div>${t.length?t.map(x=>`<div class="trow" data-act="openTask" data-id="${esc(x.id)}"><div class="tmain"><div class="ttl">${esc(x.titlu)}</div><div class="tmeta"><span>${esc(evName(x.idEv))}</span><span>👍 ${x.pro} · 👎 ${x.contra}</span>${myVote(x.id)?'<span>✔ ai votat</span>':''}</div></div><div class="tside">${badge(x.status)}</div></div>`).join(''):'<div class="empty">Nimic în votare acum.</div>'}</div>`;
+ },
+ sq(){
+  const t=D.tasks.filter(t=>t.idEv==='SIDEQUEST').sort((a,b)=>(b.id).localeCompare(a.id));
+  return `<div class="sec card"><h2>Cerere nouă Sidequest</h2><p class="muted small" style="margin-top:0">Orice funcție poate cere o postare (1 Decembrie, mulțumiri etc.). O preia Managerul PR & Marketing.</p>
+  <form data-form="newSq"><div class="two">${field('Titlu','<input name="titlu" maxlength="150" required>')}${field('Format','<select name="format">'+opts(['Postare','Story','Reel','Afiș','Altceva'])+'</select>')}</div>
+  <div class="two">${field('Termen','<input type="date" name="deadData">')}<div></div></div>${field('Text / detalii','<textarea name="copy"></textarea>')}<button class="btn">Trimite cererea</button></form></div>
+  <div class="sec"><div class="hd"><h2>Cereri</h2></div>${list(t,false)}</div>`;
+ },
+ team(){
+  return `<div class="grid">${D.coordStats.map(c=>`<div class="card"><b>${esc(c.functie)}</b><div class="muted small">${esc(c.nume)}${c.dept?' · '+esc(c.dept):''}</div>
+  <div class="row" style="margin:10px 0 6px"><span class="badge s-prog">${c.count} active</span><span class="badge s-ok">${c.doneCount} finalizate</span></div>${c.journalUrl?linkA(c.journalUrl,'Jurnal activitate →'):'<span class="muted small">Fără jurnal încă</span>'}</div>`).join('')}</div>`;
+ }
+};
+function tasksList(){
+  let t=D.tasks.slice();
+  if(F.q){const q=norm(F.q);t=t.filter(x=>norm(x.titlu+' '+x.respNume+' '+evName(x.idEv)).includes(q));}
+  if(F.status)t=t.filter(x=>x.status===F.status);
+  if(F.dept)t=t.filter(x=>x.dept===F.dept);
+  if(F.ev)t=t.filter(x=>x.idEv===F.ev);
+  if(F.mine)t=t.filter(x=>x.respEmail===me().email);
+  t.sort((a,b)=>(CLOSED.includes(a.status)-CLOSED.includes(b.status))||byDead(a,b));
+  return `<div class="muted small" style="margin-bottom:8px">${t.length} task-uri</div>`+list(t);
+}
+function evProgress(e){
+  const m=D.tasks.filter(t=>t.idEv===e.id&&t.obligatoriu);const d=m.filter(t=>CLOSED.includes(t.status)).length;
+  return {m:m.length,d,p:m.length?Math.round(d*100/m.length):0};
+}
+function evCard(e){
+  const p=evProgress(e), ts=D.tasks.filter(t=>t.idEv===e.id).sort(byDead);
+  return `<div class="card ev"><div class="evh"><div class="grow"><h2>${esc(e.nume)}</h2><div class="muted small">${e.data?fmtD(e.data):'fără dată'} ${e.internationali==='DA'?'· 🌍 internaționali':''}</div></div>${badge(e.status)}
+  <button class="btn ghost sm" data-act="openEvent" data-id="${esc(e.id)}">Detalii</button>${isMgr()&&e.status!=='Arhivat'?`<button class="btn ghost sm" data-act="newTask" data-ev="${esc(e.id)}">+ Task</button>`:''}</div>
+  <div class="row small muted" style="margin-bottom:10px"><div class="bar grow"><i style="width:${p.p}%"></i></div>${p.d}/${p.m} obligatorii</div>${list(ts,false)}</div>`;
+}
+
+/* ---------- MODALE ---------- */
+function renderModal(){
+  const el=$('#modal');
+  if(!modal){el.classList.add('hide');el.innerHTML='';return;}
+  let h='';
+  try{
+    if(modal.type==='task'){const t=taskById(modal.id);if(!t){modal=null;return renderModal();}h=mTask(t);}
+    else if(modal.type==='event'){const e=evById(modal.id);if(!e){modal=null;return renderModal();}h=mEvent(e);}
+    else if(modal.type==='newEvent')h=mNewEvent();
+    else if(modal.type==='newTask')h=mNewTask(modal.ev);
+    else if(modal.type==='account')h=mAccount();
+  }catch(err){console.error(err);h='<p class="err">Eroare la afișare.</p>';}
+  const sc=el.scrollTop;
+  el.innerHTML=`<div class="mdl"><button class="x" data-act="closeModal">×</button>${h}</div>`;
+  el.classList.remove('hide');el.scrollTop=sc;
+  const ch=$('.chat',el);if(ch)ch.scrollTop=ch.scrollHeight;
+}
+function openModal(m){modal=m;renderModal();$('#modal').scrollTop=0;}
+
+function mTask(t){
+  const arch=t.status==='Arhivat', closed=CLOSED.includes(t.status), can=canEditTask(t)&&!arch, votable=VOTABLE.includes(t.tip);
+  const votes=D.votes.filter(v=>v.idTask===t.id), active=votes.filter(isActiveVote), old=votes.filter(v=>!isActiveVote(v));
+  const needed=(t.tip==='Edu_Descriere'||t.tip==='Intl_Validare')?1:3;
+  let edit='';
+  if(can){
+    if(t.tip==='HR_Formular') edit=`<h3>Formular HR</h3>${field('Link formular','<input type="url" name="link" value="'+esc(t.link)+'" placeholder="https://…">')}<div class="two">${field('Deschis până la (dată)','<input type="date" name="deadData" value="'+esc(t.deadData)+'">')}${field('Ora','<input type="time" name="deadOra" value="'+esc(t.deadOra)+'">')}</div><button class="btn" data-act="saveTask">Salvează și finalizează</button>`;
+    else if(t.tip==='Promo_Planificare') edit=`<h3>Planificare promo</h3><div class="two">${field('Data promovării','<input type="date" name="deadData" value="'+esc(t.deadData)+'">')}${field('Ora','<input type="time" name="deadOra" value="'+esc(t.deadOra)+'">')}</div><button class="btn" data-act="saveTask">Salvează și finalizează</button>`;
+    else if(t.tip==='HR_Nr_Voluntari'){const ev=evById(t.idEv);edit=`<h3>Număr voluntari</h3>${field('Voluntari înscriși','<input type="number" min="0" name="nr" value="'+esc(ev&&ev.hrNrVoluntari!=null?ev.hrNrVoluntari:'')+'">')}<button class="btn" data-act="saveTask">Salvează și finalizează</button>`;}
+    else{
+      const st=SETTABLE.includes(t.status)?SETTABLE:[t.status,...SETTABLE];
+      edit=`<h3>Editare</h3>${field('Link resursă','<input type="url" name="link" value="'+esc(t.link)+'" placeholder="https://…">')}${field('Text / detalii','<textarea name="copy">'+esc(t.copy)+'</textarea>')}
+      <div class="two">${(!closed||isMgr())?field('Status','<select name="status">'+st.map(s=>`<option value="${esc(s)}"${s===t.status?' selected':''}${SETTABLE.includes(s)?'':' disabled'}>${esc(s)}</option>`).join('')+'</select>'):'<div></div>'}<div></div></div>
+      ${isMgr()?`<div class="two">${field('Termen','<input type="date" name="deadData" value="'+esc(t.deadData)+'">')}${field('Ora','<input type="time" name="deadOra" value="'+esc(t.deadOra)+'">')}</div>${field('Responsabil','<select name="resp">'+userOpts(t.respEmail)+'</select>')}`:''}
+      <div class="row"><button class="btn" data-act="saveTask">Salvează</button>
+      ${!votable&&!closed?'<button class="btn ghost" data-act="completeTask">✔ Finalizează</button>':''}
+      ${isMgr()&&!t.obligatoriu?'<button class="btn danger" data-act="deleteTask">Șterge</button>':''}</div>
+      ${votable&&!closed?`<h3>Retrimite la vot (după modificări)</h3>${field('Notă pentru echipă','<input name="nota" maxlength="500" placeholder="Ce s-a schimbat?">')}<button class="btn ghost" data-act="resetVote">🔄 Retrimite la vot</button>`:''}`;
+    }
+  }else{
+    edit=`<h3>Detalii</h3>${t.link?`<p>${linkA(t.link)}</p>`:''}${t.copy?`<p style="white-space:pre-wrap">${esc(t.copy)}</p>`:'<p class="muted small">Fără text.</p>'}`;
+  }
+  const voteBox=(votable&&['La vot','Modificări'].includes(t.status)&&canVote())?`<h3>Votul tău</h3><div data-scope="vote">
+    <div class="row" style="margin-bottom:8px"><label><input type="radio" name="decizie" value="Bine" ${myVote(t.id)&&myVote(t.id).decizie==='Bine'?'checked':''}> 👍 Bine</label><label><input type="radio" name="decizie" value="Nu e bine" ${myVote(t.id)&&myVote(t.id).decizie==='Nu e bine'?'checked':''}> 👎 Nu e bine</label></div>
+    <div id="rejbox" class="${myVote(t.id)&&myVote(t.id).decizie==='Nu e bine'?'':'hide'}">${field('Motiv','<select name="categorie">'+opts(CATS)+'</select>')}${field('Observații (min. 15 caractere, 3 cuvinte)','<textarea name="obs"></textarea>')}</div>
+    <button class="btn" data-act="submitVote">Trimite votul</button></div>`:'';
+  const votesBox=votable?`<h3>Voturi · 👍 ${t.pro}/${needed} necesare · 👎 ${t.contra}</h3>${active.length?active.map(v=>`<div class="vote ${v.decizie==='Bine'?'good':'bad'}"><b>${esc(v.votant)}</b> — ${esc(v.decizie)} <span class="muted">${esc(v.data)}</span>${v.categorie?`<div class="muted">${esc(v.categorie)}: ${esc(v.obs)}</div>`:''}</div>`).join(''):'<p class="muted small">Niciun vot în runda curentă.</p>'}
+    ${old.length?`<details><summary class="muted small">Runde vechi (${old.length})</summary>${old.map(v=>`<div class="vote old"><b>${esc(v.votant)}</b> — ${esc(v.decizie)} <span class="muted">${esc(v.data)}</span>${v.obs?`<div>${esc(v.categorie)}: ${esc(v.obs)}</div>`:''}</div>`).join('')}</details>`:''}`:'';
+  const sq=(t.tip==='Sidequest_PR'&&(D.isPrMgr||isMgr()))?(t.status==='Cerere nouă'?`<h3>Sidequest</h3><div data-scope="sq">${field('Preia pentru','<select name="resp">'+userOpts(me().email)+'</select>')}<button class="btn" data-act="claimSq">Preia cererea</button></div>`:''):'';
+  const rej=(t.tip==='Sidequest_PR'&&(D.isPrMgr||isMgr())&&['Cerere nouă','În lucru'].includes(t.status))?`<div data-scope="rej" style="margin-top:10px">${field('Respinge cererea (motiv, min. 5 caractere)','<input name="motiv" maxlength="500">')}<button class="btn danger sm" data-act="rejectSq">Respinge</button></div>`:'';
+  const chat=D.chat.filter(c=>c.idTask===t.id), chatOpen=!['Arhivat','Aprobat','Respins'].includes(t.status);
+  const chatBox=`<h3>Discuție</h3><div class="chat">${chat.length?chat.map(c=>`<div class="msg">${isMgr()?`<button class="del" data-act="delChat" data-row="${c.row}" title="Șterge">✕</button>`:''}<small><b>${esc(c.autor)}</b> · ${esc(c.functie)} · ${esc(c.data)}</small><div style="white-space:pre-wrap">${esc(c.mesaj)}</div></div>`).join(''):'<span class="muted small">Niciun mesaj.</span>'}</div>
+    ${chatOpen?`<form data-form="chat" class="row"><input class="grow" name="mesaj" maxlength="500" placeholder="Scrie un mesaj (3–500 caractere)" autocomplete="off"><button class="btn">Trimite</button></form>`:'<p class="muted small">Discuția este închisă.</p>'}`;
+  return `${modal.back?`<button class="btn ghost sm" data-act="openEvent" data-id="${esc(modal.back)}" style="margin-bottom:10px">← Eveniment</button>`:''}
+  <h1>${esc(t.titlu)}</h1><div class="row" style="margin:6px 0 10px">${badge(t.status)}<span class="tag">${esc(t.dept)}</span><span class="tag">${esc(TIP_LABEL[t.tip]||t.tip)}</span>${t.obligatoriu?'<span class="tag">obligatoriu</span>':''}${isOverdue(t)?'<span class="badge s-bad">întârziat</span>':''}</div>
+  <div class="muted small">Eveniment: <b>${esc(evName(t.idEv))}</b> · Responsabil: <b>${t.respNume?esc(t.respNume)+' ('+esc(t.respFunctie)+')':'nealocat'}</b> · Termen: <b>${t.deadData?fmtD(t.deadData)+(t.deadOra?' '+esc(t.deadOra):''):'—'}</b>${t.autorCerere?' · Creat de: '+esc(t.autorCerere):''}</div>
+  <div data-scope="te">${edit}</div>${voteBox}${votesBox}${sq}${rej}${chatBox}`;
+}
+
+function mEvent(e){
+  const arch=e.status==='Arhivat', ts=D.tasks.filter(t=>t.idEv===e.id).sort(byDead), p=evProgress(e);
+  const sp=D.sponsors.filter(s=>s.idEv===e.id), pro=sp.filter(s=>s.tip==='Prospect'), conf=sp.filter(s=>s.tip==='Confirmat');
+  const hasSlot=D.signerSlot&&SLOTS.includes(D.signerSlot), mine=hasSlot&&e.confirmari.includes(D.signerSlot);
+  return `<h1>${esc(e.nume)}</h1><div class="row" style="margin:6px 0">${badge(e.status)}<span class="muted small">${e.data?fmtD(e.data):'fără dată'}${e.internationali==='DA'?' · 🌍 internaționali':''}</span></div>
+  <div class="row small muted" style="margin-bottom:6px"><div class="bar grow"><i style="width:${p.p}%"></i></div>${p.d}/${p.m} task-uri obligatorii închise</div>
+  <h3>Arhivare (consens 3/3)</h3><div>${SLOTS.map(s=>`<span class="chip ${e.confirmari.includes(s)?'on':''}">${e.confirmari.includes(s)?'✔ ':''}${SLOT_LABEL[s]}</span>`).join('')}</div>
+  ${!arch&&hasSlot?`<button class="btn ${mine?'ghost':''}" style="margin-top:10px" data-act="toggleConfirm" data-id="${esc(e.id)}">${mine?'Retrage confirmarea mea':'Confirm închiderea evenimentului'}</button>`:''}
+  ${e.linkRaport?`<p>${linkA(e.linkRaport,'📄 Raport final (Google Doc)')}</p>`:''}
+  <h3>HR & Promo</h3><div class="small muted">Formular voluntari: ${e.hrFormLink?linkA(e.hrFormLink,'deschide'):'—'} · deschis până la <b>${esc(e.hrFormLimita||'—')}</b> · voluntari înscriși: <b>${e.hrNrVoluntari==null?'—':e.hrNrVoluntari}</b><br>Promo: <b>${esc(e.promoStatus)}</b>${e.promoData?' · '+fmtD(e.promoData)+' ora '+esc(e.promoOra):''}</div>
+  <h3>Materiale Proiecte</h3><div data-scope="proj">
+   ${canProiecte()&&!arch?`${field('Text eveniment','<textarea name="proiecteText" style="min-height:120px">'+esc(e.proiecteText)+'</textarea>')}<button class="btn sm" data-act="saveProj" data-id="${esc(e.id)}">Salvează textul</button>`:(e.proiecteText?`<p style="white-space:pre-wrap">${esc(e.proiecteText)}</p>`:'<p class="muted small">Fără text.</p>')}
+  </div>
+  ${e.proiecteDocs.length?`<ul>${e.proiecteDocs.map(d=>`<li>${linkA(d.url,d.nume)}</li>`).join('')}</ul>`:''}
+  ${canProiecte()&&!arch?`<div data-scope="doc" style="margin-top:8px"><div class="two">${field('Nume link','<input name="linkNume" maxlength="120">')}${field('URL','<input type="url" name="linkExtern" placeholder="https://…">')}</div><div class="row"><button class="btn ghost sm" data-act="addDoc" data-id="${esc(e.id)}">Adaugă link</button>
+   <input type="file" id="upf" style="max-width:260px"><button class="btn ghost sm" data-act="upload" data-id="${esc(e.id)}">Încarcă fișier</button></div><div class="muted small">PDF, PNG, JPG, DOCX, PPTX, XLSX · max 10 MB</div></div>`:''}
+  <h3>Sponsori (FR)</h3>
+  ${conf.length?`<div class="small"><b>Confirmați</b></div>${conf.map(s=>`<div class="vote good"><b>${esc(s.nume)}</b> — ${esc(s.detalii)} ${canFr()&&!arch?`<button class="btn danger sm" style="float:right" data-act="delSp" data-sid="${esc(s.id)}">✕</button>`:''}</div>`).join('')}`:''}
+  ${pro.length?`<div class="small"><b>De contactat</b></div>${pro.map(s=>`<div class="vote" data-scope="sp-${esc(s.id)}"><b>${esc(s.nume)}</b> ${esc(s.detalii)}${canFr()&&!arch?`<div class="row" style="margin-top:5px"><input name="detalii" class="grow" placeholder="Ce s-a primit?"><button class="btn sm" data-act="promoteSp" data-sid="${esc(s.id)}">Confirmat</button><button class="btn danger sm" data-act="delSp" data-sid="${esc(s.id)}">✕</button></div>`:''}</div>`).join('')}`:''}
+  ${!sp.length?'<p class="muted small">Niciun sponsor.</p>':''}
+  ${canFr()&&!arch?`<div data-scope="addsp" style="margin-top:8px"><div class="two">${field('Sponsor','<input name="nume" maxlength="150">')}${field('Tip','<select name="tip"><option>Prospect</option><option>Confirmat</option></select>')}</div>${field('Detalii','<input name="detalii" maxlength="1000">')}<button class="btn ghost sm" data-act="addSp" data-id="${esc(e.id)}">Adaugă sponsor</button></div>`:''}
+  <h3>Task-uri ${isMgr()&&!arch?`<button class="btn ghost sm" style="margin-left:8px" data-act="newTask" data-ev="${esc(e.id)}">+ Task</button>`:''}</h3>${list(ts,false)}`;
+}
+function mNewEvent(){
+  return `<h1>Eveniment nou</h1><p class="muted small">Se creează automat task-urile obligatorii pe departamente.</p><form data-form="newEvent">${field('Nume','<input name="nume" maxlength="150" required>')}<div class="two">${field('Data','<input type="date" name="data">')}<label class="f"><span>Internaționali</span><label><input type="checkbox" name="internationali"> Implică studenți internaționali</label></label></div>${field('Descriere','<textarea name="descriere"></textarea>')}<button class="btn">Creează evenimentul</button></form>`;
+}
+function mNewTask(idEv){
+  const evs=D.events.filter(e=>e.status!=='Arhivat').map(e=>[e.id,e.nume]);
+  return `<h1>Task nou</h1><form data-form="newTask">${field('Eveniment','<select name="idEv">'+opts([['GENERAL','Activitate generală'],...evs],idEv||'GENERAL')+'</select>')}${field('Titlu','<input name="titlu" maxlength="150" required>')}
+  <div class="two">${field('Departament','<select name="dept">'+opts(['',...D.depts,'Birou'],'')+'</select>')}${field('Responsabil','<select name="respEmail">'+userOpts('')+'</select>')}</div>
+  <div class="two">${field('Termen','<input type="date" name="deadData">')}${field('Ora','<input type="time" name="deadOra">')}</div>${field('Link','<input type="url" name="link" placeholder="https://…">')}${field('Detalii','<textarea name="copy"></textarea>')}<button class="btn">Adaugă task</button></form>`;
+}
+function mAccount(){
+  const need=D.hasPassword&&!D.passwordFresh;
+  return `<h1>Cont</h1><p class="muted small">${esc(me().nume)} · ${esc(me().functie)} · ${esc(me().email)}</p>
+  <h3>${D.hasPassword?'Schimbă parola':'Setează parola'}</h3>
+  ${!D.hasPassword&&!D.passwordFresh?'<div class="note">Pentru siguranță, parola se poate seta doar la maxim 15 minute după autentificarea cu cod pe email. Ieși din cont și intră cu cod.</div>':''}
+  <form data-form="setPwd">${need?field('Parola curentă','<input type="password" name="currentPassword" autocomplete="current-password">'):''}${field('Parola nouă (min. 8 caractere, literă + cifră)','<input type="password" name="password" autocomplete="new-password" required>')}<button class="btn">Salvează parola</button></form>
+  <p class="muted small">La schimbarea parolei, celelalte sesiuni sunt închise.</p>`;
+}
+
+/* ---------- ACȚIUNI (click) ---------- */
+const curTask=()=>taskById(modal.id);
+const done=async msg=>{if(msg)toast(msg);await refresh();};
+const ACTIONS={
+ nav(el){view=el.dataset.v;localStorage.setItem('uso_view',view);renderApp();},
+ refresh(el){return run(el,()=>refresh());},
+ logout(el){return run(el,async()=>{try{await api('logout');}catch(e){}localLogout();});},
+ openTask(el){modal={type:'task',id:el.dataset.id,back:modal&&modal.type==='event'?modal.id:null};renderModal();$('#modal').scrollTop=0;},
+ openEvent(el){openModal({type:'event',id:el.dataset.id});},
+ newEvent(){openModal({type:'newEvent'});},
+ newTask(el){openModal({type:'newTask',ev:el.dataset.ev});},
+ openAccount(){openModal({type:'account'});},
+ closeModal(){modal=null;renderModal();},
+ toggleArch(el){showArch=el.checked;renderApp();},
+ loginMode(el){L.mode=el.dataset.m;L.err='';drawLogin();},
+ otpBack(){L.sent=false;drawLogin();},
+ saveTask(el){return run(el,async()=>{
+   const t=curTask(),v=vals(el.closest('[data-scope]')),p={idTask:t.id};
+   if(t.tip==='HR_Formular'){p.link=v.link;p.deadData=v.deadData;p.deadOra=v.deadOra;}
+   else if(t.tip==='Promo_Planificare'){p.deadData=v.deadData;p.deadOra=v.deadOra;}
+   else if(t.tip==='HR_Nr_Voluntari'){p.nrVoluntari=v.nr;}
+   else{p.link=v.link;p.copy=v.copy;
+     if(v.status&&v.status!==t.status&&SETTABLE.includes(v.status))p.status=v.status;
+     if(isMgr()){p.deadData=v.deadData;p.deadOra=v.deadOra;if((v.resp||'')!==t.respEmail)p.respEmail=v.resp;}}
+   await api('updateTask',p);await done('Salvat');});},
+ completeTask(el){return run(el,async()=>{const t=curTask(),v=vals(el.closest('[data-scope]'));await api('completeTask',{idTask:t.id,link:v.link,copy:v.copy});await done('Task finalizat');});},
+ deleteTask(el){if(!confirm('Ștergi definitiv acest task?'))return;return run(el,async()=>{const t=curTask();await api('deleteTask',{idTask:t.id});modal=modal.back?{type:'event',id:modal.back}:null;await done('Task șters');});},
+ resetVote(el){return run(el,async()=>{const t=curTask(),v=vals(el.closest('[data-scope]'));await api('resetVoteRound',{idTask:t.id,link:v.link,copy:v.copy,nota:v.nota});await done('Retrimis la vot');});},
+ submitVote(el){return run(el,async()=>{const t=curTask(),v=vals(el.closest('[data-scope]'));if(!v.decizie)throw new Error('Alege Bine sau Nu e bine.');
+   const r=await api('voteTask',{idTask:t.id,decizie:v.decizie,categorie:v.categorie,obs:v.obs});await done('Vot înregistrat · status: '+r.status);});},
+ claimSq(el){return run(el,async()=>{const v=vals(el.closest('[data-scope]'));await api('claimSidequest',{idTask:curTask().id,respEmail:v.resp||me().email});await done('Cerere preluată');});},
+ rejectSq(el){return run(el,async()=>{const v=vals(el.closest('[data-scope]'));await api('rejectSidequest',{idTask:curTask().id,motiv:v.motiv});await done('Cerere respinsă');});},
+ delChat(el){if(!confirm('Ștergi mesajul?'))return;return run(el,async()=>{await api('deleteChatMsg',{idTask:curTask().id,row:Number(el.dataset.row)});await done();});},
+ saveProj(el){return run(el,async()=>{const v=vals(el.closest('[data-scope]'));await api('updateProiecteData',{idEv:el.dataset.id,proiecteText:v.proiecteText});await done('Text salvat');});},
+ addDoc(el){return run(el,async()=>{const v=vals(el.closest('[data-scope]'));if(!v.linkExtern)throw new Error('Introdu un URL.');await api('updateProiecteData',{idEv:el.dataset.id,linkExtern:v.linkExtern,linkNume:v.linkNume});await done('Link adăugat');});},
+ upload(el){return run(el,async()=>{const f=$('#upf').files[0];if(!f)throw new Error('Alege un fișier.');if(!MIMES.includes(f.type))throw new Error('Tip de fișier nepermis.');if(f.size>MAX_UPLOAD)throw new Error('Fișierul depășește 10 MB.');
+   toast('Se încarcă…');const b64=await new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(String(r.result).split(',')[1]);r.onerror=()=>no(new Error('Citire eșuată.'));r.readAsDataURL(f);});
+   await api('uploadProiecteFile',{idEv:el.dataset.id,fileName:f.name,mimeType:f.type,base64:b64});await done('Fișier încărcat');});},
+ addSp(el){return run(el,async()=>{const v=vals(el.closest('[data-scope]'));await api('addSponsor',{idEv:el.dataset.id,nume:v.nume,tip:v.tip,detalii:v.detalii});await done('Sponsor adăugat');});},
+ promoteSp(el){return run(el,async()=>{const v=vals(el.closest('[data-scope]'));await api('promoteSponsor',{idSp:el.dataset.sid,detalii:v.detalii});await done('Sponsor confirmat');});},
+ delSp(el){if(!confirm('Ștergi sponsorul?'))return;return run(el,async()=>{await api('deleteSponsor',{idSp:el.dataset.sid});await done('Sponsor șters');});},
+ toggleConfirm(el){return run(el,async()=>{
+   try{const r=await api('toggleArchiveConfirm',{idEv:el.dataset.id});await done(r.archived?'Eveniment arhivat'+(r.reportFailed?' (raportul nu a putut fi generat)':''):'Confirmare actualizată');}
+   catch(e){if(e.extra&&e.extra.openCount&&confirm(e.message+'\n\nArhivezi oricum?')){const r=await api('toggleArchiveConfirm',{idEv:el.dataset.id,force:true});await done(r.archived?'Eveniment arhivat':'Confirmare actualizată');}else throw e;}});}
+};
+
+/* ---------- FORMULARE (submit) ---------- */
+const FORMS={
+ async otpReq(f){const v=vals(f);L.functie=v.functie;const r=await api('requestOtp',{functie:v.functie});L.masked=r.maskedEmail;L.sent=true;L.err='';drawLogin();},
+ async otpVerify(f){const v=vals(f);const r=await api('verifyOtp',{functie:L.functie,otp:v.otp});await afterLogin(r);if(!r.hasPassword)toast('Poți seta o parolă din „Cont”.');},
+ async loginPwd(f){const v=vals(f);L.functie=v.functie;const r=await api('loginPassword',{functie:v.functie,password:v.password});await afterLogin(r);},
+ async newEvent(f){const v=vals(f);await api('addEvent',{nume:v.nume,data:v.data,internationali:v.internationali?'DA':'NU',descriere:v.descriere});modal=null;view='events';await done('Eveniment creat');},
+ async newTask(f){const v=vals(f);const back=modal&&modal.ev&&modal.ev!=='GENERAL'?{type:'event',id:modal.ev}:null;await api('addTask',v);modal=back;await done('Task adăugat');},
+ async newSq(f){const v=vals(f);await api('addSidequest',v);f.reset();await done('Cerere trimisă');},
+ async chat(f){const v=vals(f);await api('sendChat',{idTask:curTask().id,mesaj:v.mesaj});await done();},
+ async setPwd(f){const v=vals(f);await api('setPassword',{password:v.password,currentPassword:v.currentPassword});modal=null;await done('Parolă salvată');}
+};
+/* ---------- evenimente globale ---------- */
+document.addEventListener('click',e=>{
+  const el=e.target.closest('[data-act]');
+  if(el&&el.tagName!=='INPUT'){const fn=ACTIONS[el.dataset.act];if(fn){const r=fn(el);if(r&&r.catch)r.catch(()=>{});}return;}
+  if(e.target.id==='modal'){modal=null;renderModal();}
+});
+document.addEventListener('change',e=>{
+  const t=e.target;
+  if(t.dataset&&t.dataset.act==='toggleArch'){ACTIONS.toggleArch(t);return;}
+  if(t.id==='fsel'){L.functie=t.value;return;}
+  if(t.name==='decizie'){const b=$('#rejbox');if(b)b.classList.toggle('hide',t.value!=='Nu e bine');return;}
+  if(t.id==='fst'||t.id==='fdp'||t.id==='fev'||t.id==='fmine'){F.status=$('#fst').value;F.dept=$('#fdp').value;F.ev=$('#fev').value;F.mine=$('#fmine').checked;$('#tl').innerHTML=tasksList();}
+});
+document.addEventListener('input',e=>{if(e.target.id==='fq'){F.q=e.target.value;$('#tl').innerHTML=tasksList();}});
+document.addEventListener('submit',e=>{
+  const f=e.target.closest('form[data-form]');if(!f)return;e.preventDefault();
+  const fn=FORMS[f.dataset.form];if(fn)run(f.querySelector('button:not([type=button])'),()=>fn(f));
+});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&modal){modal=null;renderModal();}});
+
+/* ---------- timp real (polling) ---------- */
+setInterval(()=>{
+  if(!token||!D||modal||document.hidden)return;
+  const a=document.activeElement;if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))return;
+  refresh(true);
+},30000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&token&&D&&!modal)refresh(true);});
+
+/* ---------- start ---------- */
+if(token){app.innerHTML='<div class="login"><div class="box"><img src="'+LOGO_ICON+'" alt="USO"><p class="s">Se încarcă…</p></div></div>';refresh().then(()=>{if(!D)showLogin();});}
+else showLogin();
+</script>
+</body>
+</html>
