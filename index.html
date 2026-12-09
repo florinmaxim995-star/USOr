@@ -216,7 +216,7 @@ const app=$('#app');
 let token=localStorage.getItem('uso_token')||'';
 let D=null, view=localStorage.getItem('uso_view')||'dash', modal=null;
 let F={q:'',status:'',dept:'',ev:'',mine:false,scope:'',functie:''}, showArch=false, TM=localStorage.getItem('uso_tm')||'board', EVB=localStorage.getItem('uso_evb')||'board';
-let L={functions:[],functie:localStorage.getItem('uso_fn')||'',mode:'otp',sent:false,masked:'',err:''};
+let L={functions:[],unclaimed:[],claiming:false,functie:localStorage.getItem('uso_fn')||'',mode:'otp',sent:false,masked:'',err:''};
 
 /* ---------- API ---------- */
 async function api(action,payload){
@@ -254,16 +254,25 @@ const linkA=(u,l)=>u?`<a href="${safeUrl(u)}" target="_blank" rel="noopener nore
 async function showLogin(){
   D=null;modal=null;$('#modal').classList.add('hide');
   drawLogin();
-  if(!L.functions.length){try{L.functions=(await api('getLoginOptions')).functions;if(!L.functie||!L.functions.includes(L.functie))L.functie=L.functions[0]||'';}catch(e){L.err=e.message;}drawLogin();}
+  if(!L.functions.length){try{const r=await api('getLoginOptions');L.functions=r.functions;L.unclaimed=r.unclaimed||[];if(!L.functie||!L.functions.includes(L.functie))L.functie=L.functions[0]||'';}catch(e){L.err=e.message;}drawLogin();}
 }
 function drawLogin(){
   const fsel=`<label class="f"><span>Funcția ta</span><select id="fsel" name="functie">${opts(L.functions,L.functie)}</select></label>`;
-  let body;
-  if(L.mode==='pin') body=`<form data-form="loginPin">${fsel}${field('PIN (6 cifre)','<input class="pin" type="password" name="pin" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="current-password" required>')}<button class="btn" style="width:100%">Intră</button></form>`;
-  else if(!L.sent) body=`<form data-form="otpReq">${fsel}<button class="btn" style="width:100%">Trimite cod pe email</button></form>`;
-  else body=`<form data-form="otpVerify"><p class="muted small">Cod trimis la <b>${esc(L.masked)}</b>. Valabil 10 minute.</p>${field('Cod de 6 cifre','<input name="otp" inputmode="numeric" maxlength="6" autocomplete="one-time-code" autofocus required>')}<button class="btn" style="width:100%">Confirmă</button><div class="row" style="margin-top:10px"><button type="button" class="btn ghost sm" data-act="otpBack">Altă funcție</button></div></form>`;
+  const isUnclaimed=L.unclaimed.includes(L.functie);
+  let body, showSeg=true;
+  if(isUnclaimed&&!L.sent){
+    showSeg=false;
+    body=`<p class="note" style="margin-bottom:14px">Funcția <b>${esc(L.functie)}</b> nu are cont activ încă. Completează mai jos ca să o activezi — vei primi un cod de confirmare pe email.</p>
+    <form data-form="claimReq">${fsel}${field('Numele tău','<input name="nume" maxlength="80" required autofocus placeholder="ex. Popescu Andrei">')}${field('Email (Gmail)','<input name="email" type="email" required placeholder="nume@gmail.com">')}<button class="btn" style="width:100%">Trimite cod de activare</button></form>`;
+  } else if(L.mode==='pin'&&!isUnclaimed){
+    body=`<form data-form="loginPin">${fsel}${field('PIN (6 cifre)','<input class="pin" type="password" name="pin" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="current-password" required>')}<button class="btn" style="width:100%">Intră</button></form>`;
+  } else if(!L.sent){
+    body=`<form data-form="otpReq">${fsel}<button class="btn" style="width:100%">Trimite cod pe email</button></form>`;
+  } else {
+    body=`<form data-form="otpVerify"><p class="muted small">Cod trimis la <b>${esc(L.masked)}</b>. Valabil 10 minute.</p>${field('Cod de 6 cifre','<input name="otp" inputmode="numeric" maxlength="6" autocomplete="one-time-code" autofocus required>')}<button class="btn" style="width:100%">Confirmă</button><div class="row" style="margin-top:10px"><button type="button" class="btn ghost sm" data-act="otpBack">Altă funcție</button></div></form>`;
+  }
   app.innerHTML=`<div class="login"><div class="box"><img src="${LOGO_ICON}" alt="USO"><h1>USO Management</h1><p class="s">Uniunea Studenților din Oradea</p>
-  <div class="seg"><button class="${L.mode==='otp'?'on':''}" data-act="loginMode" data-m="otp">Cod pe email</button><button class="${L.mode==='pin'?'on':''}" data-act="loginMode" data-m="pin">PIN</button></div>
+  ${showSeg?`<div class="seg"><button class="${L.mode==='otp'?'on':''}" data-act="loginMode" data-m="otp">Cod pe email</button><button class="${L.mode==='pin'?'on':''}" data-act="loginMode" data-m="pin">PIN</button></div>`:''}
   ${L.err?`<p class="err small">${esc(L.err)}</p>`:''}${body}</div></div>`;
 }
 async function afterLogin(r){
@@ -614,7 +623,7 @@ const ACTIONS={
  stopImpersonate(el){return run(el,async()=>{const prev=localStorage.getItem('uso_prev_token');if(!prev){localLogout();return;}localStorage.removeItem('uso_prev_token');token=prev;localStorage.setItem('uso_token',token);await refresh();});},
  approveProp(el){return run(el,async()=>{await api('approveProposal',{idTask:el.dataset.id});await done('Propunere aprobată');});},
  rejectProp(el){const motiv=prompt('Motivul respingerii (opțional):')||'';return run(el,async()=>{await api('rejectProposal',{idTask:el.dataset.id,motiv});await done('Propunere respinsă');});},
- otpBack(){L.sent=false;drawLogin();},
+ otpBack(){L.sent=false;L.claiming=false;drawLogin();},
  saveTask(el){return run(el,async()=>{
    const t=curTask(),v=vals(el.closest('[data-scope]')),p={idTask:t.id};
    if(t.tip==='HR_Formular'){p.link=v.link;p.deadData=v.deadData;p.deadOra=v.deadOra;}
@@ -647,8 +656,9 @@ const ACTIONS={
 
 /* ---------- FORMULARE (submit) ---------- */
 const FORMS={
- async otpReq(f){const v=vals(f);L.functie=v.functie;const r=await api('requestOtp',{functie:v.functie});L.masked=r.maskedEmail;L.sent=true;L.err='';drawLogin();},
- async otpVerify(f){const v=vals(f);const r=await api('verifyOtp',{functie:L.functie,otp:v.otp});await afterLogin(r);if(!r.hasPin)toast('Poți seta un PIN din „Cont”.');},
+ async otpReq(f){const v=vals(f);L.functie=v.functie;const r=await api('requestOtp',{functie:v.functie});L.masked=r.maskedEmail;L.sent=true;L.claiming=false;L.err='';drawLogin();},
+ async claimReq(f){const v=vals(f);L.functie=v.functie;const r=await api('claimFunction',{functie:v.functie,nume:v.nume,email:v.email});L.masked=r.maskedEmail;L.sent=true;L.claiming=true;L.err='';drawLogin();},
+ async otpVerify(f){const v=vals(f);const r=await api(L.claiming?'claimVerify':'verifyOtp',{functie:L.functie,otp:v.otp});await afterLogin(r);if(L.claiming)toast('Funcția a fost activată. Bine ai venit!');else if(!r.hasPin)toast('Poți seta un PIN din „Cont”.');},
  async loginPin(f){const v=vals(f);L.functie=v.functie;const r=await api('loginPin',{functie:v.functie,pin:v.pin});await afterLogin(r);},
  async newEvent(f){const v=vals(f);await api('addEvent',{nume:v.nume,data:v.data,internationali:v.internationali?'DA':'NU',descriere:v.descriere});modal=null;view='events';await done('Eveniment creat');},
  async impersonate(f){const v=vals(f);const r=resolveWho(v.who);if(!r.u)throw new Error(r.n>1?'Mai multe potriviri — fii mai specific.':'Nu găsesc persoana/funcția „'+v.who+'”.');
@@ -671,7 +681,7 @@ document.addEventListener('click',e=>{
 document.addEventListener('change',e=>{
   const t=e.target;
   if(t.dataset&&t.dataset.act==='toggleArch'){ACTIONS.toggleArch(t);return;}
-  if(t.id==='fsel'){L.functie=t.value;return;}
+  if(t.id==='fsel'){L.functie=t.value;L.sent=false;L.claiming=false;drawLogin();return;}
   if(t.name==='decizie'){const b=$('#rejbox');if(b)b.classList.toggle('hide',t.value!=='Nu e bine');return;}
   if(t.id==='fst'||t.id==='fdp'||t.id==='fev'||t.id==='fmine'){F.status=$('#fst').value;F.dept=$('#fdp').value;F.ev=$('#fev').value;F.mine=$('#fmine').checked;$('#tl').innerHTML=tasksList();}
   if(t.dataset&&t.dataset.act==='toggleCl'){ACTIONS.toggleCl(t);return;}
