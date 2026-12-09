@@ -133,6 +133,11 @@ h3{margin:18px 0 8px;font-size:14px;color:var(--gold2);text-transform:uppercase;
 .fpi li small.late{color:#b3261e;font-weight:700}
 .fpi .none{font-size:12.5px;color:#5a4a15;padding:6px 0}
 .fpi .more{font-size:11.5px;color:#5a4a15;margin-top:6px}
+.bell{position:relative}.bell .bdg{position:absolute;top:-6px;right:-6px;background:var(--bad);color:#fff;border-radius:20px;font-size:11px;padding:0 6px;line-height:17px}
+.nrow{display:flex;gap:10px;align-items:center;justify-content:space-between;padding:10px 12px;border:1px solid var(--bd);border-radius:10px;margin-bottom:7px;cursor:pointer;background:var(--panel2)}
+.nrow.new{border-color:var(--gold)}.nrow small{color:var(--mu);white-space:nowrap}
+.who2{margin:-4px 0 12px;padding:8px 11px;border-radius:9px;background:#2a2110;border:1px solid #5a4416;font-size:13.5px;min-height:20px}
+details.more{margin:6px 0 12px}details.more summary{cursor:pointer;color:var(--gold2);font-weight:600;margin-bottom:8px}
 .pin{letter-spacing:.5em;text-align:center;font-size:20px}
 @media(max-width:900px){.board{grid-template-columns:repeat(4,260px)}}
 </style>
@@ -225,7 +230,7 @@ function localLogout(){token='';localStorage.removeItem('uso_token');D=null;L.se
 
 /* ---------- date ---------- */
 async function refresh(silent){
-  try{D=await api('getData');renderApp();if(modal)renderModal();}
+  try{D=await api('getData');renderApp();renderModal();}
   catch(e){if(!silent)toast(e.message,'err');}
 }
 
@@ -235,13 +240,13 @@ function renderApp(){
   if(!D)return;
   const cnt={votes:D.kpi.inVote,sq:D.kpi.newSidequests};
   app.innerHTML=`<header class="top"><img src="${LOGO_WIDE}" alt="USO"><div class="who"><b>${esc(me().nume)}</b><small>${esc(me().functie)}${me().dept?' · '+esc(me().dept):''}</small></div>
-  <button class="btn ghost sm" data-act="refresh" title="Reîncarcă">⟳</button><button class="btn ghost sm" data-act="openAccount">Cont</button><button class="btn ghost sm" data-act="logout">Ieșire</button></header>
+  <button class="btn ghost sm" data-act="refresh" title="Reîncarcă">⟳</button><button class="btn ghost sm bell" data-act="openNotif" title="Notificări">🔔${unread()?`<b class="bdg">${unread()}</b>`:''}</button><button class="btn ghost sm" data-act="openAccount">Cont</button><button class="btn ghost sm" data-act="logout">Ieșire</button></header>
   <nav>${TABS.map(([k,l])=>`<button class="${view===k?'on':''}" data-act="nav" data-v="${k}">${l}${cnt[k]?`<span class="cnt">${cnt[k]}</span>`:''}</button>`).join('')}</nav>
   <main id="view">${VIEWS[view]()}</main><div class="foot"><span class="dot"></span>Sincronizat ${esc(D.serverTime)} · API v${esc(D.apiVersion)}</div>`;
 }
 function taskRow(t,showEv){
   return `<div class="trow" data-act="openTask" data-id="${esc(t.id)}"><div class="tmain"><div class="ttl">${esc(t.titlu)}</div>
-  <div class="tmeta">${showEv===false?'':`<span>${esc(evName(t.idEv))}</span>`}<span>${esc(t.dept)}</span><span>${t.respNume?esc(t.respNume):'<i>Nealocat</i>'}</span><span class="tag">${esc(TIP_LABEL[t.tip]||t.tip)}</span></div></div>
+  <div class="tmeta">${showEv===false?'':`<span>${esc(evName(t.idEv))}</span>`}<span>${esc(t.dept)}</span><span>${t.respNume?esc(t.respNume):'<i>Nealocat</i>'}</span><span class="tag">${esc(TIP_LABEL[t.tip]||t.tip)}</span>${t.alocatLa&&t.respEmail?`<span>⏱ primit ${ago(t.alocatLa)}</span>`:''}</div></div>
   <div class="tside">${badge(t.status)}<span class="dl ${isOverdue(t)?'late':''}">${t.deadData?fmtD(t.deadData)+(t.deadOra?' '+esc(t.deadOra):''):'fără termen'}</span></div></div>`;
 }
 const list=(arr,showEv)=>arr.length?arr.map(t=>taskRow(t,showEv)).join(''):'<div class="empty">Nimic de afișat.</div>';
@@ -292,6 +297,10 @@ function filteredTasks(){
   if(F.mine)t=t.filter(x=>x.respEmail===me().email);
   return t;
 }
+const ago=ms=>{if(!ms)return '';const m=Math.floor((Date.now()-ms)/60000);if(m<1)return 'acum';if(m<60)return 'acum '+m+' min';const h=Math.floor(m/60);if(h<24)return 'acum '+h+(h===1?' oră':' ore');const d=Math.floor(h/24);return 'acum '+d+(d===1?' zi':' zile');};
+const seenKey=()=>'uso_seen_'+me().email;
+const myNew=()=>D.tasks.filter(t=>t.respEmail===me().email&&t.alocatLa&&!CLOSED.includes(t.status));
+const unread=()=>{const s=Number(localStorage.getItem(seenKey())||0);return myNew().filter(t=>t.alocatLa>s).length;};
 const hsh=s=>{let h=0;for(const c of String(s))h=(h*31+c.charCodeAt(0))>>>0;return h;};
 const rot=id=>((hsh(id)%7)-3)*0.6;
 const pcls=s=>'c'+(1+hsh(s)%4);
@@ -306,7 +315,7 @@ function postit(t){
   const closed=CLOSED.includes(t.status),can=canEditTask(t)&&!closed;
   const dl=t.deadData?fmtD(t.deadData)+(t.deadOra?' '+esc(t.deadOra):''):'fără termen';
   return `<div class="pi ${pcls(t.dept||t.id)} ${can?'':'nodrag'}" style="--rot:${rot(t.id)}deg" draggable="${can}" data-id="${esc(t.id)}" data-act="openTask"><div class="pt">${esc(t.titlu)}</div>
-  <div class="pm"><span>${esc(evName(t.idEv))}</span><span>${esc(t.dept)}</span><span>${t.respNume?esc(t.respNume):'<i>Nealocat</i>'}</span><span class="${isOverdue(t)?'late':''}">${dl}</span></div>
+  <div class="pm"><span>${esc(evName(t.idEv))}</span><span>${esc(t.dept)}</span><span>${t.respNume?esc(t.respNume):'<i>Nealocat</i>'}</span><span class="${isOverdue(t)?'late':''}">${dl}</span>${t.alocatLa&&t.respEmail?`<span>⏱ ${ago(t.alocatLa)}</span>`:''}</div>
   <span class="st">${esc(t.status)}</span></div>`;
 }
 function boardView(t){
@@ -355,6 +364,7 @@ function renderModal(){
     else if(modal.type==='event'){const e=evById(modal.id);if(!e){modal=null;return renderModal();}h=mEvent(e);}
     else if(modal.type==='newEvent')h=mNewEvent();
     else if(modal.type==='newTask')h=mNewTask(modal.ev);
+    else if(modal.type==='notif')h=notifModal();
     else if(modal.type==='account')h=mAccount();
   }catch(err){console.error(err);h='<p class="err">Eroare la afișare.</p>';}
   const sc=el.scrollTop;
@@ -427,14 +437,35 @@ function mEvent(e){
   <h3>Task-uri ${isMgr()&&!arch?`<button class="btn ghost sm" style="margin-left:8px" data-act="newTask" data-ev="${esc(e.id)}">+ Task</button>`:''}</h3>${list(ts,false)}`;
 }
 function mNewEvent(){
-  return `<h1>Eveniment nou</h1><p class="muted small">Se creează automat task-urile obligatorii pe departamente.</p><form data-form="newEvent">${field('Nume','<input name="nume" maxlength="150" required>')}<div class="two">${field('Data','<input type="date" name="data">')}<label class="f"><span>Internaționali</span><label><input type="checkbox" name="internationali"> Implică studenți internaționali</label></label></div>${field('Descriere','<textarea name="descriere"></textarea>')}<button class="btn">Creează evenimentul</button></form>`;
+  return `<h1>Eveniment nou</h1><p class="muted small">Doar numele e obligatoriu. Task-urile pe departamente se creează automat.</p><form data-form="newEvent">${field('Nume eveniment','<input name="nume" maxlength="150" required autofocus>')}
+  <details class="more"><summary>Mai multe opțiuni (opțional)</summary><div class="two">${field('Data','<input type="date" name="data">')}<label class="f"><span>Internaționali</span><label><input type="checkbox" name="internationali"> Implică studenți internaționali</label></label></div>${field('Descriere','<textarea name="descriere"></textarea>')}</details>
+  <button class="btn">Creează evenimentul</button></form>`;
 }
 function mNewTask(idEv){
   const evs=D.events.filter(e=>e.status!=='Arhivat').map(e=>[e.id,e.nume]);
-  return `<h1>Task nou</h1><form data-form="newTask">${field('Eveniment','<select name="idEv">'+opts([['GENERAL','Activitate generală'],...evs],idEv||'GENERAL')+'</select>')}${field('Titlu','<input name="titlu" maxlength="150" required>')}
-  <div class="two">${field('Departament','<select name="dept">'+opts(['',...D.depts,'Birou'],'')+'</select>')}${field('Responsabil','<select name="respEmail">'+userOpts('')+'</select>')}</div>
-  <div class="two">${field('Termen','<input type="date" name="deadData">')}${field('Ora','<input type="time" name="deadOra">')}</div>${field('Link','<input type="url" name="link" placeholder="https://…">')}${field('Detalii','<textarea name="copy"></textarea>')}<button class="btn">Adaugă task</button></form>`;
+  const dl=D.allUsers.map(u=>`<option value="${esc(u.nume+' — '+u.functie)}"></option>`).join('')+D.allUsers.map(u=>`<option value="${esc(u.functie)}"></option>`).join('');
+  return `<h1>Task nou</h1><form data-form="newTask">${field('Ce trebuie făcut?','<input name="titlu" maxlength="150" required autofocus placeholder="ex. Pregătit sala">')}
+  ${field('Pentru cine? (scrie un nume SAU o funcție)','<input name="who" id="who" list="whol" autocomplete="off" placeholder="ex. Ana sau Manager PR"><datalist id="whol">'+dl+'</datalist>')}
+  <div class="who2" id="whoh">Alege o persoană sau o funcție — o completez pe cealaltă. Lasă gol = nealocat.</div>
+  <details class="more"><summary>Mai multe opțiuni (opțional)</summary>${field('Eveniment','<select name="idEv">'+opts([['GENERAL','Fără eveniment (activitate generală)'],...evs],idEv||'GENERAL')+'</select>')}
+  <div class="two">${field('Termen','<input type="date" name="deadData">')}${field('Ora','<input type="time" name="deadOra">')}</div>${field('Link','<input type="url" name="link" placeholder="https://…">')}${field('Detalii','<textarea name="copy"></textarea>')}</details>
+  <button class="btn">Adaugă task</button></form>`;
 }
+function resolveWho(q){
+  q=norm(q);if(!q)return {u:null,n:0};
+  const ex=D.allUsers.filter(u=>norm(u.nume+' — '+u.functie)===q||norm(u.functie)===q||norm(u.nume)===q);
+  if(ex.length===1)return {u:ex[0],n:1};
+  const m=D.allUsers.filter(u=>norm(u.nume).includes(q)||norm(u.functie).includes(q)||norm(u.email.split('@')[0]).includes(q));
+  return {u:m.length===1?m[0]:null,n:m.length,list:m};
+}
+function notifModal(){
+  const s=Number(localStorage.getItem(seenKey())||0);
+  const rows=myNew().sort((a,b)=>b.alocatLa-a.alocatLa);
+  return `<h1>Notificări</h1><p class="muted small">Task-urile primite de ${esc(me().functie)}, cele mai noi primele.</p>
+  ${rows.length?rows.map(x=>`<div class="nrow ${x.alocatLa>s?'new':''}" data-act="openTask" data-id="${esc(x.id)}"><div><b>${esc(x.titlu)}</b><div class="muted small">${esc(evName(x.idEv))} · ${badge(x.status)}</div></div><small>⏱ primit ${ago(x.alocatLa)}</small></div>`).join(''):'<div class="empty">Nu ai task-uri noi.</div>'}
+  <p class="muted small">Primești și email la fiecare task nou atribuit.</p>`;
+}
+
 function mAccount(){
   const need=D.hasPin&&!D.pinFresh;
   return `<h1>Cont</h1><p class="muted small">${esc(me().nume)} · ${esc(me().functie)} · ${esc(me().email)}</p>
@@ -456,6 +487,7 @@ const ACTIONS={
  newEvent(){openModal({type:'newEvent'});},
  newTask(el){openModal({type:'newTask',ev:el.dataset.ev});},
  openAccount(){openModal({type:'account'});},
+ openNotif(){openModal({type:'notif'});localStorage.setItem(seenKey(),String(Date.now()));renderApp();},
  closeModal(){modal=null;renderModal();},
  toggleArch(el){showArch=el.checked;renderApp();},
  loginMode(el){L.mode=el.dataset.m;L.err='';drawLogin();},
@@ -497,7 +529,7 @@ const FORMS={
  async otpVerify(f){const v=vals(f);const r=await api('verifyOtp',{functie:L.functie,otp:v.otp});await afterLogin(r);if(!r.hasPin)toast('Poți seta un PIN din „Cont”.');},
  async loginPin(f){const v=vals(f);L.functie=v.functie;const r=await api('loginPin',{functie:v.functie,pin:v.pin});await afterLogin(r);},
  async newEvent(f){const v=vals(f);await api('addEvent',{nume:v.nume,data:v.data,internationali:v.internationali?'DA':'NU',descriere:v.descriere});modal=null;view='events';await done('Eveniment creat');},
- async newTask(f){const v=vals(f);const back=modal&&modal.ev&&modal.ev!=='GENERAL'?{type:'event',id:modal.ev}:null;await api('addTask',v);modal=back;await done('Task adăugat');},
+ async newTask(f){const v=vals(f);if(v.who){const r=resolveWho(v.who);if(!r.u)throw new Error(r.n>1?'Mai multe potriviri — alege din listă.':'Nu găsesc persoana/funcția „'+v.who+'”.');v.respEmail=r.u.email;v.dept=r.u.dept||'';}delete v.who;const back=modal&&modal.ev&&modal.ev!=='GENERAL'?{type:'event',id:modal.ev}:null;await api('addTask',v);modal=back;await done('Task adăugat');},
  async newSq(f){const v=vals(f);await api('addSidequest',v);f.reset();await done('Cerere trimisă');},
  async chat(f){const v=vals(f);await api('sendChat',{idTask:curTask().id,mesaj:v.mesaj});await done();},
  async setPin(f){const v=vals(f);await api('setPin',{pin:v.pin,currentPin:v.currentPin});modal=null;await done('PIN salvat');}
@@ -515,7 +547,8 @@ document.addEventListener('change',e=>{
   if(t.name==='decizie'){const b=$('#rejbox');if(b)b.classList.toggle('hide',t.value!=='Nu e bine');return;}
   if(t.id==='fst'||t.id==='fdp'||t.id==='fev'||t.id==='fmine'){F.status=$('#fst').value;F.dept=$('#fdp').value;F.ev=$('#fev').value;F.mine=$('#fmine').checked;$('#tl').innerHTML=tasksList();}
 });
-document.addEventListener('input',e=>{if(e.target.id==='fq'){F.q=e.target.value;$('#tl').innerHTML=tasksList();}});
+document.addEventListener('input',e=>{if(e.target.id==='who'){const h=$('#whoh');const q=e.target.value;if(!q){h.textContent='Alege o persoană sau o funcție — o completez pe cealaltă. Lasă gol = nealocat.';return;}const r=resolveWho(q);h.innerHTML=r.u?'✔ <b>'+esc(r.u.functie)+'</b> — '+esc(r.u.nume)+(r.u.dept?' · '+esc(r.u.dept):''):(r.n>1?r.n+' potriviri: '+r.list.slice(0,4).map(u=>esc(u.functie)).join(', ')+'…':'Nicio potrivire încă.');}
+if(e.target.id==='fq'){F.q=e.target.value;$('#tl').innerHTML=tasksList();}});
 document.addEventListener('submit',e=>{
   const f=e.target.closest('form[data-form]');if(!f)return;e.preventDefault();
   const fn=FORMS[f.dataset.form];if(fn)run(f.querySelector('button:not([type=button])'),()=>fn(f));
