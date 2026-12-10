@@ -138,8 +138,10 @@ h3{margin:18px 0 8px;font-size:14px;color:var(--gold2);text-transform:uppercase;
 .col>h4{margin:2px 4px 10px;display:flex;align-items:center;gap:8px;font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--gold2)}
 .col>h4 i{font-style:normal;background:var(--gold);color:#1a1205;border-radius:20px;padding:0 8px;font-size:12px}
 .pi{position:relative;margin:16px 4px 14px;padding:20px 13px 11px;background:#ffdb58;color:#2a2108;border-radius:2px 2px 14px 2px;box-shadow:0 6px 12px rgba(0,0,0,.35);cursor:grab;transition:transform .15s,box-shadow .15s;transform:rotate(var(--rot,0deg))}
+.ntag{background:var(--gold);color:#1a1205;border-radius:5px;padding:1px 8px;font-weight:700;display:inline-block}
 .pi:hover{transform:rotate(0deg) translateY(-3px);box-shadow:0 12px 20px rgba(0,0,0,.45)}
 .pi.drag{opacity:.4}
+.pi.kb-dragging{z-index:200;pointer-events:none;transition:none!important;box-shadow:0 16px 30px rgba(0,0,0,.5);cursor:grabbing}
 .pi.nodrag{cursor:pointer}
 .pi::before{content:"";position:absolute;top:-11px;left:50%;width:62px;height:20px;margin-left:-31px;background:rgba(255,255,255,.38);border:1px solid rgba(255,255,255,.25);transform:rotate(-2deg);box-shadow:0 1px 2px rgba(0,0,0,.2)}
 .pi::after{content:"";position:absolute;right:0;bottom:0;width:16px;height:16px;background:linear-gradient(135deg,rgba(0,0,0,.18) 50%,#12100d 50%);border-radius:0 0 14px 0}
@@ -277,6 +279,13 @@ const MIMES=['application/pdf','image/png','image/jpeg','application/vnd.openxml
 const $=(s,r=document)=>r.querySelector(s);
 const $$=(s,r=document)=>[...r.querySelectorAll(s)];
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function nameTag(full){
+  full=String(full||'').trim();
+  if(!full)return '';
+  const sp=full.indexOf(' ');
+  if(sp===-1)return `<span class="ntag">${esc(full)}</span>`;
+  return `${esc(full.slice(0,sp))} <span class="ntag">${esc(full.slice(sp+1))}</span>`;
+}
 const norm=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().trim();
 const safeUrl=u=>/^https?:\/\//i.test(u||'')?esc(u):'#';
 const fmtD=d=>d?String(d).split('-').reverse().join('.'):'—';
@@ -370,13 +379,13 @@ async function refresh(silent){
 }
 
 /* ---------- RENDER APP ---------- */
-const TABS=[['dash','Panou'],['events','Evenimente'],['tasks','Task-uri'],['votes','Voturi'],['sq','Sidequest'],['team','Echipă']];
+const TABS=[['dash','Acasă'],['events','Evenimente'],['tasks','Task-uri'],['votes','Voturi'],['sq','Sidequest'],['team','Echipă']];
 const TAB_ICONS={dash:'🏠',events:'📅',tasks:'✅',votes:'🗳️',sq:'💡',team:'👥'};
 function renderApp(){
   if(!D)return;
   const cnt={votes:D.kpi.inVote+(D.kpi.pendingProposals||0),sq:D.kpi.newSidequests};
   app.innerHTML=`${D.impersonating?`<div class="imperbar">👁 Vezi ca <b>${esc(me().nume)}</b> (${esc(me().functie)}) — sesiune deschisă de ${esc(D.impersonatedByName)} <button class="btn sm ghost" data-act="stopImpersonate">Revino la contul tău</button></div>`:''}
-  <header class="top"><img src="${LOGO_WIDE}" alt="USO"><div class="who"><b>${esc(me().nume)}</b><small>${esc(me().functie)}${me().dept?' · '+esc(me().dept):''}</small></div>
+  <header class="top"><img src="${LOGO_WIDE}" alt="USO"><div class="who"><b>${nameTag(me().nume)}</b><small>${esc(me().functie)}${me().dept?' · '+esc(me().dept):''}</small></div>
   <button class="btn ghost sm bell pin" data-act="openNotif" title="Notificări">🔔${unread()?`<b class="bdg">${unread()}</b>`:''}</button>${D.canAdminUsers?'<button class="btn ghost sm pin" data-act="openAdmin" title="Panou admin">⚙️</button>':''}
   <button class="btn ghost sm moreBtn" data-act="toggleMore" title="Meniu">⋯</button>
   <div class="hact${MORE_OPEN?' show':''}"><button class="btn ghost sm" data-act="refresh" title="Reîncarcă">⟳<span class="lbl"> Reîncarcă</span></button>${D.canImpersonate&&!D.impersonating?'<button class="btn ghost sm" data-act="openImpersonate" title="Vezi ca altă funcție">👁 Vezi ca</button>':''}<button class="btn ghost sm" data-act="openAccount">Cont</button><button class="btn ghost sm" data-act="logout">Ieșire</button></div></header>
@@ -456,9 +465,9 @@ const VIEWS={
   const k=D.kpi, mine=D.tasks.filter(t=>t.respEmail===me().email&&!CLOSED.includes(t.status)).sort(byDead);
   const toVote=canVote()?D.tasks.filter(t=>VOTABLE.includes(t.tip)&&['La vot','Modificări'].includes(t.status)&&!myVote(t.id)):[];
   return `${!D.hasPin?`<div class="note">Nu ai PIN setat. Poți intra mai rapid cu PIN în loc de cod pe email. <button class="btn sm" data-act="openAccount" style="margin-left:8px">Setează PIN</button></div>`:''}
-  <div class="grid sec"><div class="card kpi"><b>${k.activeEvents}</b><span>Evenimente active</span></div><div class="card kpi ${k.overdueTasks?'warn':''}"><b>${k.overdueTasks}</b><span>Task-uri întârziate</span></div><div class="card kpi"><b>${k.inVote}</b><span>În votare</span></div><div class="card kpi"><b>${k.newSidequests}</b><span>Cereri Sidequest noi</span></div></div>
   <div class="sec"><div class="hd"><h2>Task-urile mele</h2></div>${list(mine)}</div>
   ${toVote.length?`<div class="sec"><div class="hd"><h2>Așteaptă votul tău</h2></div>${list(toVote)}</div>`:''}
+  <div class="grid sec"><div class="card kpi"><b>${k.activeEvents}</b><span>Evenimente active</span></div><div class="card kpi ${k.overdueTasks?'warn':''}"><b>${k.overdueTasks}</b><span>Task-uri întârziate</span></div><div class="card kpi"><b>${k.inVote}</b><span>În votare</span></div><div class="card kpi"><b>${k.newSidequests}</b><span>Cereri Sidequest noi</span></div></div>
   ${dashPostits()}`;
  },
  events(){
@@ -539,7 +548,7 @@ function postit(t){
   const closed=CLOSED.includes(t.status),can=canEditTask(t)&&!closed;
   const completable=can&&!VOTABLE.includes(t.tip)&&t.status!=='Propunere';
   const dl=t.deadData?fmtD(t.deadData)+(t.deadOra?' '+esc(t.deadOra):''):'fără termen';
-  return `<div class="pi ${pcls(t.dept||t.id)} ${can?'':'nodrag'}" style="--rot:${rot(t.id)}deg;position:relative" draggable="${can}" data-id="${esc(t.id)}" data-act="openTask">${completable?`<label class="pidone" title="Bifează ca finalizat"><input type="checkbox" data-act="quickDone" data-id="${esc(t.id)}"></label>`:''}<div class="pt">${esc(t.titlu)}</div>
+  return `<div class="pi ${pcls(t.dept||t.id)} ${can?'':'nodrag'}" style="--rot:${rot(t.id)}deg;position:relative" data-drag="${can?'1':''}" data-id="${esc(t.id)}" data-act="openTask">${completable?`<label class="pidone" title="Bifează ca finalizat"><input type="checkbox" data-act="quickDone" data-id="${esc(t.id)}"></label>`:''}<div class="pt">${esc(t.titlu)}</div>
   <div class="pm"><span>${esc(evName(t.idEv))}</span><span>${esc(t.dept)}</span><span>${t.respNume?esc(t.respNume):'<i>Nealocat</i>'}</span><span class="${isOverdue(t)?'late':''}">${dl}</span>${t.alocatLa&&t.respEmail?`<span>⏱ ${ago(t.alocatLa)}</span>`:''}</div>
   <span class="st">${esc(t.status)}</span></div>`;
 }
@@ -738,7 +747,7 @@ function notifModal(){
 
 function mAccount(){
   const need=D.hasPin&&!D.pinFresh;
-  return `<h1>Cont</h1><p class="muted small">${esc(me().nume)} · ${esc(me().functie)} · ${esc(me().email)}</p>
+  return `<h1>Cont</h1><p class="muted small">${nameTag(me().nume)} · ${esc(me().functie)} · ${esc(me().email)}</p>
   <h3>${D.hasPin?'Schimbă PIN-ul':'Setează PIN-ul'}</h3>
   ${!D.hasPin&&!D.pinFresh?'<div class="note">Pentru siguranță, PIN-ul se poate seta doar la maxim 15 minute după autentificarea cu cod pe email. Ieși din cont și intră cu cod.</div>':''}
   <form data-form="setPin">${need?field('PIN curent','<input class="pin" type="password" name="currentPin" inputmode="numeric" maxlength="6" autocomplete="current-password">'):''}${field('PIN nou (exact 6 cifre, fără modele simple)','<input class="pin" type="password" name="pin" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="new-password" required>')}<button class="btn">Salvează PIN-ul</button></form>
@@ -932,15 +941,10 @@ document.addEventListener('submit',e=>{
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&modal){modal=null;renderModal();}});
 
 
-/* ---------- drag & drop (Kanban) ---------- */
-let dragId=null;
-document.addEventListener('dragstart',e=>{const p=e.target.closest&&e.target.closest('.pi[draggable="true"]');if(!p)return;dragId=p.dataset.id;p.classList.add('drag');e.dataTransfer.effectAllowed='move';try{e.dataTransfer.setData('text/plain',dragId);}catch(_){}});
-document.addEventListener('dragend',()=>{dragId=null;$$('.pi.drag,.col.over').forEach(x=>x.classList.remove('drag','over'));});
-document.addEventListener('dragover',e=>{const c=e.target.closest&&e.target.closest('.col');if(!c||!dragId)return;e.preventDefault();$$('.col.over').forEach(x=>x!==c&&x.classList.remove('over'));c.classList.add('over');});
-document.addEventListener('drop',async e=>{
-  const c=e.target.closest&&e.target.closest('.col');if(!c||!dragId)return;e.preventDefault();
-  const id=dragId;dragId=null;$$('.col.over').forEach(x=>x.classList.remove('over'));
-  const t=taskById(id);if(!t)return;const to=COLS.find(x=>x.k===c.dataset.col);
+/* ---------- drag & drop (Kanban) — pe bază de pointer, funcționează cu degetul oriunde pe ecran (dreapta/jos) ---------- */
+let kbDrag=null;
+async function kbCommit(id,colKey){
+  const t=taskById(id);if(!t)return;const to=COLS.find(x=>x.k===colKey);if(!to)return;
   if(colOf(t.status)===to.k)return;
   try{
     if(!canEditTask(t)||CLOSED.includes(t.status))throw new Error('Nu poți muta acest task.');
@@ -957,6 +961,55 @@ document.addEventListener('drop',async e=>{
     }
     await refresh();
   }catch(err){toast(err.message||'Eroare','err');}
+}
+document.addEventListener('pointerdown',e=>{
+  const card=e.target.closest('.pi[data-drag="1"]');
+  if(!card||e.target.closest('.pidone'))return;
+  kbDrag={card,board:card.closest('.board'),x0:e.clientX,y0:e.clientY,active:false,pid:e.pointerId,w:card.offsetWidth};
+});
+document.addEventListener('pointermove',e=>{
+  if(!kbDrag)return;
+  const dx=e.clientX-kbDrag.x0, dy=e.clientY-kbDrag.y0;
+  if(!kbDrag.active){
+    if(Math.hypot(dx,dy)<10)return;
+    kbDrag.active=true;
+    kbDrag.card.classList.add('kb-dragging');
+    kbDrag.card.style.width=kbDrag.w+'px';
+    try{kbDrag.card.setPointerCapture(kbDrag.pid);}catch(_){}
+  }
+  kbDrag.card.style.transform=`translate(${dx}px,${dy}px) rotate(${Math.max(-6,Math.min(6,dx/40))}deg)`;
+  const under=document.elementFromPoint(e.clientX,e.clientY);
+  const col=under&&under.closest('.col');
+  $$('.col.over').forEach(x=>x!==col&&x.classList.remove('over'));
+  if(col)col.classList.add('over');
+  if(kbDrag.board){
+    const br=kbDrag.board.getBoundingClientRect(),edge=40;
+    if(e.clientX>br.right-edge)kbDrag.board.scrollLeft+=14;
+    else if(e.clientX<br.left+edge)kbDrag.board.scrollLeft-=14;
+  }
+  if(e.clientY>window.innerHeight-60)window.scrollBy(0,12);
+  else if(e.clientY<60)window.scrollBy(0,-12);
+});
+document.addEventListener('pointerup',e=>{
+  if(!kbDrag)return;
+  const {card,active}=kbDrag;
+  const under=active?document.elementFromPoint(e.clientX,e.clientY):null;
+  const col=under&&under.closest('.col');
+  kbDrag=null;
+  $$('.col.over').forEach(x=>x.classList.remove('over'));
+  if(!active)return;
+  card.classList.remove('kb-dragging');card.style.transform='';card.style.width='';
+  if(col){
+    const suppress=ev=>{ev.preventDefault();ev.stopPropagation();};
+    card.addEventListener('click',suppress,{capture:true,once:true});
+    kbCommit(card.dataset.id,col.dataset.col);
+  }
+});
+document.addEventListener('pointercancel',()=>{
+  if(!kbDrag)return;
+  kbDrag.card.classList.remove('kb-dragging');kbDrag.card.style.transform='';kbDrag.card.style.width='';
+  $$('.col.over').forEach(x=>x.classList.remove('over'));
+  kbDrag=null;
 });
 
 /* ---------- timp real (polling) ---------- */
