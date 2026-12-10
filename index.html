@@ -763,13 +763,15 @@ function mNewTask(idEv){
   return `<h1>Task nou</h1>${!isMgr()?'<p class="muted small" style="margin-top:0">Pentru tine, task-ul se adaugă direct. Pentru altă funcție, trimiți o propunere care se aprobă de un membru cu drept de vot.</p>':''}<form data-form="newTask">
   ${templs.length?field('Șablon (opțional, precompletează)','<select id="ntSablon"><option value="">— fără șablon —</option>'+opts(templs.map(x=>[x.id,x.nume]),'')+'</select>'):''}
   ${field('Ce trebuie făcut?','<input id="ntTitlu" name="titlu" maxlength="150" required autofocus placeholder="ex. Pregătit sala">')}
+  <label class="citem" style="display:flex;align-items:center;gap:8px;margin:4px 0"><input type="checkbox" id="ntGrafica" name="esteGrafica" style="width:auto"> Este o grafică ce trebuie votată</label>
+  <p id="ntGraficaHint" class="muted small hide" style="margin-top:-6px">Nu mai e nevoie de checklist/etichete — pui doar link-ul (sau o poză, din task după creare) și ajunge automat la vot.</p>
   ${field('Pentru cine? (scrie un nume SAU o funcție)','<input name="who" id="who" list="whol" autocomplete="off" placeholder="ex. Ana sau Manager PR"><datalist id="whol">'+dl+'</datalist>')}
   <div class="who2" id="whoh">Alege o persoană sau o funcție — o completez pe cealaltă. Lasă gol = nealocat. Dacă alegi doar un departament mai jos, task-ul merge automat la managerul lui.</div>
   <input type="hidden" id="ntDept" name="dept" value="">
   <details class="more"><summary>Mai multe opțiuni (opțional)</summary>${evs.length?field('Eveniment','<select name="idEv">'+opts([['GENERAL','Fără eveniment (activitate generală)'],...evs],idEv||'GENERAL')+'</select>'):'<p class="muted small">Niciun eveniment activ acum — task-ul rămâne fără eveniment.</p>'}
   <div class="two">${field('Termen','<input type="date" name="deadData">')}${field('Ora','<input type="time" name="deadOra">')}</div>${field('Link','<input type="url" name="link" placeholder="https://…">')}${field('Detalii','<textarea name="copy"></textarea>')}
-  ${field('Checklist (un pas pe linie, opțional)','<textarea id="ntChecklist" name="checklistRaw" placeholder="Scrie textul&#10;Pregătește vizualul&#10;Trimite la aprobare"></textarea>')}
-  ${Object.keys(D.labelColors||{}).length?`<div class="f"><span>Etichete</span><div class="labels">${Object.keys(D.labelColors).map(l=>`<label class="lchip" style="--lc:${D.labelColors[l]}"><input type="checkbox" name="etichete" value="${esc(l)}" style="width:auto;margin-right:5px">${esc(l)}</label>`).join('')}</div></div>`:''}
+  <div id="ntChecklistWrap">${field('Checklist (un pas pe linie, opțional)','<textarea id="ntChecklist" name="checklistRaw" placeholder="Scrie textul&#10;Pregătește vizualul&#10;Trimite la aprobare"></textarea>')}</div>
+  <div id="ntEtWrap">${Object.keys(D.labelColors||{}).length?`<div class="f"><span>Etichete</span><div class="labels">${Object.keys(D.labelColors).map(l=>`<label class="lchip" style="--lc:${D.labelColors[l]}"><input type="checkbox" name="etichete" value="${esc(l)}" style="width:auto;margin-right:5px">${esc(l)}</label>`).join('')}</div></div>`:''}</div>
   </details>
   <button class="btn">Adaugă task</button></form>`;
 }
@@ -1005,6 +1007,7 @@ document.addEventListener('change',e=>{
   if(t.dataset&&t.dataset.act==='toggleCl'){ACTIONS.toggleCl(t);return;}
   if(t.dataset&&t.dataset.act==='quickDone'){ACTIONS.quickDone(t);return;}
   if(t.id==='ntSablon'){applyTemplate(t.value);return;}
+  if(t.id==='ntGrafica'){const on=t.checked;const h=$('#ntGraficaHint'),cw=$('#ntChecklistWrap'),ew=$('#ntEtWrap');if(h)h.classList.toggle('hide',!on);if(cw)cw.classList.toggle('hide',on);if(ew)ew.classList.toggle('hide',on);return;}
   if(t.id==='teImgFile'&&t.files&&t.files[0]){uploadTaskImageFile(t.files[0]);t.value='';return;}
 });
 function uploadTaskImageFile(file){
