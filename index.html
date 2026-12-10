@@ -239,6 +239,19 @@ const canFr=()=>isMgr()||norm(me().dept)==='fr';
 const canVote=()=>me().poateVota||isMgr();
 const evById=id=>D.events.find(e=>e.id===id);
 const taskById=id=>D.tasks.find(t=>t.id===id);
+// Modifică local un task (optimist, fără round-trip) și re-randează instant; întoarce o copie „înainte" pt revert la eroare
+function patchTask(id,mutator){
+  const t=taskById(id); if(!t) return null;
+  const snap=JSON.parse(JSON.stringify(t));
+  mutator(t);
+  renderApp(); if(modal&&modal.type==='task'&&modal.id===id) renderModal();
+  return snap;
+}
+// Trimite schimbarea pe server în fundal; la eroare, revino la starea dinainte (rollback) și arată mesajul
+async function bgSync(apiCall,onFail){
+  try{ const r=await apiCall(); if(r&&r.ok===false) throw new Error(r.error||'Eroare'); if(r&&r.autoClosed) refresh(true); return r; }
+  catch(e){ onFail&&onFail(); renderApp(); if(modal&&modal.type==='task')renderModal(); toast(e.message||'Eroare','err'); }
+}
 const evName=id=>id==='SIDEQUEST'?'Postări Sidequest':id==='GENERAL'?'Activitate generală':(evById(id)?evById(id).nume:id);
 const isOverdue=t=>!CLOSED.includes(t.status)&&t.deadData&&t.deadData<D.todayStr;
 const byDead=(a,b)=>(a.deadData||'9999').localeCompare(b.deadData||'9999')||(a.deadOra||'').localeCompare(b.deadOra||'');
@@ -600,12 +613,27 @@ const ACTIONS={
  logout(el){return run(el,async()=>{try{await api('logout');}catch(e){}localLogout();});},
  openTask(el){modal={type:'task',id:el.dataset.id,back:modal&&modal.type==='event'?modal.id:null};renderModal();$('#modal').scrollTop=0;
   api('markOpened',{idTask:el.dataset.id}).then(r=>{if(r&&r.moved)refresh(true);}).catch(()=>{});},
- toggleCl(el){return run(el,async()=>{const t=curTask();const items=(t.checklist||[]).slice();const i=Number(el.dataset.i);items[i]={...items[i],d:el.checked};const r=await api('setChecklist',{idTask:t.id,items});await done(r.autoClosed?'Checklist complet — task finalizat':undefined);});},
- addCl(el){return run(el,async()=>{const t=curTask();const inp=$('#clnew');const v=(inp&&inp.value||'').trim();if(!v)return;const items=[...(t.checklist||[]),{t:v,d:false}];const r=await api('setChecklist',{idTask:t.id,items});await done(r.autoClosed?'Checklist complet — task finalizat':undefined);});},
- delCl(el){return run(el,async()=>{const t=curTask();const i=Number(el.dataset.i);const items=(t.checklist||[]).slice();items.splice(i,1);await api('setChecklist',{idTask:t.id,items});await done();});},
- toggleLabel(el){return run(el,async()=>{const t=curTask();const l=el.dataset.l;let et=(t.etichete||[]).slice();et=et.includes(l)?et.filter(x=>x!==l):[...et,l];await api('setLabels',{idTask:t.id,etichete:et});await done();});},
- rmMember(el){return run(el,async()=>{const t=curTask();const emails=(t.membri||[]).map(m=>m.email).filter(e=>e!==el.dataset.email);await api('setMembers',{idTask:t.id,emails});await done();});},
- addMember(el){return run(el,async()=>{const t=curTask();const inp=$('#memNew');const v=(inp&&inp.value||'').trim();if(!v)return;const r=resolveWho(v);if(!r.u)throw new Error(r.n>1?'Mai multe potriviri — fii mai specific.':'Nu găsesc persoana/funcția.');const emails=[...new Set([...(t.membri||[]).map(m=>m.email),r.u.email])];await api('setMembers',{idTask:t.id,emails});await done();});},
+ toggleCl(el){const t=curTask();if(!t)return;const i=Number(el.dataset.i);
+   const snap=patchTask(t.id,x=>{const items=x.checklist.slice();items[i]={...items[i],d:el.checked};x.checklist=items;});
+   return bgSync(()=>api('setChecklist',{idTask:t.id,items:taskById(t.id).checklist}),()=>patchTask(t.id,x=>Object.assign(x,snap)));},
+ addCl(el){const t=curTask();if(!t)return;const inp=$('#clnew');const v=(inp&&inp.value||'').trim();if(!v)return;
+   const snap=patchTask(t.id,x=>{x.checklist=[...(x.checklist||[]),{t:v,d:false}];});
+   if(inp)inp.value='';
+   return bgSync(()=>api('setChecklist',{idTask:t.id,items:taskById(t.id).checklist}),()=>patchTask(t.id,x=>Object.assign(x,snap)));},
+ delCl(el){const t=curTask();if(!t)return;const i=Number(el.dataset.i);
+   const snap=patchTask(t.id,x=>{const items=x.checklist.slice();items.splice(i,1);x.checklist=items;});
+   return bgSync(()=>api('setChecklist',{idTask:t.id,items:taskById(t.id).checklist}),()=>patchTask(t.id,x=>Object.assign(x,snap)));},
+ toggleLabel(el){const t=curTask();if(!t)return;const l=el.dataset.l;
+   const snap=patchTask(t.id,x=>{let et=(x.etichete||[]).slice();et=et.includes(l)?et.filter(y=>y!==l):[...et,l];x.etichete=et;});
+   return bgSync(()=>api('setLabels',{idTask:t.id,etichete:taskById(t.id).etichete}),()=>patchTask(t.id,x=>Object.assign(x,snap)));},
+ rmMember(el){const t=curTask();if(!t)return;const email=el.dataset.email;
+   const snap=patchTask(t.id,x=>{x.membri=(x.membri||[]).filter(m=>m.email!==email);});
+   return bgSync(()=>api('setMembers',{idTask:t.id,emails:taskById(t.id).membri.map(m=>m.email)}),()=>patchTask(t.id,x=>Object.assign(x,snap)));},
+ addMember(el){const t=curTask();if(!t)return;const inp=$('#memNew');const v=(inp&&inp.value||'').trim();if(!v)return;
+   const r=resolveWho(v);if(!r.u){toast(r.n>1?'Mai multe potriviri — fii mai specific.':'Nu găsesc persoana/funcția.','err');return;}
+   const snap=patchTask(t.id,x=>{const m=(x.membri||[]).slice();if(!m.some(y=>y.email===r.u.email))m.push({email:r.u.email,nume:r.u.nume,functie:r.u.functie});x.membri=m;});
+   if(inp)inp.value='';
+   return bgSync(()=>api('setMembers',{idTask:t.id,emails:taskById(t.id).membri.map(m=>m.email)}),()=>patchTask(t.id,x=>Object.assign(x,snap)));},
  openEvent(el){openModal({type:'event',id:el.dataset.id});},
  newEvent(){openModal({type:'newEvent'});},
  newTask(el){openModal({type:'newTask',ev:el.dataset.ev});},
