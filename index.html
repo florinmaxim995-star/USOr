@@ -175,6 +175,8 @@ details.more{margin:6px 0 12px}details.more summary{cursor:pointer;color:var(--g
 .imperbar{position:sticky;top:0;z-index:30;background:#3a2f0d;border-bottom:1px solid var(--gold);color:var(--gold2);padding:7px 20px;font-size:13.5px;display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap}
 .fchips{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:12px}
 .fchip{display:flex;align-items:center;gap:7px;background:var(--panel);border:1px solid var(--bd);border-radius:20px;padding:5px 7px 5px 13px;cursor:pointer;font-size:13px;font-weight:600}
+.dchipx{background:none;border:none;color:var(--mu);cursor:pointer;font-size:13px;padding:0 2px;line-height:1}
+.dchipx:hover{color:var(--bad)}
 .fchip:hover{border-color:var(--gold)}
 .fchip.on{border-color:var(--gold);background:var(--panel2);color:var(--gold2)}
 .fchip b{background:#2e2619;border-radius:14px;padding:1px 8px;font-size:12px;color:var(--mu)}
@@ -294,7 +296,7 @@ const app=$('#app');
 
 let token=localStorage.getItem('uso_token')||'';
 let D=null, view=localStorage.getItem('uso_view')||'dash', modal=null;
-let F={q:'',status:'',dept:'',ev:'',mine:false,scope:'',functie:''}, showArch=false, TM=localStorage.getItem('uso_tm')||(window.innerWidth<700?'list':'board'), EVB=localStorage.getItem('uso_evb')||'board', MORE_OPEN=false, EXPANDED_EVS=new Set();
+let F={q:'',status:'',dept:'',ev:'',mine:false,scope:'',functie:''}, showArch=false, TM=localStorage.getItem('uso_tm')||(window.innerWidth<700?'list':'board'), EVB=localStorage.getItem('uso_evb')||'board', MORE_OPEN=false, EXPANDED_EVS=new Set(), VC_REJECT_OPEN=false;
 let L={functions:[],unclaimed:[],claiming:false,functie:localStorage.getItem('uso_fn')||'',mode:'otp',sent:false,masked:'',err:''};
 
 /* ---------- API ---------- */
@@ -465,8 +467,17 @@ async function castVote(decizie,categorie,obs){
   try{
     const r=await api('voteTask',{idTask:t.id,decizie,categorie,obs});
     toast('Vot înregistrat'+(r.status?' · status: '+r.status:''));
+    VC_REJECT_OPEN=false;
     await refresh(true);
   }catch(e){toast(e.message||'Eroare','err');}
+}
+// Discuție punctuală despre o grafică — apare doar la respingerea (✕) unui task de tip Grafica_PR,
+// ca să se poată da feedback concret, pas cu pas, în loc de un singur text lung.
+function voteChatHtml(t){
+  const chat=D.chat.filter(c=>c.idTask===t.id);
+  return `<div class="vc-chat"><p class="muted small" style="margin:14px 0 6px">Discuție despre grafica asta — poți da feedback punctual, mesaj cu mesaj:</p>
+  <div class="chat" style="max-height:200px">${chat.length?chat.map(c=>`<div class="msg">${isMgr()?`<button class="del" data-act="delVoteChat" data-tid="${esc(t.id)}" data-row="${c.row}" title="Șterge">✕</button>`:''}<small><b>${esc(c.autor)}</b> · ${esc(c.data)}</small><div style="white-space:pre-wrap">${esc(c.mesaj)}</div></div>`).join(''):'<span class="muted small">Niciun mesaj încă.</span>'}</div>
+  <form data-form="voteChat" data-id="${esc(t.id)}" class="row" style="margin-top:2px"><input name="mesaj" maxlength="500" placeholder="Scrie un comentariu punctual…" style="flex:1" required autocomplete="off"><button class="btn sm">Trimite</button></form></div>`;
 }
 const VIEWS={
  dash(){
@@ -500,9 +511,10 @@ const VIEWS={
   const cardSec=cur?`<div class="sec"><div class="hd"><h2>De votat <span class="muted small">(${pending.length} rămase)</span></h2></div>
     <div class="votestack">${voteCardHtml(cur)}</div>
     <div class="vc-actions"><button class="vc-btn nope" data-act="voteNope" title="Nu e bine">✕</button><button class="vc-btn like" data-act="voteLike" title="Bine">👍</button></div>
-    <div class="vc-reject hide" id="vcReject"><p class="muted small" style="margin-top:0">Ai apăsat ✕ — spune ce trebuie schimbat:</p>
+    <div class="vc-reject ${VC_REJECT_OPEN?'':'hide'}" id="vcReject"><p class="muted small" style="margin-top:0">Ai apăsat ✕ — spune ce trebuie schimbat:</p>
     ${field('Motiv','<select name="categorie">'+opts(CATS)+'</select>')}${field('Observații (min. 15 caractere, 3 cuvinte)','<textarea name="obs" id="vcObs"></textarea>')}
-    <div class="row"><button class="btn" data-act="submitVoteReject">Trimite respingerea</button><button class="btn ghost" data-act="cancelVoteReject">Renunță</button></div></div></div>`
+    <div class="row"><button class="btn" data-act="submitVoteReject">Trimite respingerea</button><button class="btn ghost" data-act="cancelVoteReject">Renunță</button></div>
+    ${cur.tip==='Grafica_PR'?voteChatHtml(cur):''}</div></div>`
     :(canVote()&&t.length?`<div class="sec"><div class="empty">🎉 Ai votat tot ce era în așteptare acum.</div></div>`:'');
   return `${canReview?`<div class="sec"><div class="hd"><h2>Propuneri de task</h2></div>${props.length?props.map(x=>`<div class="prow"><div><b>${esc(x.titlu)}</b><div class="muted small">pentru ${esc(x.respFunctie||'nealocat')}${x.respNume?' — '+esc(x.respNume):''} · propus de ${esc(x.autorCerere)}${x.deadData?' · termen '+fmtD(x.deadData):''}</div></div><div class="pa2"><button class="btn sm" data-act="approveProp" data-id="${esc(x.id)}">✔ Aprobă</button><button class="btn sm ghost" data-act="rejectProp" data-id="${esc(x.id)}">✕ Respinge</button></div></div>`).join(''):'<div class="empty">Nicio propunere în așteptare.</div>'}</div>`:''}
   ${cardSec}
@@ -621,6 +633,7 @@ function renderModal(){
   const ch=$('.chat',el);if(ch)ch.scrollTop=ch.scrollHeight;
 }
 function openModal(m){modal=m;renderModal();$('#modal').scrollTop=0;}
+function freshAdminModal(){return {type:'admin',depts:(D.depts||[]).slice(),templForm:null};}
 
 function checklistBox(t,can){
   const items=t.checklist||[];
@@ -767,6 +780,9 @@ function mAccount(){
 function mAdmin(){
   const rows=(D.adminFunctions||[]).slice().sort((a,b)=>a.functie.localeCompare(b.functie,'ro'));
   const dl=rows.map(r=>`<option value="${esc(r.functie)}">`).join('');
+  const depts=modal.depts||[];
+  const templ=(D.templates||[]).slice().sort((a,b)=>a.nume.localeCompare(b.nume,'ro'));
+  const tf=modal.templForm;
   return `<h1>⚙️ Panou admin</h1><p class="muted small">Doar tu, ca VPI, vezi acest panou. Fiecare acțiune rămâne consemnată în jurnalul de activitate.</p>
   <h3>Adaugă o persoană pe o funcție</h3>
   <p class="muted small" style="margin-top:-6px">Alege o funcție existentă din listă sau scrie una nouă. La „Adaugă”, persoana primește un email cu linkul site-ului și un PIN cu care se conectează.</p>
@@ -784,7 +800,29 @@ function mAdmin(){
     <div class="acts">
     <button class="btn ghost sm" data-act="adminToggleBoard" data-fn="${esc(r.functie)}" data-cur="${r.poateVota?'1':'0'}">${r.poateVota?'Revocă board':'Acordă board'}</button>
     ${r.activ&&r.email?`<button class="btn ghost sm" data-act="adminDisconnect" data-fn="${esc(r.functie)}">Deconectează</button>`:''}
-    </div></div>`).join(''):'<p class="muted small">Nicio funcție încă în Sheet.</p>'}`;
+    </div></div>`).join(''):'<p class="muted small">Nicio funcție încă în Sheet.</p>'}
+
+  <h3 style="margin-top:28px">Departamente</h3>
+  <p class="muted small" style="margin-top:-6px">Lista folosită la crearea task-urilor/evenimentelor și pe profilul fiecărei persoane. Ștergerea unui departament din listă nu modifică persoanele/task-urile deja setate pe el.</p>
+  <div class="fchips" style="margin-bottom:10px">${depts.length?depts.map((d,i)=>`<div class="fchip on">${esc(d)}<button type="button" class="dchipx" data-act="rmDeptChip" data-i="${i}" title="Șterge">✕</button></div>`).join(''):'<span class="muted small">Nicio listă încă.</span>'}</div>
+  <div class="row" style="margin-bottom:10px"><input id="deptNew" maxlength="60" placeholder="Departament nou…" style="flex:1" autocomplete="off"><button class="btn ghost sm" data-act="addDeptChip">+ Adaugă</button></div>
+  <button class="btn sm" data-act="saveDepts">Salvează lista de departamente</button>
+
+  <h3 style="margin-top:28px">Șabloane de task (${templ.length})</h3>
+  <p class="muted small" style="margin-top:-6px">Apar la „+ Task nou” ca să completezi rapid titlul, checklist-ul și etichetele.</p>
+  ${templ.length?templ.map(t=>`<div class="arow">
+    <div class="grow"><span class="fn">${esc(t.nume)}</span>${t.dept?`<span class="boardtag on">${esc(t.dept)}</span>`:''}
+    <div class="free">${esc(t.titlu||'(fără titlu implicit)')}${t.checklist.length?' · '+t.checklist.length+' pași':''}</div></div>
+    <div class="acts"><button class="btn ghost sm" data-act="editTemplate" data-id="${esc(t.id)}">Editează</button><button class="btn ghost sm" data-act="delTemplate" data-id="${esc(t.id)}">Șterge</button></div></div>`).join(''):'<p class="muted small">Niciun șablon încă.</p>'}
+  ${tf?`<h4 style="margin-top:16px">${tf.id?'Editează șablon':'Șablon nou'}</h4>
+  <form data-form="adminTemplate">
+  ${field('Nume șablon','<input name="nume" maxlength="100" required value="'+esc(tf.nume)+'" placeholder="ex. Postare social media">')}
+  ${field('Departament (opțional)','<select name="dept">'+opts([['','—'],...depts.map(d=>[d,d])],tf.dept)+'</select>')}
+  ${field('Titlu implicit','<input name="titlu" maxlength="150" value="'+esc(tf.titlu)+'" placeholder="ex. Postare — ">')}
+  ${field('Pași checklist (unul pe linie)','<textarea name="checklist" rows="4">'+esc(tf.checklist)+'</textarea>')}
+  <label class="f"><span>Etichete</span><div class="row" style="flex-wrap:wrap;gap:10px">${Object.keys(D.labelColors||{}).map(l=>`<label class="citem"><input type="checkbox" name="et_${esc(l)}" ${tf.etichete.includes(l)?'checked':''}><span>${esc(l)}</span></label>`).join('')}</div></label>
+  <div class="row"><button class="btn">Salvează șablon</button><button class="btn ghost" type="button" data-act="cancelTemplateForm">Renunță</button></div></form>`
+  :`<button class="btn ghost sm" style="margin-top:10px" data-act="newTemplateForm">+ Șablon nou</button>`}`;
 }
 
 /* ---------- ACȚIUNI (click) ---------- */
@@ -797,8 +835,20 @@ const ACTIONS={
  quickDone(el){const id=el.dataset.id;const snap=patchTask(id,x=>{x.status='Finalizat';});
    return bgSync(()=>api('completeTask',{idTask:id}),()=>patchTask(id,x=>Object.assign(x,snap)));},
  voteLike(){return castVote('Bine');},
- voteNope(){const b=$('#vcReject');if(b){b.classList.remove('hide');const o=$('#vcObs');if(o)o.focus();}},
- cancelVoteReject(){const b=$('#vcReject');if(b)b.classList.add('hide');},
+ voteNope(){VC_REJECT_OPEN=true;renderApp();const o=$('#vcObs');if(o)o.focus();},
+ cancelVoteReject(){VC_REJECT_OPEN=false;renderApp();},
+ delVoteChat(el){if(!confirm('Ștergi mesajul?'))return;return run(el,async()=>{await api('deleteChatMsg',{idTask:el.dataset.tid,row:Number(el.dataset.row)});await done();});},
+ addDeptChip(){const inp=$('#deptNew');const v=(inp&&inp.value||'').trim();if(!v)return;
+   if((modal.depts||[]).some(d=>norm(d)===norm(v))){toast('Departamentul există deja.','err');return;}
+   modal.depts=[...(modal.depts||[]),v];if(inp)inp.value='';renderModal();},
+ rmDeptChip(el){const i=Number(el.dataset.i);modal.depts=(modal.depts||[]).filter((_,ix)=>ix!==i);renderModal();},
+ saveDepts(el){return run(el,async()=>{const depts=modal.depts||[];if(!depts.length)throw new Error('Lista de departamente nu poate fi goală.');
+   await api('adminSetDepts',{depts});modal.depts=(D.depts||[]).slice();await done('Departamente salvate');});},
+ newTemplateForm(){modal.templForm={id:null,nume:'',dept:'',titlu:'',checklist:'',etichete:[]};renderModal();},
+ editTemplate(el){const t=(D.templates||[]).find(x=>x.id===el.dataset.id);if(!t)return;
+   modal.templForm={id:t.id,nume:t.nume,dept:t.dept,titlu:t.titlu,checklist:t.checklist.join('\n'),etichete:t.etichete.slice()};renderModal();},
+ cancelTemplateForm(){modal.templForm=null;renderModal();},
+ delTemplate(el){if(!confirm('Ștergi definitiv acest șablon?'))return;return run(el,async()=>{await api('adminDeleteTemplate',{id:el.dataset.id});await done('Șablon șters');});},
  submitVoteReject(el){return run(el,async()=>{const box=$('#vcReject');const v=vals(box);
    if(!v.obs||v.obs.trim().length<15||v.obs.trim().split(/\s+/).length<3)throw new Error('Scrie un motiv mai detaliat (minim 15 caractere, 3 cuvinte).');
    await castVote('Nu e bine',v.categorie,v.obs);});},
@@ -844,12 +894,12 @@ const ACTIONS={
  pickFunc(el){const f=el.dataset.f;F.functie=F.functie===f?'':f;renderApp();},
  teamFilter(el){F.functie=el.dataset.f;F.scope='';F.dept='';F.ev='';F.mine=false;view='tasks';localStorage.setItem('uso_view',view);renderApp();},
  openImpersonate(){MORE_OPEN=false;renderApp();openModal({type:'impersonate'});},
- openAdmin(){MORE_OPEN=false;renderApp();openModal({type:'admin'});},
+ openAdmin(){MORE_OPEN=false;renderApp();openModal(freshAdminModal());},
  adminToggleBoard(el){const functie=el.dataset.fn;const next=el.dataset.cur!=='1';
-   return run(el,async()=>{await api('adminSetBoardRight',{functie,poateVota:next});await done(next?'Drept de board acordat':'Drept de board revocat');modal={type:'admin'};renderModal();});},
+   return run(el,async()=>{await api('adminSetBoardRight',{functie,poateVota:next});await done(next?'Drept de board acordat':'Drept de board revocat');modal=freshAdminModal();renderModal();});},
  adminDisconnect(el){const functie=el.dataset.fn;
    if(!confirm('Sigur deconectezi funcția „'+functie+'”? Contul se dezactivează și devine liberă pentru revendicare.'))return;
-   return run(el,async()=>{await api('adminDisconnectUser',{functie});await done('Funcția a fost deconectată');modal={type:'admin'};renderModal();});},
+   return run(el,async()=>{await api('adminDisconnectUser',{functie});await done('Funcția a fost deconectată');modal=freshAdminModal();renderModal();});},
  stopImpersonate(el){return run(el,async()=>{const prev=localStorage.getItem('uso_prev_token');if(!prev){localLogout();return;}localStorage.removeItem('uso_prev_token');token=prev;localStorage.setItem('uso_token',token);await refresh();});},
  approveProp(el){return run(el,async()=>{await api('approveProposal',{idTask:el.dataset.id});await done('Propunere aprobată');});},
  rejectProp(el){const motiv=prompt('Motivul respingerii (opțional):')||'';return run(el,async()=>{await api('rejectProposal',{idTask:el.dataset.id,motiv});await done('Propunere respinsă');});},
@@ -901,8 +951,14 @@ const FORMS={
   const back=modal&&modal.ev&&modal.ev!=='GENERAL'?{type:'event',id:modal.ev}:null;const r=await api('addTask',v);modal=back;await done(r.proposed?'Propunere trimisă spre aprobare':'Task adăugat');},
  async newSq(f){const v=vals(f);await api('addSidequest',v);f.reset();await done('Cerere trimisă');},
  async chat(f){const v=vals(f);await api('sendChat',{idTask:curTask().id,mesaj:v.mesaj});await done();},
+ async voteChat(f){const v=vals(f);await api('sendChat',{idTask:f.dataset.id,mesaj:v.mesaj});await done();},
+ async adminTemplate(f){const v=vals(f);
+   const checklist=String(v.checklist||'').split('\n').map(x=>x.trim()).filter(Boolean);
+   const etichete=Object.keys(v).filter(k=>k.startsWith('et_')&&v[k]).map(k=>k.slice(3));
+   await api('adminSaveTemplate',{id:modal.templForm&&modal.templForm.id,nume:v.nume,dept:v.dept,titlu:v.titlu,checklist,etichete});
+   modal.templForm=null;await done('Șablon salvat');},
  async setPin(f){const v=vals(f);await api('setPin',{pin:v.pin,currentPin:v.currentPin});modal=null;await done('PIN salvat');},
- async adminAdd(f){const v=vals(f);await api('adminAddUser',{functie:v.functie,nume:v.nume,email:v.email,dept:v.dept,poateVota:!!v.poateVota});f.reset();await done('Invitație trimisă către '+v.email);modal={type:'admin'};renderModal();}
+ async adminAdd(f){const v=vals(f);await api('adminAddUser',{functie:v.functie,nume:v.nume,email:v.email,dept:v.dept,poateVota:!!v.poateVota});f.reset();await done('Invitație trimisă către '+v.email);modal=freshAdminModal();renderModal();}
 };
 /* ---------- evenimente globale ---------- */
 document.addEventListener('click',e=>{
