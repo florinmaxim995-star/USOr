@@ -305,6 +305,7 @@ function nameTag(full){
   return `${esc(full.slice(0,sp))} <span class="ntag">${esc(full.slice(sp+1))}</span>`;
 }
 const norm=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().trim();
+const normTight=s=>norm(s).replace(/[^a-z0-9]/g,'');
 const safeUrl=u=>/^https?:\/\//i.test(u||'')?esc(u):'#';
 const fmtD=d=>d?String(d).split('-').reverse().join('.'):'—';
 const app=$('#app');
@@ -336,9 +337,9 @@ function vals(root){const o={};$$('[name]',root).forEach(i=>{if(i.type==='radio'
 /* ---------- helpers domeniu ---------- */
 const me=()=>D.user;
 const isMgr=()=>D.canManage;
-const canEditTask=t=>isMgr()||t.respEmail===me().email||(!!norm(me().dept)&&norm(me().dept)===norm(t.dept))||(t.tip==='Sidequest_PR'&&D.isPrMgr);
-const canProiecte=()=>isMgr()||norm(me().dept).includes('proiecte');
-const canFr=()=>isMgr()||norm(me().dept)==='fr';
+const canEditTask=t=>isMgr()||t.respEmail===me().email||(!t.respEmail&&normTight(me().functie)===normTight(t.respFunctie))||(!!normTight(me().dept)&&normTight(me().dept)===normTight(t.dept))||(t.tip==='Sidequest_PR'&&D.isPrMgr);
+const canProiecte=()=>isMgr()||normTight(me().dept).includes('proiecte');
+const canFr=()=>isMgr()||normTight(me().dept)==='fr';
 const canVote=()=>me().poateVota||isMgr();
 const evById=id=>D.events.find(e=>e.id===id);
 const taskById=id=>D.tasks.find(t=>t.id===id);
