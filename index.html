@@ -404,11 +404,12 @@ async function refresh(silent){
 }
 
 /* ---------- RENDER APP ---------- */
-const TABS=[['dash','Acasă'],['events','Evenimente'],['tasks','Task-uri'],['votes','Voturi'],['sq','Sidequest'],['team','Echipă']];
-const TAB_ICONS={dash:'🏠',events:'📅',tasks:'✅',votes:'🗳️',sq:'💡',team:'👥'};
+const TABS=[['dash','Acasă'],['events','Evenimente'],['tasks','Task-uri'],['votes','Voturi'],['team','Echipă']];
+const TAB_ICONS={dash:'🏠',events:'📅',tasks:'✅',votes:'🗳️',team:'👥'};
 function renderApp(){
   if(!D)return;
-  const cnt={votes:D.kpi.inVote+(D.kpi.pendingProposals||0),sq:D.kpi.newSidequests};
+  if(view==='sq')view='tasks';
+  const cnt={votes:D.kpi.inVote+(D.kpi.pendingProposals||0)};
   app.innerHTML=`${D.impersonating?`<div class="imperbar">👁 Vezi ca <b>${esc(me().nume)}</b> (${esc(me().functie)}) — sesiune deschisă de ${esc(D.impersonatedByName)} <button class="btn sm ghost" data-act="stopImpersonate">Revino la contul tău</button></div>`:''}
   <header class="top"><img src="${LOGO_WIDE}" alt="USO"><div class="who"><b>${nameTag(me().nume)}</b><small>${esc(me().functie)}${me().dept?' · '+esc(me().dept):''}</small></div>
   <button class="btn ghost sm bell pin" data-act="openNotif" title="Notificări">🔔${unread()?`<b class="bdg">${unread()}</b>`:''}</button>${D.canAdminUsers?'<button class="btn ghost sm pin" data-act="openAdmin" title="Panou admin">⚙️</button>':''}
@@ -501,7 +502,7 @@ const VIEWS={
   return `${!D.hasPin?`<div class="note">Nu ai PIN setat. Poți intra mai rapid cu PIN în loc de cod pe email. <button class="btn sm" data-act="openAccount" style="margin-left:8px">Setează PIN</button></div>`:''}
   <div class="sec"><div class="hd"><h2>Task-urile mele</h2></div>${list(mine)}</div>
   ${toVote.length?`<div class="sec"><div class="hd"><h2>Așteaptă votul tău</h2></div>${list(toVote)}</div>`:''}
-  <div class="grid sec"><div class="card kpi"><b>${k.activeEvents}</b><span>Evenimente active</span></div><div class="card kpi ${k.overdueTasks?'warn':''}"><b>${k.overdueTasks}</b><span>Task-uri întârziate</span></div><div class="card kpi"><b>${k.inVote}</b><span>În votare</span></div><div class="card kpi"><b>${k.newSidequests}</b><span>Cereri Sidequest noi</span></div></div>
+  <div class="grid sec"><div class="card kpi"><b>${k.activeEvents}</b><span>Evenimente active</span></div><div class="card kpi ${k.overdueTasks?'warn':''}"><b>${k.overdueTasks}</b><span>Task-uri întârziate</span></div><div class="card kpi"><b>${k.inVote}</b><span>În votare</span></div></div>
   ${dashPostits()}`;
  },
  events(){
@@ -534,13 +535,6 @@ const VIEWS={
   return `${canReview?`<div class="sec"><div class="hd"><h2>Propuneri de task</h2></div>${props.length?props.map(x=>`<div class="prow"><div><b>${esc(x.titlu)}</b><div class="muted small">pentru ${esc(x.respFunctie||'nealocat')}${x.respNume?' — '+esc(x.respNume):''} · propus de ${esc(x.autorCerere)}${x.deadData?' · termen '+fmtD(x.deadData):''}</div></div><div class="pa2"><button class="btn sm" data-act="approveProp" data-id="${esc(x.id)}">✔ Aprobă</button><button class="btn sm ghost" data-act="rejectProp" data-id="${esc(x.id)}">✕ Respinge</button></div></div>`).join(''):'<div class="empty">Nicio propunere în așteptare.</div>'}</div>`:''}
   ${cardSec}
   <div class="sec"><div class="hd"><h2>În votare (toate)</h2></div>${t.length?t.map(x=>`<div class="trow" data-act="openTask" data-id="${esc(x.id)}"><div class="tmain"><div class="ttl">${esc(x.titlu)}</div><div class="tmeta"><span>${esc(evName(x.idEv))}</span><span>👍 ${x.pro} · 👎 ${x.contra}</span>${myVote(x.id)?'<span>✔ ai votat</span>':''}</div></div><div class="tside">${badge(x.status)}</div></div>`).join(''):'<div class="empty">Nimic în votare acum.</div>'}</div>`;
- },
- sq(){
-  const t=D.tasks.filter(t=>t.idEv==='SIDEQUEST').sort((a,b)=>(b.id).localeCompare(a.id));
-  return `<div class="sec card"><h2>Cerere nouă Sidequest</h2><p class="muted small" style="margin-top:0">Orice funcție poate cere o postare (1 Decembrie, mulțumiri etc.). O preia Managerul PR & Marketing.</p>
-  <form data-form="newSq"><div class="two">${field('Titlu','<input name="titlu" maxlength="150" required>')}${field('Format','<select name="format">'+opts(['Postare','Story','Reel','Afiș','Altceva'])+'</select>')}</div>
-  <div class="two">${field('Termen','<input type="date" name="deadData">')}<div></div></div>${field('Text / detalii','<textarea name="copy"></textarea>')}<button class="btn">Trimite cererea</button></form></div>
-  <div class="sec"><div class="hd"><h2>Cereri</h2></div>${list(t,false)}</div>`;
  },
  team(){
   return `<div class="grid">${D.coordStats.map(c=>`<div class="card team-card" data-act="teamFilter" data-f="${esc(c.functie)}"><b>${esc(c.functie)}</b><div class="muted small">${esc(c.nume)}${c.dept?' · '+esc(c.dept):''}</div>
@@ -980,7 +974,6 @@ const FORMS={
   v.checklist=lines.map(x=>({t:x,d:false}));delete v.checklistRaw;
   v.etichete=$$('input[name=etichete]:checked',f).map(x=>x.value);
   const back=modal&&modal.ev&&modal.ev!=='GENERAL'?{type:'event',id:modal.ev}:null;const r=await api('addTask',v);modal=back;await done(r.proposed?'Propunere trimisă spre aprobare':'Task adăugat');},
- async newSq(f){const v=vals(f);await api('addSidequest',v);f.reset();await done('Cerere trimisă');},
  async chat(f){const v=vals(f);await api('sendChat',{idTask:curTask().id,mesaj:v.mesaj});await done();},
  async voteChat(f){const v=vals(f);await api('sendChat',{idTask:f.dataset.id,mesaj:v.mesaj});await done();},
  async adminTemplate(f){const v=vals(f);
