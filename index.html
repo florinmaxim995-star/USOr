@@ -1007,12 +1007,17 @@ document.addEventListener('change',e=>{
 function uploadTaskImageFile(file){
   if(!/^image\/(png|jpe?g|webp|gif)$/.test(file.type)){toast('Acceptăm doar imagini PNG, JPG, WEBP sau GIF.','err');return;}
   if(file.size>10*1024*1024){toast('Imaginea depășește 10 MB.','err');return;}
-  const idTask=curTask()&&curTask().id;if(!idTask)return;
+  const t0=curTask();const idTask=t0&&t0.id;if(!idTask)return;
+  const prevStatus=t0.status;
   toast('Se încarcă poza…');
   const reader=new FileReader();
   reader.onload=()=>{
     const base64=String(reader.result).split(',')[1]||'';
-    api('uploadTaskImage',{idTask,fileName:file.name,mimeType:file.type,base64}).then(()=>done('Poză încărcată')).catch(e=>toast(e.message||'Eroare','err'));
+    api('uploadTaskImage',{idTask,fileName:file.name,mimeType:file.type,base64}).then(()=>{
+      const now=taskById(idTask);
+      const autoSent=now&&now.status==='La vot'&&prevStatus!=='La vot';
+      done(autoSent?'Poză încărcată — graficul a fost trimis automat la vot':'Poză încărcată');
+    }).catch(e=>toast(e.message||'Eroare','err'));
   };
   reader.onerror=()=>toast('Nu am putut citi fișierul.','err');
   reader.readAsDataURL(file);
