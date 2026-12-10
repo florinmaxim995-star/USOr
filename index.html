@@ -297,11 +297,18 @@ let F={q:'',status:'',dept:'',ev:'',mine:false,scope:'',functie:''}, showArch=fa
 let L={functions:[],unclaimed:[],claiming:false,functie:localStorage.getItem('uso_fn')||'',mode:'otp',sent:false,masked:'',err:''};
 
 /* ---------- API ---------- */
+// Multe acțiuni de scriere vin acum cu datele proaspete atașate direct în răspuns (j.data),
+// ca să nu mai fie nevoie de un al doilea request către server doar ca să reîncărcăm totul
+// (fiecare request Apps Script are un cost fix de latență — de-l dubla la fiecare salvare se simțea).
+// _dataFresh ține minte dacă ultimul api() a adus deja D la zi, ca done() să nu mai ceară un refresh în plus.
+let _dataFresh=false;
 async function api(action,payload){
+  _dataFresh=false;
   const res=await fetch(API,{method:'POST',redirect:'follow',body:JSON.stringify(Object.assign({action,token},payload||{}))});
   let j; try{j=await res.json();}catch(e){throw new Error('Răspuns invalid de la server.');}
   if(j.authError){localLogout();throw new Error(j.error||'Sesiune expirată.');}
   if(!j.ok){const e=new Error(j.error||'Eroare necunoscută.');e.extra=j;throw e;}
+  if(j.data){D=j.data;_dataFresh=true;renderApp();if(modal)renderModal();}
   return j;
 }
 function toast(msg,type){const t=document.createElement('div');t.className='toast'+(type==='err'?' err':'');t.textContent=msg;$('#toasts').append(t);setTimeout(()=>t.remove(),type==='err'?6000:3000);}
@@ -779,7 +786,7 @@ function mAdmin(){
 
 /* ---------- ACȚIUNI (click) ---------- */
 const curTask=()=>taskById(modal.id);
-const done=async msg=>{if(msg)toast(msg);await refresh();};
+const done=async msg=>{if(msg)toast(msg);if(_dataFresh){renderApp();if(modal)renderModal();}else{await refresh();}};
 const ACTIONS={
  nav(el){view=el.dataset.v;MORE_OPEN=false;localStorage.setItem('uso_view',view);renderApp();},
  toggleDashEdit(){DASH_EDIT=!DASH_EDIT;renderApp();},
@@ -854,7 +861,7 @@ const ACTIONS={
      if(isMgr()){p.deadData=v.deadData;p.deadOra=v.deadOra;if((v.resp||'')!==t.respEmail)p.respEmail=v.resp;}}
    await api('updateTask',p);if(modal)modal.editing=false;await done('Salvat');});},
  completeTask(el){return run(el,async()=>{const t=curTask(),v=vals(el.closest('[data-scope]'));await api('completeTask',{idTask:t.id,link:v.link,copy:v.copy});if(modal)modal.editing=false;await done('Task finalizat');});},
- deleteTask(el){if(!confirm('Ștergi definitiv acest task?'))return;return run(el,async()=>{const t=curTask();await api('deleteTask',{idTask:t.id});modal=modal.back?{type:'event',id:modal.back}:null;await done('Task șters');});},
+ deleteTask(el){if(!confirm('Ștergi definitiv acest task?'))return;return run(el,async()=>{const t=curTask();const back=modal&&modal.back;await api('deleteTask',{idTask:t.id});modal=back?{type:'event',id:back}:null;await done('Task șters');});},
  resetVote(el){return run(el,async()=>{const t=curTask(),v=vals(el.closest('[data-scope]'));await api('resetVoteRound',{idTask:t.id,link:v.link,copy:v.copy,nota:v.nota});if(modal)modal.editing=false;await done('Retrimis la vot');});},
  submitVote(el){return run(el,async()=>{const t=curTask(),v=vals(el.closest('[data-scope]'));if(!v.decizie)throw new Error('Alege Bine sau Nu e bine.');
    const r=await api('voteTask',{idTask:t.id,decizie:v.decizie,categorie:v.categorie,obs:v.obs});await done('Vot înregistrat · status: '+r.status);});},
