@@ -212,6 +212,18 @@ label.lchip input:checked{accent-color:var(--lc)}
 .t-green{background:linear-gradient(155deg,#16a34a,#15803d)}
 .t-orange{background:linear-gradient(155deg,#f59e0b,#ea580c)}
 .t-red{background:linear-gradient(155deg,#dc2626,#991b1b);box-shadow:0 6px 18px rgba(220,38,38,.45)}
+/* ---------- animații de apariție & revenire ---------- */
+@keyframes fadeInUp{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+@keyframes popIn{from{opacity:0;transform:scale(.96)}to{opacity:1;transform:scale(1)}}
+@keyframes modalOut{from{opacity:1;transform:scale(1)}to{opacity:0;transform:scale(.97)}}
+@keyframes toastIn{from{opacity:0;transform:translateY(8px) scale(.98)}to{opacity:1;transform:translateY(0) scale(1)}}
+.sec{animation:fadeInUp .28s cubic-bezier(.2,.8,.3,1) both}
+.votecard{animation:popIn .3s cubic-bezier(.2,.8,.3,1) both}
+.vc-reject:not(.hide){animation:fadeInUp .22s ease both}
+.mdl{animation:popIn .2s cubic-bezier(.2,.8,.3,1) both}
+.mdl.closing{animation:modalOut .15s ease both}
+.toast{animation:toastIn .25s cubic-bezier(.2,.8,.3,1) both}
+@media (prefers-reduced-motion:reduce){.sec,.votecard,.vc-reject:not(.hide),.mdl,.mdl.closing,.toast{animation:none!important}}
 @keyframes anFloat{0%,100%{transform:rotate(var(--rot,0deg)) translateY(0)}50%{transform:rotate(var(--rot,0deg)) translateY(-5px)}}
 @keyframes anWobble{0%,100%{transform:rotate(calc(var(--rot,0deg) - 1.5deg))}50%{transform:rotate(calc(var(--rot,0deg) + 1.5deg))}}
 @keyframes anShake{0%,100%{transform:rotate(var(--rot,0deg)) translateX(-4px)}50%{transform:rotate(var(--rot,0deg)) translateX(4px)}}
@@ -616,6 +628,13 @@ function evCard(e){
 }
 
 /* ---------- MODALE ---------- */
+// Închide modalul cu o scurtă animație de revenire (fade+scale out) în loc să dispară brusc
+function closeModalAnimated(){
+  const m=$('.mdl');
+  if(!m){modal=null;renderModal();return;}
+  m.classList.add('closing');
+  setTimeout(()=>{modal=null;renderModal();},150);
+}
 function renderModal(){
   const el=$('#modal');
   if(!modal){el.classList.add('hide');el.innerHTML='';return;}
@@ -887,7 +906,7 @@ const ACTIONS={
  newTask(el){openModal({type:'newTask',ev:el.dataset.ev});},
  openAccount(){MORE_OPEN=false;renderApp();openModal({type:'account'});},
  openNotif(){MORE_OPEN=false;openModal({type:'notif'});localStorage.setItem(seenKey(),String(Date.now()));renderApp();},
- closeModal(){modal=null;renderModal();},
+ closeModal(){closeModalAnimated();},
  toggleArch(el){showArch=el.checked;renderApp();},
  toggleEvCard(el){const id=el.dataset.id;if(EXPANDED_EVS.has(id))EXPANDED_EVS.delete(id);else EXPANDED_EVS.add(id);renderApp();},
  loginMode(el){L.mode=el.dataset.m;L.err='';drawLogin();},
@@ -909,14 +928,18 @@ const ACTIONS={
  otpBack(){L.sent=false;L.claiming=false;drawLogin();},
  pickImage(){const f=$('#teImgFile');if(f)f.click();},
  saveTask(el){return run(el,async()=>{
-   const t=curTask(),v=vals(el.closest('[data-scope]')),p={idTask:t.id};
+   const t=curTask(),v=vals(el.closest('[data-scope]')),p={idTask:t.id},prevStatus=t.status;
    if(t.tip==='HR_Formular'){p.link=v.link;p.deadData=v.deadData;p.deadOra=v.deadOra;}
    else if(t.tip==='Promo_Planificare'){p.deadData=v.deadData;p.deadOra=v.deadOra;}
    else if(t.tip==='HR_Nr_Voluntari'){p.nrVoluntari=v.nr;}
    else{p.link=v.link;p.copy=v.copy;
      if(v.status&&v.status!==t.status&&SETTABLE.includes(v.status))p.status=v.status;
      if(isMgr()){p.deadData=v.deadData;p.deadOra=v.deadOra;if((v.resp||'')!==t.respEmail)p.respEmail=v.resp;}}
-   await api('updateTask',p);if(modal)modal.editing=false;await done('Salvat');});},
+   await api('updateTask',p);if(modal)modal.editing=false;
+   // Dacă backend-ul a trimis automat graficul la vot (link pus, fără schimbare explicită de status), spune-o clar
+   const now=taskById(t.id);
+   const autoSent=now&&now.status==='La vot'&&prevStatus!=='La vot'&&!p.status;
+   await done(autoSent?'Link salvat — graficul a fost trimis automat la vot':'Salvat');});},
  completeTask(el){return run(el,async()=>{const t=curTask(),v=vals(el.closest('[data-scope]'));await api('completeTask',{idTask:t.id,link:v.link,copy:v.copy});if(modal)modal.editing=false;await done('Task finalizat');});},
  deleteTask(el){if(!confirm('Ștergi definitiv acest task?'))return;return run(el,async()=>{const t=curTask();const back=modal&&modal.back;await api('deleteTask',{idTask:t.id});modal=back?{type:'event',id:back}:null;await done('Task șters');});},
  resetVote(el){return run(el,async()=>{const t=curTask(),v=vals(el.closest('[data-scope]'));await api('resetVoteRound',{idTask:t.id,link:v.link,copy:v.copy,nota:v.nota});if(modal)modal.editing=false;await done('Retrimis la vot');});},
@@ -968,7 +991,7 @@ document.addEventListener('click',e=>{
   const el=e.target.closest('[data-act]');
   if(el&&el.tagName!=='INPUT'){const fn=ACTIONS[el.dataset.act];if(fn){const r=fn(el);if(r&&r.catch)r.catch(()=>{});}return;}
   if(MORE_OPEN&&!e.target.closest('.hact')){MORE_OPEN=false;renderApp();}
-  if(e.target.id==='modal'){modal=null;renderModal();}
+  if(e.target.id==='modal'){closeModalAnimated();}
 });
 document.addEventListener('change',e=>{
   const t=e.target;
@@ -1008,7 +1031,7 @@ document.addEventListener('submit',e=>{
   const f=e.target.closest('form[data-form]');if(!f)return;e.preventDefault();
   const fn=FORMS[f.dataset.form];if(fn)run(f.querySelector('button:not([type=button])'),()=>fn(f));
 });
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&modal){modal=null;renderModal();}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&modal){closeModalAnimated();}});
 
 
 /* ---------- drag & drop (Kanban) — pe bază de pointer, funcționează cu degetul oriunde pe ecran (dreapta/jos) ---------- */
@@ -1109,7 +1132,7 @@ document.addEventListener('pointermove',e=>{
 document.addEventListener('pointerup',()=>{
   if(!vcDrag)return;
   const{card,dx}=vcDrag;vcDrag=null;
-  card.style.transition='transform .25s ease';
+  card.style.transition='transform .32s cubic-bezier(.34,1.56,.64,1)';
   if(dx>120){card.style.transform='translate(700px,-60px) rotate(28deg)';setTimeout(()=>ACTIONS.voteLike(),180);}
   else if(dx<-120){card.style.transform='translate(0,0) rotate(0)';ACTIONS.voteNope();}
   else{card.style.transform='translate(0,0) rotate(0)';}
