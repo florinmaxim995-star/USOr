@@ -86,6 +86,7 @@ h3{margin:18px 0 8px;font-size:14px;color:var(--gold2);text-transform:uppercase;
 .bar>i{display:block;height:100%;background:linear-gradient(90deg,var(--gold),var(--gold2))}
 .ev{margin-bottom:16px}
 .ev .evh{display:flex;gap:12px;align-items:flex-start;flex-wrap:wrap;margin-bottom:10px}
+.evtoggle{margin-bottom:10px}
 .ev .evh h2{margin:0}
 .muted{color:var(--mu)}.small{font-size:13px}
 .empty{color:var(--mu);padding:18px;text-align:center;border:1px dashed var(--bd);border-radius:10px}
@@ -293,7 +294,7 @@ const app=$('#app');
 
 let token=localStorage.getItem('uso_token')||'';
 let D=null, view=localStorage.getItem('uso_view')||'dash', modal=null;
-let F={q:'',status:'',dept:'',ev:'',mine:false,scope:'',functie:''}, showArch=false, TM=localStorage.getItem('uso_tm')||(window.innerWidth<700?'list':'board'), EVB=localStorage.getItem('uso_evb')||'board', MORE_OPEN=false;
+let F={q:'',status:'',dept:'',ev:'',mine:false,scope:'',functie:''}, showArch=false, TM=localStorage.getItem('uso_tm')||(window.innerWidth<700?'list':'board'), EVB=localStorage.getItem('uso_evb')||'board', MORE_OPEN=false, EXPANDED_EVS=new Set();
 let L={functions:[],unclaimed:[],claiming:false,functie:localStorage.getItem('uso_fn')||'',mode:'otp',sent:false,masked:'',err:''};
 
 /* ---------- API ---------- */
@@ -591,10 +592,12 @@ function evProgress(e){
   return {m:m.length,d,p:m.length?Math.round(d*100/m.length):0};
 }
 function evCard(e){
-  const p=evProgress(e), ts=D.tasks.filter(t=>t.idEv===e.id).sort(byDead);
+  const p=evProgress(e), ts=D.tasks.filter(t=>t.idEv===e.id).sort(byDead), open=EXPANDED_EVS.has(e.id);
   return `<div class="card ev"><div class="evh"><div class="grow"><h2>${esc(e.nume)}</h2><div class="muted small">${e.data?fmtD(e.data):'fără dată'} ${e.internationali==='DA'?'· 🌍 internaționali':''}</div></div>${badge(e.status)}
   <button class="btn ghost sm" data-act="openEvent" data-id="${esc(e.id)}">Detalii</button>${isMgr()&&e.status!=='Arhivat'?`<button class="btn ghost sm" data-act="newTask" data-ev="${esc(e.id)}">+ Task</button>`:''}</div>
-  <div class="row small muted" style="margin-bottom:10px"><div class="bar grow"><i style="width:${p.p}%"></i></div>${p.d}/${p.m} obligatorii</div>${list(ts,false)}</div>`;
+  <div class="row small muted" style="margin-bottom:10px"><div class="bar grow"><i style="width:${p.p}%"></i></div>${p.d}/${p.m} obligatorii</div>
+  <button class="btn ghost sm evtoggle" data-act="toggleEvCard" data-id="${esc(e.id)}">${open?'▲ Ascunde task-urile':'▼ Mai multe detalii ('+ts.length+' task-uri)'}</button>
+  ${open?list(ts,false):''}</div>`;
 }
 
 /* ---------- MODALE ---------- */
@@ -833,6 +836,7 @@ const ACTIONS={
  openNotif(){MORE_OPEN=false;openModal({type:'notif'});localStorage.setItem(seenKey(),String(Date.now()));renderApp();},
  closeModal(){modal=null;renderModal();},
  toggleArch(el){showArch=el.checked;renderApp();},
+ toggleEvCard(el){const id=el.dataset.id;if(EXPANDED_EVS.has(id))EXPANDED_EVS.delete(id);else EXPANDED_EVS.add(id);renderApp();},
  loginMode(el){L.mode=el.dataset.m;L.err='';drawLogin();},
  tmode(el){TM=el.dataset.m;localStorage.setItem('uso_tm',TM);renderApp();},
  evbMode(el){EVB=el.dataset.m;localStorage.setItem('uso_evb',EVB);renderModal();},
