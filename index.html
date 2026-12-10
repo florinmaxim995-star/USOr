@@ -236,7 +236,8 @@ button:not(:disabled):hover{filter:brightness(1.1)}
 .vc-head{display:flex;align-items:center;gap:10px;padding:12px 14px}
 .vc-av{width:34px;height:34px;border-radius:50%;background:linear-gradient(155deg,#ffdb58,#e0a800);color:#1a1205;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:13px;flex:0 0 auto}
 .vc-head small{display:block;color:var(--mu);font-size:11.5px}
-.vc-media{width:100%;aspect-ratio:4/5;background:#0b0b0b;overflow:hidden}
+.vc-media{width:100%;aspect-ratio:4/5;background:#0b0b0b;overflow:hidden;position:relative}
+.vc-canva::after{content:'Canva · previzualizare live';position:absolute;left:8px;bottom:8px;background:rgba(0,0,0,.6);color:#fff;font-size:11px;padding:2px 8px;border-radius:7px;pointer-events:none;z-index:1}
 .vc-media img{width:100%;height:100%;object-fit:cover;display:block}
 .vc-media.broken{display:none}
 .vc-caption{padding:12px 14px;font-size:14px;line-height:1.45;white-space:pre-wrap}
@@ -412,15 +413,29 @@ function imgSrcFor(u){
   if(m&&s.includes('drive.google'))return `https://lh3.googleusercontent.com/d/${m[1]}`;
   return s;
 }
+// Linkurile de Canva (share „view”/„watch”) nu sunt poze directe — le transformăm în link de embed oficial Canva,
+// ca designul să se vadă live, în pagină, nu doar ca link mort/imagine stricată.
+function canvaEmbedUrl(u){
+  const s=String(u||'');
+  const m=s.match(/^(https?:\/\/(?:www\.)?canva\.com\/design\/[^/]+\/[^/?#]+\/(?:view|watch))/i);
+  return m?m[1]+'?embed':null;
+}
+// Previzualizare pentru un link de resursă: embed live dacă e Canva, poză dacă e Drive/alt URL de imagine, altfel nimic.
+function mediaPreviewHtml(link){
+  if(!link)return '';
+  const canvaUrl=canvaEmbedUrl(link);
+  if(canvaUrl)return `<div class="vc-media vc-canva"><iframe src="${esc(canvaUrl)}" loading="lazy" allow="fullscreen" allowfullscreen style="position:absolute;inset:0;width:100%;height:100%;border:0;pointer-events:none"></iframe></div>`;
+  return `<div class="vc-media"><img src="${esc(imgSrcFor(link))}" alt="" draggable="false" onerror="this.parentElement.classList.add('broken')"></div>`;
+}
 function voteCardHtml(t){
-  const img=t.link?imgSrcFor(t.link):'';
+  const media=mediaPreviewHtml(t.link);
   const who=t.respNume||t.autorCerere||'Echipa';
   const initials=who.split(/\s+/).map(w=>w[0]||'').slice(0,2).join('').toUpperCase()||'?';
   return `<div class="votecard" data-id="${esc(t.id)}">
     <div class="vc-stamp like">PLACE</div><div class="vc-stamp nope">RESPINGE</div>
     <div class="vc-head"><span class="vc-av">${esc(initials)}</span><div><b>${esc(who)}</b><small>${esc(TIP_LABEL[t.tip]||t.tip)} · ${esc(evName(t.idEv))}</small></div></div>
-    ${img?`<div class="vc-media"><img src="${esc(img)}" alt="" draggable="false" onerror="this.parentElement.classList.add('broken')"></div>`:''}
-    ${t.copy?`<div class="vc-caption">${esc(t.copy)}</div>`:(img?'':'<div class="vc-caption muted">Fără descriere încă.</div>')}
+    ${media}
+    ${t.copy?`<div class="vc-caption">${esc(t.copy)}</div>`:(media?'':'<div class="vc-caption muted">Fără descriere încă.</div>')}
     ${t.link?`<a class="vc-link" href="${safeUrl(t.link)}" target="_blank" rel="noopener noreferrer" onpointerdown="event.stopPropagation()">Deschide resursa ↗</a>`:''}
     <div class="vc-meta">👍 ${t.pro} · 👎 ${t.contra}${t.deadData?' · termen '+fmtD(t.deadData):''}</div>
   </div>`;
@@ -618,7 +633,7 @@ function mTask(t){
     else if(t.tip==='HR_Nr_Voluntari'){const ev=evById(t.idEv);edit=`<h3>Număr voluntari</h3>${field('Voluntari înscriși','<input type="number" min="0" name="nr" value="'+esc(ev&&ev.hrNrVoluntari!=null?ev.hrNrVoluntari:'')+'">')}<button class="btn" data-act="saveTask">Salvează și finalizează</button>`;}
     else{
       const st=SETTABLE.includes(t.status)?SETTABLE:[t.status,...SETTABLE];
-      edit=`<h3>Editare</h3>${field('Link resursă','<input type="url" name="link" value="'+esc(t.link)+'" placeholder="https://…">')}${field('Text / detalii','<textarea name="copy">'+esc(t.copy)+'</textarea>')}
+      edit=`<h3>Editare</h3>${field('Link resursă (sau încarcă o poză)','<div class="row"><input type="url" name="link" value="'+esc(t.link)+'" placeholder="https://… (ex. link Canva sau Drive)" style="flex:1"><input type="file" id="teImgFile" accept="image/png,image/jpeg,image/webp,image/gif" style="display:none"><button type="button" class="btn ghost sm" data-act="pickImage" title="Încarcă o poză din telefon/calculator">📷 Poză</button></div>')}${field('Text / detalii','<textarea name="copy">'+esc(t.copy)+'</textarea>')}
       <div class="two">${(!closed||isMgr())?field('Status','<select name="status">'+st.map(s=>`<option value="${esc(s)}"${s===t.status?' selected':''}${SETTABLE.includes(s)?'':' disabled'}>${esc(s)}</option>`).join('')+'</select>'):'<div></div>'}<div></div></div>
       ${isMgr()?`<div class="two">${field('Termen','<input type="date" name="deadData" value="'+esc(t.deadData)+'">')}${field('Ora','<input type="time" name="deadOra" value="'+esc(t.deadOra)+'">')}</div>${field('Responsabil','<select name="resp">'+userOpts(t.respEmail)+'</select>')}`:''}
       <div class="row"><button class="btn" data-act="saveTask">Salvează</button>
@@ -627,7 +642,7 @@ function mTask(t){
       ${votable&&!closed?`<h3>Retrimite la vot (după modificări)</h3>${field('Notă pentru echipă','<input name="nota" maxlength="500" placeholder="Ce s-a schimbat?">')}<button class="btn ghost" data-act="resetVote">🔄 Retrimite la vot</button>`:''}`;
     }
   }else{
-    edit=`<h3>Detalii</h3>${t.link?`<p>${linkA(t.link)}</p>`:''}${t.copy?`<p style="white-space:pre-wrap">${esc(t.copy)}</p>`:'<p class="muted small">Fără text.</p>'}`;
+    edit=`<h3>Detalii</h3>${t.link?mediaPreviewHtml(t.link):''}${t.link?`<p>${linkA(t.link)}</p>`:''}${t.copy?`<p style="white-space:pre-wrap">${esc(t.copy)}</p>`:'<p class="muted small">Fără text.</p>'}`;
   }
   const voteBox=(votable&&['La vot','Modificări'].includes(t.status)&&canVote())?`<h3>Votul tău</h3><div data-scope="vote">
     <div class="row" style="margin-bottom:8px"><label><input type="radio" name="decizie" value="Bine" ${myVote(t.id)&&myVote(t.id).decizie==='Bine'?'checked':''}> 👍 Bine</label><label><input type="radio" name="decizie" value="Nu e bine" ${myVote(t.id)&&myVote(t.id).decizie==='Nu e bine'?'checked':''}> 👎 Nu e bine</label></div>
@@ -812,6 +827,7 @@ const ACTIONS={
  approveProp(el){return run(el,async()=>{await api('approveProposal',{idTask:el.dataset.id});await done('Propunere aprobată');});},
  rejectProp(el){const motiv=prompt('Motivul respingerii (opțional):')||'';return run(el,async()=>{await api('rejectProposal',{idTask:el.dataset.id,motiv});await done('Propunere respinsă');});},
  otpBack(){L.sent=false;L.claiming=false;drawLogin();},
+ pickImage(){const f=$('#teImgFile');if(f)f.click();},
  saveTask(el){return run(el,async()=>{
    const t=curTask(),v=vals(el.closest('[data-scope]')),p={idTask:t.id};
    if(t.tip==='HR_Formular'){p.link=v.link;p.deadData=v.deadData;p.deadOra=v.deadOra;}
@@ -877,7 +893,21 @@ document.addEventListener('change',e=>{
   if(t.dataset&&t.dataset.act==='toggleCl'){ACTIONS.toggleCl(t);return;}
   if(t.dataset&&t.dataset.act==='quickDone'){ACTIONS.quickDone(t);return;}
   if(t.id==='ntSablon'){applyTemplate(t.value);return;}
+  if(t.id==='teImgFile'&&t.files&&t.files[0]){uploadTaskImageFile(t.files[0]);t.value='';return;}
 });
+function uploadTaskImageFile(file){
+  if(!/^image\/(png|jpe?g|webp|gif)$/.test(file.type)){toast('Acceptăm doar imagini PNG, JPG, WEBP sau GIF.','err');return;}
+  if(file.size>10*1024*1024){toast('Imaginea depășește 10 MB.','err');return;}
+  const idTask=curTask()&&curTask().id;if(!idTask)return;
+  toast('Se încarcă poza…');
+  const reader=new FileReader();
+  reader.onload=()=>{
+    const base64=String(reader.result).split(',')[1]||'';
+    api('uploadTaskImage',{idTask,fileName:file.name,mimeType:file.type,base64}).then(()=>done('Poză încărcată')).catch(e=>toast(e.message||'Eroare','err'));
+  };
+  reader.onerror=()=>toast('Nu am putut citi fișierul.','err');
+  reader.readAsDataURL(file);
+}
 function applyTemplate(id){
   if(!id)return;
   const tpl=(D.templates||[]).find(x=>x.id===id);if(!tpl)return;
