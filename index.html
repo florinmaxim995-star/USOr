@@ -699,7 +699,11 @@ function mTask(t){
     // Buton simplu de bifare, vizibil direct pe pagina task-ului (nu doar din „Editează”), pentru
     // orice task care se încheie printr-un singur click — fără vot, fără checklist.
     const quickDoneBtn=(can&&!votable&&!closed&&t.status!=='Propunere')?'<button class="btn" data-act="completeTask">✔ Am făcut task-ul</button>':'';
-    edit=`<div class="row" style="justify-content:space-between;align-items:flex-start"><h3 style="margin-top:0">Detalii</h3><div class="row">${quickDoneBtn}${editBtn}</div></div>${extra}${t.link?mediaPreviewHtml(t.link):''}${t.link?`<p>${linkA(t.link)}</p>`:''}${t.copy?`<p style="white-space:pre-wrap">${esc(t.copy)}</p>`:(extra?'':'<p class="muted small">Fără text.</p>')}`;
+    // Pentru task-urile votabile (Grafica_PR/Sidequest_PR), prima trimitere e DOAR linkul/poza — nu
+    // are rost să ceară intrarea în „Editează” pentru asta. Câmpul stă chiar pe pagina principală.
+    const needsLinkFirst=can&&votable&&!closed&&!['La vot','Modificări','Cerere nouă'].includes(t.status);
+    const quickLinkBox=needsLinkFirst?`<div class="sec" style="margin:10px 0"><h3 style="margin-top:0">Pune linkul (sau o poză) ca să meargă la vot</h3><div class="row" data-scope="qlink"><input type="url" name="qlink" value="${esc(t.link)}" placeholder="https://… (ex. link Canva sau Drive)" style="flex:1"><input type="file" id="teImgFile" accept="image/png,image/jpeg,image/webp,image/gif" style="display:none"><button type="button" class="btn ghost sm" data-act="pickImage" title="Încarcă o poză din telefon/calculator">📷 Poză</button><button class="btn" data-act="quickLink">Trimite la vot</button></div></div>`:'';
+    edit=`<div class="row" style="justify-content:space-between;align-items:flex-start"><h3 style="margin-top:0">Detalii</h3><div class="row">${quickDoneBtn}${editBtn}</div></div>${extra}${quickLinkBox}${t.link?mediaPreviewHtml(t.link):''}${t.link?`<p>${linkA(t.link)}</p>`:''}${t.copy?`<p style="white-space:pre-wrap">${esc(t.copy)}</p>`:(extra?'':'<p class="muted small">Fără text.</p>')}`;
   }
   const voteBox=(votable&&['La vot','Modificări'].includes(t.status)&&canVote())?`<h3>Votul tău</h3><div data-scope="vote">
     <div class="row" style="margin-bottom:8px"><label><input type="radio" name="decizie" value="Bine" ${myVote(t.id)&&myVote(t.id).decizie==='Bine'?'checked':''}> 👍 Bine</label><label><input type="radio" name="decizie" value="Nu e bine" ${myVote(t.id)&&myVote(t.id).decizie==='Nu e bine'?'checked':''}> 👎 Nu e bine</label></div>
@@ -927,6 +931,13 @@ const ACTIONS={
  rejectProp(el){const motiv=prompt('Motivul respingerii (opțional):')||'';return run(el,async()=>{await api('rejectProposal',{idTask:el.dataset.id,motiv});await done('Propunere respinsă');});},
  otpBack(){L.sent=false;L.claiming=false;drawLogin();},
  pickImage(){const f=$('#teImgFile');if(f)f.click();},
+ quickLink(el){return run(el,async()=>{
+   const t=curTask(),v=vals(el.closest('[data-scope]')),prevStatus=t.status;
+   if(!v.qlink)throw new Error('Lipește mai întâi un link.');
+   await api('updateTask',{idTask:t.id,link:v.qlink});
+   const now=taskById(t.id);
+   const autoSent=now&&now.status==='La vot'&&prevStatus!=='La vot';
+   await done(autoSent?'Link trimis — a fost trimis automat la vot':'Link salvat');});},
  saveTask(el){return run(el,async()=>{
    const t=curTask(),v=vals(el.closest('[data-scope]')),p={idTask:t.id},prevStatus=t.status;
    if(t.tip==='HR_Formular'){p.link=v.link;p.deadData=v.deadData;p.deadOra=v.deadOra;}
