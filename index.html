@@ -626,25 +626,28 @@ function membersBox(t,can){
 }
 function mTask(t){
   const arch=t.status==='Arhivat', closed=CLOSED.includes(t.status), can=canEditTask(t)&&!arch, votable=VOTABLE.includes(t.tip);
+  const editing=can&&!!modal.editing;
   const votes=D.votes.filter(v=>v.idTask===t.id), active=votes.filter(isActiveVote), old=votes.filter(v=>!isActiveVote(v));
   const needed=(t.tip==='Edu_Descriere'||t.tip==='Intl_Validare')?1:3;
+  const editBtn=can?`<button class="btn ghost sm" data-act="${editing?'cancelEditTask':'editTask'}">${editing?'✕ Anulează':'✏️ Editează'}</button>`:'';
   let edit='';
-  if(can){
-    if(t.tip==='HR_Formular') edit=`<h3>Formular HR</h3>${field('Link formular','<input type="url" name="link" value="'+esc(t.link)+'" placeholder="https://…">')}<div class="two">${field('Deschis până la (dată)','<input type="date" name="deadData" value="'+esc(t.deadData)+'">')}${field('Ora','<input type="time" name="deadOra" value="'+esc(t.deadOra)+'">')}</div><button class="btn" data-act="saveTask">Salvează și finalizează</button>`;
-    else if(t.tip==='Promo_Planificare') edit=`<h3>Planificare promo</h3><div class="two">${field('Data promovării','<input type="date" name="deadData" value="'+esc(t.deadData)+'">')}${field('Ora','<input type="time" name="deadOra" value="'+esc(t.deadOra)+'">')}</div><button class="btn" data-act="saveTask">Salvează și finalizează</button>`;
-    else if(t.tip==='HR_Nr_Voluntari'){const ev=evById(t.idEv);edit=`<h3>Număr voluntari</h3>${field('Voluntari înscriși','<input type="number" min="0" name="nr" value="'+esc(ev&&ev.hrNrVoluntari!=null?ev.hrNrVoluntari:'')+'">')}<button class="btn" data-act="saveTask">Salvează și finalizează</button>`;}
+  if(editing){
+    if(t.tip==='HR_Formular') edit=`<h3>Formular HR</h3>${field('Link formular','<input type="url" name="link" value="'+esc(t.link)+'" placeholder="https://…">')}<div class="two">${field('Deschis până la (dată)','<input type="date" name="deadData" value="'+esc(t.deadData)+'">')}${field('Ora','<input type="time" name="deadOra" value="'+esc(t.deadOra)+'">')}</div><div class="row"><button class="btn" data-act="saveTask">Salvează și finalizează</button>${editBtn}</div>`;
+    else if(t.tip==='Promo_Planificare') edit=`<h3>Planificare promo</h3><div class="two">${field('Data promovării','<input type="date" name="deadData" value="'+esc(t.deadData)+'">')}${field('Ora','<input type="time" name="deadOra" value="'+esc(t.deadOra)+'">')}</div><div class="row"><button class="btn" data-act="saveTask">Salvează și finalizează</button>${editBtn}</div>`;
+    else if(t.tip==='HR_Nr_Voluntari'){const ev=evById(t.idEv);edit=`<h3>Număr voluntari</h3>${field('Voluntari înscriși','<input type="number" min="0" name="nr" value="'+esc(ev&&ev.hrNrVoluntari!=null?ev.hrNrVoluntari:'')+'">')}<div class="row"><button class="btn" data-act="saveTask">Salvează și finalizează</button>${editBtn}</div>`;}
     else{
       const st=SETTABLE.includes(t.status)?SETTABLE:[t.status,...SETTABLE];
       edit=`<h3>Editare</h3>${field('Link resursă (sau încarcă o poză)','<div class="row"><input type="url" name="link" value="'+esc(t.link)+'" placeholder="https://… (ex. link Canva sau Drive)" style="flex:1"><input type="file" id="teImgFile" accept="image/png,image/jpeg,image/webp,image/gif" style="display:none"><button type="button" class="btn ghost sm" data-act="pickImage" title="Încarcă o poză din telefon/calculator">📷 Poză</button></div>')}${field('Text / detalii','<textarea name="copy">'+esc(t.copy)+'</textarea>')}
       <div class="two">${(!closed||isMgr())?field('Status','<select name="status">'+st.map(s=>`<option value="${esc(s)}"${s===t.status?' selected':''}${SETTABLE.includes(s)?'':' disabled'}>${esc(s)}</option>`).join('')+'</select>'):'<div></div>'}<div></div></div>
       ${isMgr()?`<div class="two">${field('Termen','<input type="date" name="deadData" value="'+esc(t.deadData)+'">')}${field('Ora','<input type="time" name="deadOra" value="'+esc(t.deadOra)+'">')}</div>${field('Responsabil','<select name="resp">'+userOpts(t.respEmail)+'</select>')}`:''}
-      <div class="row"><button class="btn" data-act="saveTask">Salvează</button>
+      <div class="row"><button class="btn" data-act="saveTask">Salvează</button>${editBtn}
       ${!votable&&!closed?'<button class="btn ghost" data-act="completeTask">✔ Finalizează</button>':''}
       ${isMgr()&&!t.obligatoriu?'<button class="btn danger" data-act="deleteTask">Șterge</button>':''}</div>
       ${votable&&!closed?`<h3>Retrimite la vot (după modificări)</h3>${field('Notă pentru echipă','<input name="nota" maxlength="500" placeholder="Ce s-a schimbat?">')}<button class="btn ghost" data-act="resetVote">🔄 Retrimite la vot</button>`:''}`;
     }
   }else{
-    edit=`<h3>Detalii</h3>${t.link?mediaPreviewHtml(t.link):''}${t.link?`<p>${linkA(t.link)}</p>`:''}${t.copy?`<p style="white-space:pre-wrap">${esc(t.copy)}</p>`:'<p class="muted small">Fără text.</p>'}`;
+    const extra=t.tip==='HR_Nr_Voluntari'?`<p>Voluntari înscriși: <b>${(()=>{const ev=evById(t.idEv);return ev&&ev.hrNrVoluntari!=null?ev.hrNrVoluntari:'—';})()}</b></p>`:'';
+    edit=`<div class="row" style="justify-content:space-between;align-items:flex-start"><h3 style="margin-top:0">Detalii</h3>${editBtn}</div>${extra}${t.link?mediaPreviewHtml(t.link):''}${t.link?`<p>${linkA(t.link)}</p>`:''}${t.copy?`<p style="white-space:pre-wrap">${esc(t.copy)}</p>`:(extra?'':'<p class="muted small">Fără text.</p>')}`;
   }
   const voteBox=(votable&&['La vot','Modificări'].includes(t.status)&&canVote())?`<h3>Votul tău</h3><div data-scope="vote">
     <div class="row" style="margin-bottom:8px"><label><input type="radio" name="decizie" value="Bine" ${myVote(t.id)&&myVote(t.id).decizie==='Bine'?'checked':''}> 👍 Bine</label><label><input type="radio" name="decizie" value="Nu e bine" ${myVote(t.id)&&myVote(t.id).decizie==='Nu e bine'?'checked':''}> 👎 Nu e bine</label></div>
@@ -782,7 +785,9 @@ const ACTIONS={
    await castVote('Nu e bine',v.categorie,v.obs);});},
  refresh(el){MORE_OPEN=false;return run(el,()=>refresh());},
  logout(el){MORE_OPEN=false;return run(el,async()=>{try{await api('logout');}catch(e){}localLogout();});},
- openTask(el){modal={type:'task',id:el.dataset.id,back:modal&&modal.type==='event'?modal.id:null};renderModal();$('#modal').scrollTop=0;
+ editTask(){if(modal&&modal.type==='task'){modal.editing=true;renderModal();}},
+ cancelEditTask(){if(modal&&modal.type==='task'){modal.editing=false;renderModal();}},
+ openTask(el){modal={type:'task',id:el.dataset.id,back:modal&&modal.type==='event'?modal.id:null,editing:false};renderModal();$('#modal').scrollTop=0;
   api('markOpened',{idTask:el.dataset.id}).then(r=>{if(r&&r.moved)refresh(true);}).catch(()=>{});},
  toggleCl(el){const t=curTask();if(!t)return;const i=Number(el.dataset.i);
    const snap=patchTask(t.id,x=>{const items=x.checklist.slice();items[i]={...items[i],d:el.checked};x.checklist=items;});
@@ -838,10 +843,10 @@ const ACTIONS={
    else{p.link=v.link;p.copy=v.copy;
      if(v.status&&v.status!==t.status&&SETTABLE.includes(v.status))p.status=v.status;
      if(isMgr()){p.deadData=v.deadData;p.deadOra=v.deadOra;if((v.resp||'')!==t.respEmail)p.respEmail=v.resp;}}
-   await api('updateTask',p);await done('Salvat');});},
- completeTask(el){return run(el,async()=>{const t=curTask(),v=vals(el.closest('[data-scope]'));await api('completeTask',{idTask:t.id,link:v.link,copy:v.copy});await done('Task finalizat');});},
+   await api('updateTask',p);if(modal)modal.editing=false;await done('Salvat');});},
+ completeTask(el){return run(el,async()=>{const t=curTask(),v=vals(el.closest('[data-scope]'));await api('completeTask',{idTask:t.id,link:v.link,copy:v.copy});if(modal)modal.editing=false;await done('Task finalizat');});},
  deleteTask(el){if(!confirm('Ștergi definitiv acest task?'))return;return run(el,async()=>{const t=curTask();await api('deleteTask',{idTask:t.id});modal=modal.back?{type:'event',id:modal.back}:null;await done('Task șters');});},
- resetVote(el){return run(el,async()=>{const t=curTask(),v=vals(el.closest('[data-scope]'));await api('resetVoteRound',{idTask:t.id,link:v.link,copy:v.copy,nota:v.nota});await done('Retrimis la vot');});},
+ resetVote(el){return run(el,async()=>{const t=curTask(),v=vals(el.closest('[data-scope]'));await api('resetVoteRound',{idTask:t.id,link:v.link,copy:v.copy,nota:v.nota});if(modal)modal.editing=false;await done('Retrimis la vot');});},
  submitVote(el){return run(el,async()=>{const t=curTask(),v=vals(el.closest('[data-scope]'));if(!v.decizie)throw new Error('Alege Bine sau Nu e bine.');
    const r=await api('voteTask',{idTask:t.id,decizie:v.decizie,categorie:v.categorie,obs:v.obs});await done('Vot înregistrat · status: '+r.status);});},
  claimSq(el){return run(el,async()=>{const v=vals(el.closest('[data-scope]'));await api('claimSidequest',{idTask:curTask().id,respEmail:v.resp||me().email});await done('Cerere preluată');});},
