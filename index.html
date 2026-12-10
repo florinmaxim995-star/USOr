@@ -701,7 +701,10 @@ function mTask(t){
     }
   }else{
     const extra=t.tip==='HR_Nr_Voluntari'?`<p>Voluntari înscriși: <b>${(()=>{const ev=evById(t.idEv);return ev&&ev.hrNrVoluntari!=null?ev.hrNrVoluntari:'—';})()}</b></p>`:'';
-    edit=`<div class="row" style="justify-content:space-between;align-items:flex-start"><h3 style="margin-top:0">Detalii</h3>${editBtn}</div>${extra}${t.link?mediaPreviewHtml(t.link):''}${t.link?`<p>${linkA(t.link)}</p>`:''}${t.copy?`<p style="white-space:pre-wrap">${esc(t.copy)}</p>`:(extra?'':'<p class="muted small">Fără text.</p>')}`;
+    // Buton simplu de bifare, vizibil direct pe pagina task-ului (nu doar din „Editează”), pentru
+    // orice task care se încheie printr-un singur click — fără vot, fără checklist.
+    const quickDoneBtn=(can&&!votable&&!closed&&t.status!=='Propunere')?'<button class="btn" data-act="completeTask">✔ Am făcut task-ul</button>':'';
+    edit=`<div class="row" style="justify-content:space-between;align-items:flex-start"><h3 style="margin-top:0">Detalii</h3><div class="row">${quickDoneBtn}${editBtn}</div></div>${extra}${t.link?mediaPreviewHtml(t.link):''}${t.link?`<p>${linkA(t.link)}</p>`:''}${t.copy?`<p style="white-space:pre-wrap">${esc(t.copy)}</p>`:(extra?'':'<p class="muted small">Fără text.</p>')}`;
   }
   const voteBox=(votable&&['La vot','Modificări'].includes(t.status)&&canVote())?`<h3>Votul tău</h3><div data-scope="vote">
     <div class="row" style="margin-bottom:8px"><label><input type="radio" name="decizie" value="Bine" ${myVote(t.id)&&myVote(t.id).decizie==='Bine'?'checked':''}> 👍 Bine</label><label><input type="radio" name="decizie" value="Nu e bine" ${myVote(t.id)&&myVote(t.id).decizie==='Nu e bine'?'checked':''}> 👎 Nu e bine</label></div>
@@ -718,9 +721,9 @@ function mTask(t){
   <h1>${esc(t.titlu)}</h1><div class="row" style="margin:6px 0 10px">${badge(t.status)}<span class="tag">${esc(t.dept)}</span><span class="tag">${esc(TIP_LABEL[t.tip]||t.tip)}</span>${t.obligatoriu?'<span class="tag">obligatoriu</span>':''}${isOverdue(t)?'<span class="badge s-bad">întârziat</span>':''}</div>
   <div class="muted small">Eveniment: <b>${esc(evName(t.idEv))}</b> · Responsabil: <b>${t.respNume?esc(t.respNume)+' ('+esc(t.respFunctie)+')':'nealocat'}</b> · Termen: <b>${t.deadData?fmtD(t.deadData)+(t.deadOra?' '+esc(t.deadOra):''):'—'}</b>${t.autorCerere?' · Creat de: '+esc(t.autorCerere):''}</div>
   <div data-scope="te">${edit}</div>
-  ${checklistBox(t,can)}
-  ${labelsBox(t,can)}
-  ${membersBox(t,can)}
+  ${t.tip==='General'?checklistBox(t,can):''}
+  ${t.tip==='General'?labelsBox(t,can):''}
+  ${t.tip==='General'?membersBox(t,can):''}
   ${voteBox}${votesBox}${sq}${rej}${chatBox}`;
 }
 
