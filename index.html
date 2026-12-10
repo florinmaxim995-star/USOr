@@ -42,6 +42,7 @@ nav .cnt{background:var(--gold);color:#1a1205;border-radius:20px;padding:0 7px;f
 .hact .lbl{display:none}
 /* ---------- MOBIL: meniu „⋯” + bară jos ca în aplicațiile de social media ---------- */
 @media(max-width:700px){
+  .who{margin-left:0}
   .moreBtn{display:inline-flex}
   .hact{display:none;position:absolute;top:54px;right:14px;left:auto;width:auto;flex-direction:column;align-items:stretch;background:var(--panel);border:1px solid var(--bd);border-radius:12px;padding:7px;box-shadow:0 12px 32px rgba(0,0,0,.5);z-index:30}
   .hact.show{display:flex}
@@ -94,7 +95,7 @@ h3{margin:18px 0 8px;font-size:14px;color:var(--gold2);text-transform:uppercase;
 .mdl .x{position:absolute;right:12px;top:10px;background:none;border:0;color:var(--mu);font-size:24px;cursor:pointer}
 .mdl h1{font-size:19px;margin:0 30px 6px 0}
 .two{display:grid;gap:0 12px;grid-template-columns:1fr 1fr}
-@media(max-width:600px){.two{grid-template-columns:1fr}.top img{height:30px}.who small{display:none}.who{margin-left:0}.hact{width:100%;justify-content:flex-end;margin-left:0}}
+@media(max-width:600px){.two{grid-template-columns:1fr}.top img{height:30px}.who small{display:none}}
 .chat{max-height:280px;overflow:auto;display:flex;flex-direction:column;gap:7px;margin-bottom:9px}
 .msg{background:var(--panel2);border:1px solid var(--bd);border-radius:10px;padding:7px 11px}
 .msg small{color:var(--mu)}
@@ -376,8 +377,9 @@ function renderApp(){
   const cnt={votes:D.kpi.inVote+(D.kpi.pendingProposals||0),sq:D.kpi.newSidequests};
   app.innerHTML=`${D.impersonating?`<div class="imperbar">👁 Vezi ca <b>${esc(me().nume)}</b> (${esc(me().functie)}) — sesiune deschisă de ${esc(D.impersonatedByName)} <button class="btn sm ghost" data-act="stopImpersonate">Revino la contul tău</button></div>`:''}
   <header class="top"><img src="${LOGO_WIDE}" alt="USO"><div class="who"><b>${esc(me().nume)}</b><small>${esc(me().functie)}${me().dept?' · '+esc(me().dept):''}</small></div>
+  <button class="btn ghost sm bell pin" data-act="openNotif" title="Notificări">🔔${unread()?`<b class="bdg">${unread()}</b>`:''}</button>${D.canAdminUsers?'<button class="btn ghost sm pin" data-act="openAdmin" title="Panou admin">⚙️</button>':''}
   <button class="btn ghost sm moreBtn" data-act="toggleMore" title="Meniu">⋯</button>
-  <div class="hact${MORE_OPEN?' show':''}"><button class="btn ghost sm" data-act="refresh" title="Reîncarcă">⟳<span class="lbl"> Reîncarcă</span></button><button class="btn ghost sm bell" data-act="openNotif" title="Notificări">🔔<span class="lbl"> Notificări</span>${unread()?`<b class="bdg">${unread()}</b>`:''}</button>${D.canImpersonate&&!D.impersonating?'<button class="btn ghost sm" data-act="openImpersonate" title="Vezi ca altă funcție">👁 Vezi ca</button>':''}${D.canAdminUsers?'<button class="btn ghost sm" data-act="openAdmin" title="Panou admin">⚙️<span class="lbl"> Admin</span></button>':''}<button class="btn ghost sm" data-act="openAccount">Cont</button><button class="btn ghost sm" data-act="logout">Ieșire</button></div></header>
+  <div class="hact${MORE_OPEN?' show':''}"><button class="btn ghost sm" data-act="refresh" title="Reîncarcă">⟳<span class="lbl"> Reîncarcă</span></button>${D.canImpersonate&&!D.impersonating?'<button class="btn ghost sm" data-act="openImpersonate" title="Vezi ca altă funcție">👁 Vezi ca</button>':''}<button class="btn ghost sm" data-act="openAccount">Cont</button><button class="btn ghost sm" data-act="logout">Ieșire</button></div></header>
   <nav class="toptabs">${TABS.map(([k,l])=>`<button class="${view===k?'on':''}" data-act="nav" data-v="${k}">${l}${cnt[k]?`<span class="cnt">${cnt[k]}</span>`:''}</button>`).join('')}</nav>
   <nav class="botnav">${TABS.map(([k,l])=>`<button class="${view===k?'on':''}" data-act="nav" data-v="${k}"><span class="ic">${TAB_ICONS[k]}</span>${l}${cnt[k]?`<span class="cnt">${cnt[k]}</span>`:''}</button>`).join('')}</nav>
   <main id="view">${VIEWS[view]()}</main><div class="foot"><span class="dot"></span>Sincronizat ${esc(D.serverTime)} · API v${esc(D.apiVersion)}</div>`;
@@ -455,9 +457,9 @@ const VIEWS={
   const toVote=canVote()?D.tasks.filter(t=>VOTABLE.includes(t.tip)&&['La vot','Modificări'].includes(t.status)&&!myVote(t.id)):[];
   return `${!D.hasPin?`<div class="note">Nu ai PIN setat. Poți intra mai rapid cu PIN în loc de cod pe email. <button class="btn sm" data-act="openAccount" style="margin-left:8px">Setează PIN</button></div>`:''}
   <div class="grid sec"><div class="card kpi"><b>${k.activeEvents}</b><span>Evenimente active</span></div><div class="card kpi ${k.overdueTasks?'warn':''}"><b>${k.overdueTasks}</b><span>Task-uri întârziate</span></div><div class="card kpi"><b>${k.inVote}</b><span>În votare</span></div><div class="card kpi"><b>${k.newSidequests}</b><span>Cereri Sidequest noi</span></div></div>
-  ${dashPostits()}
+  <div class="sec"><div class="hd"><h2>Task-urile mele</h2></div>${list(mine)}</div>
   ${toVote.length?`<div class="sec"><div class="hd"><h2>Așteaptă votul tău</h2></div>${list(toVote)}</div>`:''}
-  <div class="sec"><div class="hd"><h2>Task-urile mele</h2></div>${list(mine)}</div>`;
+  ${dashPostits()}`;
  },
  events(){
   const evs=D.events.filter(e=>showArch||e.status!=='Arhivat').sort((a,b)=>(a.data||'9999').localeCompare(b.data||'9999'));
