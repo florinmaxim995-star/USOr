@@ -182,6 +182,43 @@ label.lchip input:checked{accent-color:var(--lc)}
 .an-float{animation:anFloat 2.6s ease-in-out infinite}
 .an-wobble{animation:anWobble 1.4s ease-in-out infinite}
 .an-shake{animation:anShake .75s linear infinite}
+.dpost.editing{animation:none!important;cursor:grab;box-shadow:0 0 0 2px #fff6,0 10px 22px rgba(0,0,0,.4)}
+.dpost.editing:active{cursor:grabbing}
+.dpost.dragging{transition:none!important;z-index:50}
+/* --- hover feedback pe tot ce e selectabil --- */
+.trow,.pi,.team-card,.fpi li,.dpost:not(.editing),.lchip[data-act],.mchip,.fchip,.prow,button,.citem,.vc-btn{transition:transform .12s ease,box-shadow .12s ease,filter .12s ease,background .12s ease}
+.trow:hover,.pi:not(.nodrag):hover,.team-card:hover,.fpi li:hover,.prow:hover{transform:translateY(-2px);box-shadow:0 6px 16px rgba(0,0,0,.28);cursor:pointer}
+.lchip[data-act]:hover,.fchip:hover{filter:brightness(1.18);cursor:pointer}
+button:not(:disabled):hover{filter:brightness(1.1)}
+.mchip:hover{background:var(--panel3,#2a2015)}
+/* --- checkbox rapid de finalizare pe rândurile/cardurile de task --- */
+.rowdone{width:19px;height:19px;flex:0 0 auto;margin-right:10px;align-self:center;accent-color:var(--gold,#ffdb58);cursor:pointer}
+.rowdone-sp{width:19px;flex:0 0 auto;margin-right:10px}
+.pidone{position:absolute;top:8px;right:8px;z-index:2}
+.pidone input{width:18px;height:18px;accent-color:var(--gold,#ffdb58);cursor:pointer}
+/* --- carduri de vot stil Tinder/Instagram --- */
+.votestack{position:relative;max-width:380px;margin:0 auto;touch-action:pan-y}
+.votecard{position:relative;background:var(--panel2,#211a10);border:1px solid var(--bd);border-radius:16px;overflow:hidden;box-shadow:0 10px 28px rgba(0,0,0,.4);user-select:none;cursor:grab}
+.votecard:active{cursor:grabbing}
+.vc-stamp{position:absolute;top:22px;padding:6px 14px;border:3px solid;border-radius:8px;font-weight:800;font-size:22px;letter-spacing:.05em;opacity:0;pointer-events:none;z-index:3;text-transform:uppercase}
+.vc-stamp.like{left:18px;color:#16a34a;border-color:#16a34a;transform:rotate(-18deg)}
+.vc-stamp.nope{right:18px;color:#dc2626;border-color:#dc2626;transform:rotate(18deg)}
+.vc-head{display:flex;align-items:center;gap:10px;padding:12px 14px}
+.vc-av{width:34px;height:34px;border-radius:50%;background:linear-gradient(155deg,#ffdb58,#e0a800);color:#1a1205;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:13px;flex:0 0 auto}
+.vc-head small{display:block;color:var(--mu);font-size:11.5px}
+.vc-media{width:100%;aspect-ratio:4/5;background:#0b0b0b;overflow:hidden}
+.vc-media img{width:100%;height:100%;object-fit:cover;display:block}
+.vc-media.broken{display:none}
+.vc-caption{padding:12px 14px;font-size:14px;line-height:1.45;white-space:pre-wrap}
+.vc-caption.muted{color:var(--mu);font-style:italic}
+.vc-link{display:block;padding:0 14px 10px;font-size:12.5px}
+.vc-meta{padding:0 14px 14px;color:var(--mu);font-size:12.5px}
+.vc-actions{display:flex;justify-content:center;gap:28px;margin-top:16px}
+.vc-btn{width:60px;height:60px;border-radius:50%;border:2px solid var(--bd);background:var(--panel2,#211a10);font-size:26px;display:flex;align-items:center;justify-content:center;cursor:pointer}
+.vc-btn.like{color:#16a34a;border-color:#16a34a}
+.vc-btn.nope{color:#dc2626;border-color:#dc2626}
+.vc-btn:hover{transform:scale(1.08)}
+.vc-reject{max-width:380px;margin:14px auto 0;background:var(--panel2,#211a10);border:1px solid var(--bd);border-radius:12px;padding:14px}
 .pin{letter-spacing:.5em;text-align:center;font-size:20px}
 @media(max-width:900px){.board{grid-template-columns:repeat(4,260px)}}
 </style>
@@ -312,19 +349,57 @@ function renderApp(){
   <main id="view">${VIEWS[view]()}</main><div class="foot"><span class="dot"></span>Sincronizat ${esc(D.serverTime)} · API v${esc(D.apiVersion)}</div>`;
 }
 function taskRow(t,showEv){
-  return `<div class="trow" data-act="openTask" data-id="${esc(t.id)}"><div class="tmain"><div class="ttl">${esc(t.titlu)}</div>
+  const completable=canEditTask(t)&&!CLOSED.includes(t.status)&&!VOTABLE.includes(t.tip)&&t.status!=='Propunere';
+  return `<div class="trow" data-act="openTask" data-id="${esc(t.id)}">${completable?`<input type="checkbox" class="rowdone" data-act="quickDone" data-id="${esc(t.id)}" title="Bifează ca finalizat">`:'<span class="rowdone-sp"></span>'}<div class="tmain"><div class="ttl">${esc(t.titlu)}</div>
   <div class="tmeta">${showEv===false?'':`<span>${esc(evName(t.idEv))}</span>`}<span>${esc(t.dept)}</span><span>${t.respNume?esc(t.respNume):'<i>Nealocat</i>'}</span><span class="tag">${esc(TIP_LABEL[t.tip]||t.tip)}</span>${t.alocatLa&&t.respEmail?`<span>⏱ primit ${ago(t.alocatLa)}</span>`:''}</div></div>
   <div class="tside">${badge(t.status)}<span class="dl ${isOverdue(t)?'late':''}">${t.deadData?fmtD(t.deadData)+(t.deadOra?' '+esc(t.deadOra):''):'fără termen'}</span></div></div>`;
 }
 const list=(arr,showEv)=>arr.length?arr.map(t=>taskRow(t,showEv)).join(''):'<div class="empty">Nimic de afișat.</div>';
 
+let DASH_EDIT=false;
+function dashPos(){try{return JSON.parse(localStorage.getItem('uso_dashpos')||'{}');}catch(e){return{};}}
+function saveDashPos(p){try{localStorage.setItem('uso_dashpos',JSON.stringify(p));}catch(e){}}
 function dashPostits(){
   const rows=D.coordStats||[];
   if(!rows.length)return'';
   const tier=c=>c.count>=6?{cls:'t-red',anim:'an-shake',lbl:'Ești mâncat'}:c.count>=4?{cls:'t-orange',anim:'an-wobble',lbl:'E grele'}:{cls:'t-green',anim:'an-float',lbl:'E bile'};
-  return `<div class="sec"><div class="hd"><h2>Încărcare pe funcții</h2></div><div class="dpgrid">${rows.map(c=>{const tr=tier(c);
-    return `<div class="dpost ${tr.cls} ${tr.anim}" style="--rot:${rot(c.email)}deg" data-act="teamFilter" data-f="${esc(c.functie)}" title="${esc(c.nume)} — click pentru task-urile acestei funcții"><b>${esc(c.functie)}</b><div class="dsub">${esc(c.nume)}</div><div class="dcount">${c.count}</div><div class="dlbl">${tr.lbl}</div></div>`;
+  const pos=dashPos();
+  const cols=Math.max(1,Math.floor(840/168));
+  return `<div class="sec"><div class="hd"><h2>Încărcare pe funcții</h2><button class="btn ${DASH_EDIT?'':'ghost'} sm" data-act="toggleDashEdit">${DASH_EDIT?'🔓 Gata, blochează':'✋ Mută post-it-urile'}</button></div>
+  <div class="dpgrid" id="dpgrid" style="position:relative;min-height:${Math.ceil(rows.length/cols)*190+40}px">${rows.map((c,i)=>{const tr=tier(c);
+    const p=pos[c.functie]||{x:(i%cols)*172+(hsh(c.email)%23-11),y:Math.floor(i/cols)*178+(hsh(c.functie)%17-8)};
+    return `<div class="dpost ${tr.cls} ${tr.anim} ${DASH_EDIT?'editing':''}" style="--rot:${rot(c.email)}deg;position:absolute;left:${p.x}px;top:${p.y}px;width:150px" ${DASH_EDIT?'':`data-act="teamFilter" data-f="${esc(c.functie)}"`} data-functie="${esc(c.functie)}" title="${esc(c.nume)}${DASH_EDIT?' — trage să-l muți':' — click pentru task-urile acestei funcții'}"><b>${esc(c.functie)}</b><div class="dsub">${esc(c.nume)}</div><div class="dcount">${c.count}</div><div class="dlbl">${tr.lbl}</div></div>`;
   }).join('')}</div></div>`;
+}
+function imgSrcFor(u){
+  const s=String(u||'');
+  let m=s.match(/drive\.google\.com\/file\/d\/([^/]+)/);
+  if(m)return `https://lh3.googleusercontent.com/d/${m[1]}`;
+  m=s.match(/[?&]id=([^&]+)/);
+  if(m&&s.includes('drive.google'))return `https://lh3.googleusercontent.com/d/${m[1]}`;
+  return s;
+}
+function voteCardHtml(t){
+  const img=t.link?imgSrcFor(t.link):'';
+  const who=t.respNume||t.autorCerere||'Echipa';
+  const initials=who.split(/\s+/).map(w=>w[0]||'').slice(0,2).join('').toUpperCase()||'?';
+  return `<div class="votecard" data-id="${esc(t.id)}">
+    <div class="vc-stamp like">PLACE</div><div class="vc-stamp nope">RESPINGE</div>
+    <div class="vc-head"><span class="vc-av">${esc(initials)}</span><div><b>${esc(who)}</b><small>${esc(TIP_LABEL[t.tip]||t.tip)} · ${esc(evName(t.idEv))}</small></div></div>
+    ${img?`<div class="vc-media"><img src="${esc(img)}" alt="" draggable="false" onerror="this.parentElement.classList.add('broken')"></div>`:''}
+    ${t.copy?`<div class="vc-caption">${esc(t.copy)}</div>`:(img?'':'<div class="vc-caption muted">Fără descriere încă.</div>')}
+    ${t.link?`<a class="vc-link" href="${safeUrl(t.link)}" target="_blank" rel="noopener noreferrer" onpointerdown="event.stopPropagation()">Deschide resursa ↗</a>`:''}
+    <div class="vc-meta">👍 ${t.pro} · 👎 ${t.contra}${t.deadData?' · termen '+fmtD(t.deadData):''}</div>
+  </div>`;
+}
+async function castVote(decizie,categorie,obs){
+  const pending=D.tasks.filter(x=>VOTABLE.includes(x.tip)&&['La vot','Modificări'].includes(x.status)&&!myVote(x.id));
+  const t=pending[0];if(!t)return;
+  try{
+    const r=await api('voteTask',{idTask:t.id,decizie,categorie,obs});
+    toast('Vot înregistrat'+(r.status?' · status: '+r.status:''));
+    await refresh(true);
+  }catch(e){toast(e.message||'Eroare','err');}
 }
 const VIEWS={
  dash(){
@@ -353,8 +428,18 @@ const VIEWS={
   const t=D.tasks.filter(t=>VOTABLE.includes(t.tip)&&['La vot','Modificări'].includes(t.status)).sort(byDead);
   const canReview=me().poateVota||isMgr();
   const props=canReview?D.tasks.filter(x=>x.status==='Propunere'):[];
+  const pending=canVote()?t.filter(x=>!myVote(x.id)):[];
+  const cur=pending[0];
+  const cardSec=cur?`<div class="sec"><div class="hd"><h2>De votat <span class="muted small">(${pending.length} rămase)</span></h2></div>
+    <div class="votestack">${voteCardHtml(cur)}</div>
+    <div class="vc-actions"><button class="vc-btn nope" data-act="voteNope" title="Nu e bine">✕</button><button class="vc-btn like" data-act="voteLike" title="Bine">👍</button></div>
+    <div class="vc-reject hide" id="vcReject"><p class="muted small" style="margin-top:0">Ai apăsat ✕ — spune ce trebuie schimbat:</p>
+    ${field('Motiv','<select name="categorie">'+opts(CATS)+'</select>')}${field('Observații (min. 15 caractere, 3 cuvinte)','<textarea name="obs" id="vcObs"></textarea>')}
+    <div class="row"><button class="btn" data-act="submitVoteReject">Trimite respingerea</button><button class="btn ghost" data-act="cancelVoteReject">Renunță</button></div></div></div>`
+    :(canVote()&&t.length?`<div class="sec"><div class="empty">🎉 Ai votat tot ce era în așteptare acum.</div></div>`:'');
   return `${canReview?`<div class="sec"><div class="hd"><h2>Propuneri de task</h2></div>${props.length?props.map(x=>`<div class="prow"><div><b>${esc(x.titlu)}</b><div class="muted small">pentru ${esc(x.respFunctie||'nealocat')}${x.respNume?' — '+esc(x.respNume):''} · propus de ${esc(x.autorCerere)}${x.deadData?' · termen '+fmtD(x.deadData):''}</div></div><div class="pa2"><button class="btn sm" data-act="approveProp" data-id="${esc(x.id)}">✔ Aprobă</button><button class="btn sm ghost" data-act="rejectProp" data-id="${esc(x.id)}">✕ Respinge</button></div></div>`).join(''):'<div class="empty">Nicio propunere în așteptare.</div>'}</div>`:''}
-  <div class="sec"><div class="hd"><h2>În votare</h2></div>${t.length?t.map(x=>`<div class="trow" data-act="openTask" data-id="${esc(x.id)}"><div class="tmain"><div class="ttl">${esc(x.titlu)}</div><div class="tmeta"><span>${esc(evName(x.idEv))}</span><span>👍 ${x.pro} · 👎 ${x.contra}</span>${myVote(x.id)?'<span>✔ ai votat</span>':''}</div></div><div class="tside">${badge(x.status)}</div></div>`).join(''):'<div class="empty">Nimic în votare acum.</div>'}</div>`;
+  ${cardSec}
+  <div class="sec"><div class="hd"><h2>În votare (toate)</h2></div>${t.length?t.map(x=>`<div class="trow" data-act="openTask" data-id="${esc(x.id)}"><div class="tmain"><div class="ttl">${esc(x.titlu)}</div><div class="tmeta"><span>${esc(evName(x.idEv))}</span><span>👍 ${x.pro} · 👎 ${x.contra}</span>${myVote(x.id)?'<span>✔ ai votat</span>':''}</div></div><div class="tside">${badge(x.status)}</div></div>`).join(''):'<div class="empty">Nimic în votare acum.</div>'}</div>`;
  },
  sq(){
   const t=D.tasks.filter(t=>t.idEv==='SIDEQUEST').sort((a,b)=>(b.id).localeCompare(a.id));
@@ -402,8 +487,9 @@ const COLS=[
 const colOf=s=>(COLS.find(c=>c.st.includes(s))||{}).k||'';
 function postit(t){
   const closed=CLOSED.includes(t.status),can=canEditTask(t)&&!closed;
+  const completable=can&&!VOTABLE.includes(t.tip)&&t.status!=='Propunere';
   const dl=t.deadData?fmtD(t.deadData)+(t.deadOra?' '+esc(t.deadOra):''):'fără termen';
-  return `<div class="pi ${pcls(t.dept||t.id)} ${can?'':'nodrag'}" style="--rot:${rot(t.id)}deg" draggable="${can}" data-id="${esc(t.id)}" data-act="openTask"><div class="pt">${esc(t.titlu)}</div>
+  return `<div class="pi ${pcls(t.dept||t.id)} ${can?'':'nodrag'}" style="--rot:${rot(t.id)}deg;position:relative" draggable="${can}" data-id="${esc(t.id)}" data-act="openTask">${completable?`<label class="pidone" title="Bifează ca finalizat"><input type="checkbox" data-act="quickDone" data-id="${esc(t.id)}"></label>`:''}<div class="pt">${esc(t.titlu)}</div>
   <div class="pm"><span>${esc(evName(t.idEv))}</span><span>${esc(t.dept)}</span><span>${t.respNume?esc(t.respNume):'<i>Nealocat</i>'}</span><span class="${isOverdue(t)?'late':''}">${dl}</span>${t.alocatLa&&t.respEmail?`<span>⏱ ${ago(t.alocatLa)}</span>`:''}</div>
   <span class="st">${esc(t.status)}</span></div>`;
 }
@@ -427,11 +513,12 @@ function funcView(t){
     ${act.length>12?`<div class="more">+ încă ${act.length-12} task-uri</div>`:''}</div>`;}).join('')}</div>`;
 }
 function tasksList(){
-  const t=filteredTasks();
+  let t=filteredTasks();
   if(TM==='board')return boardView(t);
   if(TM==='func')return funcView(t);
-  t.sort((a,b)=>(CLOSED.includes(a.status)-CLOSED.includes(b.status))||byDead(a,b));
-  return `<div class="muted small" style="margin-bottom:8px">${t.length} task-uri</div>`+list(t);
+  if(!showArch)t=t.filter(x=>!CLOSED.includes(x.status));
+  t.sort(byDead);
+  return `<div class="muted small" style="margin-bottom:8px">${t.length} task-uri${!showArch?' · <label><input type="checkbox" data-act="toggleArch"> arată finalizate/arhivate</label>':''}</div>`+list(t);
 }
 function evProgress(e){
   const m=D.tasks.filter(t=>t.idEv===e.id&&t.obligatoriu);const d=m.filter(t=>CLOSED.includes(t.status)).length;
@@ -609,6 +696,15 @@ const curTask=()=>taskById(modal.id);
 const done=async msg=>{if(msg)toast(msg);await refresh();};
 const ACTIONS={
  nav(el){view=el.dataset.v;localStorage.setItem('uso_view',view);renderApp();},
+ toggleDashEdit(){DASH_EDIT=!DASH_EDIT;renderApp();},
+ quickDone(el){const id=el.dataset.id;const snap=patchTask(id,x=>{x.status='Finalizat';});
+   return bgSync(()=>api('completeTask',{idTask:id}),()=>patchTask(id,x=>Object.assign(x,snap)));},
+ voteLike(){return castVote('Bine');},
+ voteNope(){const b=$('#vcReject');if(b){b.classList.remove('hide');const o=$('#vcObs');if(o)o.focus();}},
+ cancelVoteReject(){const b=$('#vcReject');if(b)b.classList.add('hide');},
+ submitVoteReject(el){return run(el,async()=>{const box=$('#vcReject');const v=vals(box);
+   if(!v.obs||v.obs.trim().length<15||v.obs.trim().split(/\s+/).length<3)throw new Error('Scrie un motiv mai detaliat (minim 15 caractere, 3 cuvinte).');
+   await castVote('Nu e bine',v.categorie,v.obs);});},
  refresh(el){return run(el,()=>refresh());},
  logout(el){return run(el,async()=>{try{await api('logout');}catch(e){}localLogout();});},
  openTask(el){modal={type:'task',id:el.dataset.id,back:modal&&modal.type==='event'?modal.id:null};renderModal();$('#modal').scrollTop=0;
@@ -713,6 +809,7 @@ document.addEventListener('change',e=>{
   if(t.name==='decizie'){const b=$('#rejbox');if(b)b.classList.toggle('hide',t.value!=='Nu e bine');return;}
   if(t.id==='fst'||t.id==='fdp'||t.id==='fev'||t.id==='fmine'){F.status=$('#fst').value;F.dept=$('#fdp').value;F.ev=$('#fev').value;F.mine=$('#fmine').checked;$('#tl').innerHTML=tasksList();}
   if(t.dataset&&t.dataset.act==='toggleCl'){ACTIONS.toggleCl(t);return;}
+  if(t.dataset&&t.dataset.act==='quickDone'){ACTIONS.quickDone(t);return;}
   if(t.id==='ntSablon'){applyTemplate(t.value);return;}
 });
 function applyTemplate(id){
@@ -766,6 +863,53 @@ setInterval(()=>{
   refresh(true);
 },30000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&token&&D&&!modal)refresh(true);});
+
+/* ---------- swipe stil Tinder pe cardul de vot curent ---------- */
+let vcDrag=null;
+document.addEventListener('pointerdown',e=>{
+  const card=e.target.closest('.votecard');
+  if(!card||e.target.closest('.vc-link'))return;
+  vcDrag={card,x0:e.clientX,y0:e.clientY,dx:0};
+  card.setPointerCapture(e.pointerId);
+});
+document.addEventListener('pointermove',e=>{
+  if(!vcDrag)return;
+  const dx=e.clientX-vcDrag.x0,dy=e.clientY-vcDrag.y0;vcDrag.dx=dx;
+  vcDrag.card.style.transform=`translate(${dx}px,${dy*0.15}px) rotate(${dx/18}deg)`;
+  const like=vcDrag.card.querySelector('.vc-stamp.like'),nope=vcDrag.card.querySelector('.vc-stamp.nope');
+  if(like)like.style.opacity=Math.max(0,Math.min(1,dx/90));
+  if(nope)nope.style.opacity=Math.max(0,Math.min(1,-dx/90));
+});
+document.addEventListener('pointerup',()=>{
+  if(!vcDrag)return;
+  const{card,dx}=vcDrag;vcDrag=null;
+  card.style.transition='transform .25s ease';
+  if(dx>120){card.style.transform='translate(700px,-60px) rotate(28deg)';setTimeout(()=>ACTIONS.voteLike(),180);}
+  else if(dx<-120){card.style.transform='translate(0,0) rotate(0)';ACTIONS.voteNope();}
+  else{card.style.transform='translate(0,0) rotate(0)';}
+  setTimeout(()=>{if(card&&card.style)card.style.transition='';},260);
+});
+
+/* ---------- drag liber pentru post-it-urile de pe Panou (doar când e activat modul „Mută”) ---------- */
+let dpDrag=null;
+document.addEventListener('pointerdown',e=>{
+  const card=e.target.closest('.dpost.editing');
+  if(!card)return;
+  const grid=card.closest('#dpgrid'); if(!grid)return;
+  const gr=grid.getBoundingClientRect();
+  dpDrag={card,functie:card.dataset.functie,offX:e.clientX-gr.left-parseFloat(card.style.left||0),offY:e.clientY-gr.top-parseFloat(card.style.top||0),gr};
+  card.classList.add('dragging');card.setPointerCapture(e.pointerId);
+});
+document.addEventListener('pointermove',e=>{
+  if(!dpDrag)return;
+  const x=e.clientX-dpDrag.gr.left-dpDrag.offX, y=e.clientY-dpDrag.gr.top-dpDrag.offY;
+  dpDrag.card.style.left=x+'px';dpDrag.card.style.top=y+'px';
+});
+document.addEventListener('pointerup',()=>{
+  if(!dpDrag)return;
+  const {card,functie}=dpDrag;dpDrag=null;card.classList.remove('dragging');
+  const p=dashPos();p[functie]={x:Math.round(parseFloat(card.style.left)),y:Math.round(parseFloat(card.style.top))};saveDashPos(p);
+});
 
 /* ---------- start ---------- */
 if(token){app.innerHTML='<div class="login"><div class="box"><img src="'+LOGO_ICON+'" alt="USO"><p class="s">Se încarcă…</p></div></div>';refresh().then(()=>{if(!D)showLogin();});}
