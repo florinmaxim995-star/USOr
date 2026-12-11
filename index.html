@@ -499,8 +499,24 @@ function mediaPreviewHtml(link){
   if(canvaUrl)return `<div class="vc-media vc-canva"><iframe src="${esc(canvaUrl)}" loading="lazy" allow="fullscreen" allowfullscreen style="position:absolute;inset:0;width:100%;height:100%;border:0;pointer-events:none"></iframe></div>`;
   return `<div class="vc-media"><img src="${esc(imgSrcFor(link))}" alt="" draggable="false" onerror="this.parentElement.classList.add('broken')"></div>`;
 }
+// Scurtă notă despre cum se copiază corect linkul, ca să nu ajungă un link mort/privat.
+const LINK_HINT=`<p class="muted small" style="margin:4px 0 0">* Canva: <b>Share → Copy link</b> (sau Download, dacă vrei doar poza) · Drive: click-dreapta pe fișier → <b>Share → General access → „Anyone with the link”</b>.</p>`;
+// Un task poate avea mai multe poze/slide-uri (ex. carusel de Instagram): Link_Resursa + Galerie[].
+// Caruselul arată unul singur pe rând, cu săgeți ‹ › de navigare cât timp sunt 2+, și un buton de
+// șters slide-ul curent pentru cine poate edita task-ul.
+let GAL_IDX={};
+function mediaCarouselHtml(t,can){
+  const imgs=[t.link,...(t.galerie||[])].filter(Boolean);
+  if(!imgs.length)return'';
+  let i=GAL_IDX[t.id]||0; if(i>imgs.length-1)i=imgs.length-1; if(i<0)i=0;
+  const delBtn=can?`<button type="button" class="btn danger sm" data-act="galRemove" data-id="${esc(t.id)}" data-idx="${i}" style="margin-left:auto">🗑️ Șterge acest slide</button>`:'';
+  const nav=imgs.length>1?`<div class="row" style="align-items:center;gap:8px;margin-top:6px"><button type="button" class="btn ghost sm" data-act="galPrev" data-id="${esc(t.id)}" ${i===0?'disabled':''}>‹ Anterior</button><span class="muted small">${i+1} / ${imgs.length}</span><button type="button" class="btn ghost sm" data-act="galNext" data-id="${esc(t.id)}" ${i===imgs.length-1?'disabled':''}>Următor ›</button>${delBtn}</div>`:(can?`<div class="row" style="margin-top:6px">${delBtn}</div>`:'');
+  return `${mediaPreviewHtml(imgs[i])}<p style="margin:6px 0 0">${linkA(imgs[i],'Deschide slide-ul '+(i+1)+' ↗')}</p>${nav}`;
+}
 function voteCardHtml(t){
-  const media=mediaPreviewHtml(t.link);
+  // La vot, graficul poate avea mai multe poze/slide-uri (carusel) — săgețile ‹ › nu declanșează
+  // swipe-ul de vot (vezi guard-ul pe .vc-navwrap din listener-ul de pointerdown).
+  const media=`<div class="vc-navwrap">${mediaCarouselHtml(t,false)}</div>`;
   const who=t.respNume||t.autorCerere||'Echipa';
   const initials=who.split(/\s+/).map(w=>w[0]||'').slice(0,2).join('').toUpperCase()||'?';
   return `<div class="votecard" data-id="${esc(t.id)}">
@@ -721,7 +737,7 @@ function mTask(t){
     else if(t.tip==='HR_Nr_Voluntari'){const ev=evById(t.idEv);edit=`<h3>Număr voluntari</h3>${field('Voluntari înscriși','<input type="number" min="0" name="nr" value="'+esc(ev&&ev.hrNrVoluntari!=null?ev.hrNrVoluntari:'')+'">')}<div class="row"><button class="btn" data-act="saveTask">Salvează și finalizează</button>${editBtn}</div>`;}
     else{
       const st=SETTABLE.includes(t.status)?SETTABLE:[t.status,...SETTABLE];
-      edit=`<h3>Editare</h3>${field('Link resursă (sau încarcă o poză)','<div class="row"><input type="url" name="link" value="'+esc(t.link)+'" placeholder="https://… (ex. link Canva sau Drive)" style="flex:1"><input type="file" id="teImgFile" accept="image/png,image/jpeg,image/webp,image/gif" style="display:none"><button type="button" class="btn ghost sm" data-act="pickImage" title="Încarcă o poză din telefon/calculator">📷 Poză</button></div>')}${field('Text / detalii','<textarea name="copy">'+esc(t.copy)+'</textarea>')}
+      edit=`<h3>Editare</h3>${field('Link resursă (sau încarcă o poză)','<div class="row"><input type="url" name="link" value="'+esc(t.link)+'" placeholder="https://… (ex. link Canva sau Drive)" style="flex:1"><input type="file" id="teImgFile" accept="image/png,image/jpeg,image/webp,image/gif" style="display:none"><button type="button" class="btn ghost sm" data-act="pickImage" title="Încarcă o poză din telefon/calculator">📷 Poză</button></div>'+LINK_HINT)}${field('Text / detalii','<textarea name="copy">'+esc(t.copy)+'</textarea>')}
       <div class="two">${(!closed||isMgr())?field('Status','<select name="status">'+st.map(s=>`<option value="${esc(s)}"${s===t.status?' selected':''}${SETTABLE.includes(s)?'':' disabled'}>${esc(s)}</option>`).join('')+'</select>'):'<div></div>'}<div></div></div>
       ${isMgr()?`<div class="two">${field('Termen','<input type="date" name="deadData" value="'+esc(t.deadData)+'">')}${field('Ora','<input type="time" name="deadOra" value="'+esc(t.deadOra)+'">')}</div>${field('Responsabil','<select name="resp">'+userOpts(t.respEmail)+'</select>')}`:''}
       <div class="row"><button class="btn" data-act="saveTask">Salvează</button>${editBtn}
@@ -740,8 +756,14 @@ function mTask(t){
     // dacă task-ul era General, trimiterea linkului/pozei de aici îl transformă singură în grafică
     // votabilă și golește Checklist/Etichete/Membri (nu mai au sens pe o grafică).
     const needsLinkFirst=can&&!closed&&t.status!=='Propunere'&&(votable?!['La vot','Modificări','Cerere nouă'].includes(t.status):t.tip==='General');
-    const quickLinkBox=needsLinkFirst?`<div class="sec" style="margin:10px 0"><h3 style="margin-top:0">Pune linkul (Drive, Canva…) sau o poză ca să meargă la vot</h3><div class="row" data-scope="qlink"><input type="url" name="qlink" value="${esc(t.link)}" placeholder="https://… (ex. link Canva sau Drive)" style="flex:1"><input type="file" id="teImgFile" accept="image/png,image/jpeg,image/webp,image/gif" style="display:none"><button type="button" class="btn ghost sm" data-act="pickImage" title="Încarcă o poză din telefon/calculator">📷 Poză</button><button class="btn" data-act="quickLink">Trimite la vot</button></div></div>`:'';
-    edit=`<div class="row" style="justify-content:space-between;align-items:flex-start"><h3 style="margin-top:0">Detalii</h3><div class="row">${quickDoneBtn}${editBtn}</div></div>${extra}${quickLinkBox}${t.link?mediaPreviewHtml(t.link):''}${t.link?`<p>${linkA(t.link)}</p>`:''}${t.copy?`<p style="white-space:pre-wrap">${esc(t.copy)}</p>`:(extra?'':'<p class="muted small">Fără text.</p>')}`;
+    const quickLinkBox=needsLinkFirst?`<div class="sec" style="margin:10px 0"><h3 style="margin-top:0">Pune linkul (Drive, Canva…) sau o poză ca să meargă la vot</h3><div class="row" data-scope="qlink"><input type="url" name="qlink" value="${esc(t.link)}" placeholder="https://… (ex. link Canva sau Drive)" style="flex:1"><input type="file" id="teImgFile" accept="image/png,image/jpeg,image/webp,image/gif" style="display:none"><button type="button" class="btn ghost sm" data-act="pickImage" title="Încarcă o poză din telefon/calculator">📷 Poză</button><button class="btn" data-act="quickLink">Trimite la vot</button></div>${LINK_HINT}</div>`:'';
+    // Dacă există deja cel puțin o poză/link, se arată ca un carusel (cu săgeți, dacă sunt mai multe)
+    // în loc de o singură imagine — plus o casetă mică pentru a adăuga încă un slide (ex. mai multe
+    // variante/pagini ale aceleiași grafici, nu una care o înlocuiește pe prima).
+    const hasMedia=!!t.link;
+    const mediaBox=hasMedia?`<div class="sec" style="margin:10px 0">${mediaCarouselHtml(t,can&&!closed)}</div>`:'';
+    const addMoreBox=(can&&!closed&&hasMedia)?`<div class="row" data-scope="gaddlink" style="margin:4px 0 10px"><input type="url" name="gallink" placeholder="https://… (adaugă încă un slide, nu înlocuiește)" style="flex:1"><input type="file" id="galImgFile" accept="image/png,image/jpeg,image/webp,image/gif" style="display:none"><button type="button" class="btn ghost sm" data-act="pickGalImage" title="Adaugă încă o poză">📷 Poză</button><button class="btn ghost sm" data-act="galAddLink">➕ Adaugă slide</button></div>${LINK_HINT}`:'';
+    edit=`<div class="row" style="justify-content:space-between;align-items:flex-start"><h3 style="margin-top:0">Detalii</h3><div class="row">${quickDoneBtn}${editBtn}</div></div>${extra}${quickLinkBox}${mediaBox}${addMoreBox}${t.copy?`<p style="white-space:pre-wrap">${esc(t.copy)}</p>`:(extra?'':'<p class="muted small">Fără text.</p>')}`;
   }
   const voteBox=(votable&&['La vot','Modificări'].includes(t.status)&&canVote())?`<h3>Votul tău</h3><div data-scope="vote">
     <div class="row" style="margin-bottom:8px"><label><input type="radio" name="decizie" value="Bine" ${myVote(t.id)&&myVote(t.id).decizie==='Bine'?'checked':''}> 👍 Bine</label><label><input type="radio" name="decizie" value="Nu e bine" ${myVote(t.id)&&myVote(t.id).decizie==='Nu e bine'?'checked':''}> 👎 Nu e bine</label></div>
@@ -970,6 +992,19 @@ const ACTIONS={
  rejectProp(el){const motiv=prompt('Motivul respingerii (opțional):')||'';return run(el,async()=>{await api('rejectProposal',{idTask:el.dataset.id,motiv});await done('Propunere respinsă');});},
  otpBack(){L.sent=false;L.claiming=false;drawLogin();},
  pickImage(){const f=$('#teImgFile');if(f)f.click();},
+ pickGalImage(){const f=$('#galImgFile');if(f)f.click();},
+ galPrev(el){const id=el.dataset.id;GAL_IDX[id]=Math.max(0,(GAL_IDX[id]||0)-1);renderApp();if(modal)renderModal();},
+ galNext(el){const id=el.dataset.id,t=taskById(id);if(!t)return;const n=[t.link,...(t.galerie||[])].filter(Boolean).length;GAL_IDX[id]=Math.min(n-1,(GAL_IDX[id]||0)+1);renderApp();if(modal)renderModal();},
+ galAddLink(el){return run(el,async()=>{
+   const v=vals(el.closest('[data-scope]'));
+   if(!v.gallink)throw new Error('Lipește mai întâi un link.');
+   await api('addGalleryLink',{idTask:curTask().id,link:v.gallink});
+   await done('Slide adăugat la carusel');});},
+ galRemove(el){if(!confirm('Ștergi acest slide din carusel?'))return;return run(el,async()=>{
+   const id=el.dataset.id,idx=Number(el.dataset.idx);
+   await api('removeGalleryItem',{idTask:id,idx});
+   GAL_IDX[id]=Math.max(0,idx-1);
+   await done('Slide șters');});},
  quickLink(el){return run(el,async()=>{
    const t=curTask(),v=vals(el.closest('[data-scope]')),prevStatus=t.status;
    if(!v.qlink)throw new Error('Lipește mai întâi un link.');
@@ -1053,6 +1088,7 @@ document.addEventListener('change',e=>{
   if(t.id==='ntSablon'){applyTemplate(t.value);return;}
   if(t.id==='ntGrafica'){const on=t.checked;const h=$('#ntGraficaHint'),cw=$('#ntChecklistWrap'),ew=$('#ntEtWrap');if(h)h.classList.toggle('hide',!on);if(cw)cw.classList.toggle('hide',on);if(ew)ew.classList.toggle('hide',on);return;}
   if(t.id==='teImgFile'&&t.files&&t.files[0]){uploadTaskImageFile(t.files[0]);t.value='';return;}
+  if(t.id==='galImgFile'&&t.files&&t.files[0]){uploadGalleryImageFile(t.files[0]);t.value='';return;}
 });
 function uploadTaskImageFile(file){
   if(!/^image\/(png|jpe?g|webp|gif)$/.test(file.type)){toast('Acceptăm doar imagini PNG, JPG, WEBP sau GIF.','err');return;}
@@ -1067,6 +1103,22 @@ function uploadTaskImageFile(file){
       const now=taskById(idTask);
       const autoSent=now&&now.status==='La vot'&&prevStatus!=='La vot';
       done(autoSent?'Poză încărcată — graficul a fost trimis automat la vot':'Poză încărcată');
+    }).catch(e=>toast(e.message||'Eroare','err'));
+  };
+  reader.onerror=()=>toast('Nu am putut citi fișierul.','err');
+  reader.readAsDataURL(file);
+}
+// A doua (sau a treia…) poză/slide pe ACELAȘI task — se adaugă în carusel, nu suprascrie prima.
+function uploadGalleryImageFile(file){
+  if(!/^image\/(png|jpe?g|webp|gif)$/.test(file.type)){toast('Acceptăm doar imagini PNG, JPG, WEBP sau GIF.','err');return;}
+  if(file.size>10*1024*1024){toast('Imaginea depășește 10 MB.','err');return;}
+  const t0=curTask();const idTask=t0&&t0.id;if(!idTask)return;
+  toast('Se încarcă poza…');
+  const reader=new FileReader();
+  reader.onload=()=>{
+    const base64=String(reader.result).split(',')[1]||'';
+    api('addGalleryImage',{idTask,fileName:file.name,mimeType:file.type,base64}).then(()=>{
+      done('Slide adăugat la carusel');
     }).catch(e=>toast(e.message||'Eroare','err'));
   };
   reader.onerror=()=>toast('Nu am putut citi fișierul.','err');
@@ -1172,7 +1224,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&token&&D&
 let vcDrag=null;
 document.addEventListener('pointerdown',e=>{
   const card=e.target.closest('.votecard');
-  if(!card||e.target.closest('.vc-link'))return;
+  if(!card||e.target.closest('.vc-link')||e.target.closest('.vc-navwrap'))return;
   vcDrag={card,x0:e.clientX,y0:e.clientY,dx:0};
   card.setPointerCapture(e.pointerId);
 });
