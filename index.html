@@ -258,6 +258,18 @@ button:not(:disabled):hover{filter:brightness(1.1)}
 .vc-canva::after{content:'Canva · previzualizare live';position:absolute;left:8px;bottom:8px;background:rgba(0,0,0,.6);color:#fff;font-size:11px;padding:2px 8px;border-radius:7px;pointer-events:none;z-index:1}
 .vc-media img{width:100%;height:100%;object-fit:cover;display:block}
 .vc-media.broken{display:none}
+/* --- carusel stil Instagram (poze/slide-uri multiple pe o grafică) --- */
+.vc-tap{position:absolute;top:0;bottom:0;width:34%;z-index:2;cursor:pointer}
+.vc-tap.l{left:0}.vc-tap.r{right:0}
+.vc-arrow{position:absolute;top:50%;transform:translateY(-50%);width:30px;height:30px;border-radius:50%;background:rgba(0,0,0,.4);color:#fff;border:0;display:flex;align-items:center;justify-content:center;font-size:17px;cursor:pointer;z-index:3;padding:0;line-height:1}
+.vc-arrow:hover{background:rgba(0,0,0,.6)}
+.vc-arrow.l{left:8px}.vc-arrow.r{right:8px}
+.vc-arrow:disabled{opacity:0;pointer-events:none}
+.vc-dots{position:absolute;left:0;right:0;bottom:9px;display:flex;justify-content:center;gap:5px;z-index:3;pointer-events:none}
+.vc-dot{width:6px;height:6px;border-radius:50%;background:rgba(255,255,255,.45);transition:transform .15s,background .15s;pointer-events:auto;cursor:pointer}
+.vc-dot.on{background:#fff;transform:scale(1.35)}
+.vc-delicon{position:absolute;top:8px;right:8px;z-index:3;width:28px;height:28px;border-radius:50%;background:rgba(0,0,0,.45);color:#fff;border:0;cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:14px;padding:0}
+.vc-delicon:hover{background:rgba(190,30,30,.75)}
 .vc-caption{padding:12px 14px;font-size:14px;line-height:1.45;white-space:pre-wrap}
 .vc-caption.muted{color:var(--mu);font-style:italic}
 .vc-link{display:block;padding:0 14px 10px;font-size:12.5px}
@@ -496,31 +508,42 @@ function canvaEmbedUrl(u){
   if(m)return m[1];
   return null;
 }
-// Previzualizare pentru un link de resursă: embed live dacă e Canva, poză dacă e Drive/alt URL de imagine, altfel nimic.
+// Conținutul propriu-zis al previzualizării (fără cutia .vc-media din jur): embed live dacă e Canva,
+// poză dacă e Drive/alt URL de imagine.
+function mediaInnerHtml(link){
+  const canvaUrl=canvaEmbedUrl(link);
+  if(canvaUrl)return `<iframe src="${esc(canvaUrl)}" loading="lazy" allow="fullscreen" allowfullscreen style="position:absolute;inset:0;width:100%;height:100%;border:0;pointer-events:none"></iframe>`;
+  return `<img src="${esc(imgSrcFor(link))}" alt="" draggable="false" onerror="this.parentElement.classList.add('broken')">`;
+}
+// Previzualizare pentru un singur link de resursă (fără carusel/navigare).
 function mediaPreviewHtml(link){
   if(!link)return '';
-  const canvaUrl=canvaEmbedUrl(link);
-  if(canvaUrl)return `<div class="vc-media vc-canva"><iframe src="${esc(canvaUrl)}" loading="lazy" allow="fullscreen" allowfullscreen style="position:absolute;inset:0;width:100%;height:100%;border:0;pointer-events:none"></iframe></div>`;
-  return `<div class="vc-media"><img src="${esc(imgSrcFor(link))}" alt="" draggable="false" onerror="this.parentElement.classList.add('broken')"></div>`;
+  const isCanva=!!canvaEmbedUrl(link);
+  return `<div class="vc-media${isCanva?' vc-canva':''}">${mediaInnerHtml(link)}</div>`;
 }
 // Scurtă notă despre cum se copiază corect linkul, ca să nu ajungă un link mort/privat/needitabil.
 const LINK_HINT=`<p class="muted small" style="margin:4px 0 0">* Canva: <b>Share</b> → setează acces general pe „Oricine cu linkul poate <b>vizualiza</b>" (nu „poate edita") → <b>Copy link</b> (sau Download, dacă vrei doar poza) · Drive: click-dreapta pe fișier → <b>Share → General access → „Anyone with the link"</b>.</p>`;
 // Un task poate avea mai multe poze/slide-uri (ex. carusel de Instagram): Link_Resursa + Galerie[].
-// Caruselul arată unul singur pe rând, cu săgeți ‹ › de navigare cât timp sunt 2+, și un buton de
-// șters slide-ul curent pentru cine poate edita task-ul.
+// Caruselul arată unul singur pe rând, cu zone de atins în stânga/dreapta (ca la pozele de profil din
+// Tinder), săgeți ‹ › peste imagine și puncte jos (ca la Instagram) — nu un rând de butoane cu text.
 let GAL_IDX={};
 function mediaCarouselHtml(t,can){
   const imgs=[t.link,...(t.galerie||[])].filter(Boolean);
   if(!imgs.length)return'';
   let i=GAL_IDX[t.id]||0; if(i>imgs.length-1)i=imgs.length-1; if(i<0)i=0;
-  const delBtn=can?`<button type="button" class="btn danger sm" data-act="galRemove" data-id="${esc(t.id)}" data-idx="${i}" style="margin-left:auto">🗑️ Șterge acest slide</button>`:'';
-  const nav=imgs.length>1?`<div class="row" style="align-items:center;gap:8px;margin-top:6px"><button type="button" class="btn ghost sm" data-act="galPrev" data-id="${esc(t.id)}" ${i===0?'disabled':''}>‹ Anterior</button><span class="muted small">${i+1} / ${imgs.length}</span><button type="button" class="btn ghost sm" data-act="galNext" data-id="${esc(t.id)}" ${i===imgs.length-1?'disabled':''}>Următor ›</button>${delBtn}</div>`:(can?`<div class="row" style="margin-top:6px">${delBtn}</div>`:'');
+  const multi=imgs.length>1;
+  const tapL=multi&&i>0?`<div class="vc-tap l" data-act="galPrev" data-id="${esc(t.id)}" title="Poza anterioară"></div>`:'';
+  const tapR=multi&&i<imgs.length-1?`<div class="vc-tap r" data-act="galNext" data-id="${esc(t.id)}" title="Poza următoare"></div>`:'';
+  const arrows=multi?`<button type="button" class="vc-arrow l" data-act="galPrev" data-id="${esc(t.id)}" ${i===0?'disabled':''} aria-label="Anterior">‹</button><button type="button" class="vc-arrow r" data-act="galNext" data-id="${esc(t.id)}" ${i===imgs.length-1?'disabled':''} aria-label="Următor">›</button>`:'';
+  const dots=multi?`<div class="vc-dots">${imgs.map((_,k)=>`<span class="vc-dot${k===i?' on':''}" data-act="galGoto" data-id="${esc(t.id)}" data-idx="${k}"></span>`).join('')}</div>`:'';
+  const delBtn=can?`<button type="button" class="vc-delicon" data-act="galRemove" data-id="${esc(t.id)}" data-idx="${i}" title="Șterge acest slide">🗑️</button>`:'';
+  const isCanva=!!canvaEmbedUrl(imgs[i]);
+  const box=`<div class="vc-media${isCanva?' vc-canva':''}">${mediaInnerHtml(imgs[i])}${tapL}${tapR}${arrows}${dots}${delBtn}</div>`;
   // Buton clar, mereu vizibil, de deschis linkul direct (nu doar un textuleț mic) — merge mereu,
   // indiferent dacă previzualizarea de mai sus s-a afișat sau nu (ex. Canva partajat ca „editare”).
-  const isCanva=!!canvaEmbedUrl(imgs[i]);
   const openBtn=`<a class="btn ghost sm" href="${safeUrl(imgs[i])}" target="_blank" rel="noopener noreferrer" style="display:inline-block;margin-top:6px">🔗 Deschide ${isCanva?'designul în Canva':'slide-ul '+(i+1)}</a>`;
   const canvaNote=isCanva?`<p class="muted small" style="margin:4px 0 0">Dacă previzualizarea de mai sus nu arată graficul: în Canva, Share → acces general „poate <b>vizualiza</b>” (nu edita) — altfel apasă pe buton, se deschide oricum.</p>`:'';
-  return `${mediaPreviewHtml(imgs[i])}${openBtn}${canvaNote}${nav}`;
+  return `${box}${openBtn}${canvaNote}`;
 }
 function voteCardHtml(t){
   // La vot, graficul poate avea mai multe poze/slide-uri (carusel) — săgețile ‹ › nu declanșează
@@ -1004,6 +1027,7 @@ const ACTIONS={
  pickGalImage(){const f=$('#galImgFile');if(f)f.click();},
  galPrev(el){const id=el.dataset.id;GAL_IDX[id]=Math.max(0,(GAL_IDX[id]||0)-1);renderApp();if(modal)renderModal();},
  galNext(el){const id=el.dataset.id,t=taskById(id);if(!t)return;const n=[t.link,...(t.galerie||[])].filter(Boolean).length;GAL_IDX[id]=Math.min(n-1,(GAL_IDX[id]||0)+1);renderApp();if(modal)renderModal();},
+ galGoto(el){const id=el.dataset.id;GAL_IDX[id]=Number(el.dataset.idx)||0;renderApp();if(modal)renderModal();},
  galAddLink(el){return run(el,async()=>{
    const v=vals(el.closest('[data-scope]'));
    if(!v.gallink)throw new Error('Lipește mai întâi un link.');
