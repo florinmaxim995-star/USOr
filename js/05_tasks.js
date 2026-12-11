@@ -30,17 +30,21 @@ function canvaEmbedUrl(u){
 // Conținutul propriu-zis al previzualizării (fără cutia .vc-media din jur): embed live dacă e Canva,
 // poză dacă e Drive/alt URL de imagine.
 
-function mediaInnerHtml(link){
+// `blockClicks`: true doar când peste previzualizare stau propriile noastre zone de atins/săgeți
+// (carusel cu mai multe poze) — acolo trebuie să „treacă” clickul prin iframe către ele. Cu un
+// singur link (fără galerie) nu avem nimic deasupra, așa că lăsăm iframe-ul Canva interactiv, ca
+// să meargă paginarea/zoom-ul/„…”-ul lui propriu (altfel rămân moarte degeaba, fără niciun motiv).
+function mediaInnerHtml(link,blockClicks){
   const canvaUrl=canvaEmbedUrl(link);
-  if(canvaUrl)return `<iframe src="${esc(canvaUrl)}" loading="lazy" allow="fullscreen" allowfullscreen style="position:absolute;inset:0;width:100%;height:100%;border:0;pointer-events:none"></iframe>`;
+  if(canvaUrl)return `<iframe src="${esc(canvaUrl)}" loading="lazy" allow="fullscreen" allowfullscreen style="position:absolute;inset:0;width:100%;height:100%;border:0;${blockClicks?'pointer-events:none':''}"></iframe>`;
   return `<img src="${esc(imgSrcFor(link))}" alt="" draggable="false" onerror="this.parentElement.classList.add('broken')">`;
 }
-// Previzualizare pentru un singur link de resursă (fără carusel/navigare).
+// Previzualizare pentru un singur link de resursă (fără carusel/navigare) — mereu interactivă.
 
 function mediaPreviewHtml(link){
   if(!link)return '';
   const isCanva=!!canvaEmbedUrl(link);
-  return `<div class="vc-media${isCanva?' vc-canva':''}">${mediaInnerHtml(link)}</div>`;
+  return `<div class="vc-media${isCanva?' vc-canva':''}">${mediaInnerHtml(link,false)}</div>`;
 }
 // Scurtă notă despre cum se copiază corect linkul, ca să nu ajungă un link mort/privat/needitabil.
 
@@ -60,7 +64,7 @@ function mediaCarouselHtml(t,can){
   const dots=multi?`<div class="vc-dots">${imgs.map((_,k)=>`<span class="vc-dot${k===i?' on':''}" data-act="galGoto" data-id="${esc(t.id)}" data-idx="${k}"></span>`).join('')}</div>`:'';
   const delBtn=can?`<button type="button" class="vc-delicon" data-act="galRemove" data-id="${esc(t.id)}" data-idx="${i}" title="Șterge acest slide">🗑️</button>`:'';
   const isCanva=!!canvaEmbedUrl(imgs[i]);
-  const box=`<div class="vc-media${isCanva?' vc-canva':''}">${mediaInnerHtml(imgs[i])}${tapL}${tapR}${arrows}${dots}${delBtn}</div>`;
+  const box=`<div class="vc-media${isCanva?' vc-canva':''}">${mediaInnerHtml(imgs[i],multi)}${tapL}${tapR}${arrows}${dots}${delBtn}</div>`;
   // Buton clar, mereu vizibil, de deschis linkul direct (nu doar un textuleț mic) — merge mereu,
   // indiferent dacă previzualizarea de mai sus s-a afișat sau nu (ex. Canva partajat ca „editare”).
   const openBtn=`<a class="btn ghost sm" href="${safeUrl(imgs[i])}" target="_blank" rel="noopener noreferrer" style="display:inline-block;margin-top:6px">🔗 Deschide ${isCanva?'designul în Canva':'slide-ul '+(i+1)}</a>`;
