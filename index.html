@@ -455,8 +455,13 @@ function imgSrcFor(u){
 // ca designul să se vadă live, în pagină, nu doar ca link mort/imagine stricată.
 function canvaEmbedUrl(u){
   const s=String(u||'');
-  const m=s.match(/^(https?:\/\/(?:www\.)?canva\.com\/design\/[^/]+\/[^/?#]+\/(?:view|watch))/i);
-  return m?m[1]+'?embed':null;
+  let m=s.match(/^(https?:\/\/(?:www\.)?canva\.com\/design\/[^/]+\/[^/?#]+\/(?:view|watch))/i);
+  if(m)return m[1]+'?embed';
+  // Linkurile scurte de distribuire (canva.link/xxxxx) redirecționează la URL-ul lung de mai sus —
+  // browserul urmează redirecționarea și în interiorul unui iframe, așa că le trecem direct ca atare.
+  m=s.match(/^(https?:\/\/canva\.link\/[A-Za-z0-9]+)/i);
+  if(m)return m[1];
+  return null;
 }
 // Previzualizare pentru un link de resursă: embed live dacă e Canva, poză dacă e Drive/alt URL de imagine, altfel nimic.
 function mediaPreviewHtml(link){
