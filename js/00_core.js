@@ -45,6 +45,57 @@ let D=null, view=localStorage.getItem('uso_view')||'dash', modal=null;
 
 let F={q:'',status:'',dept:'',ev:'',mine:false,scope:'',functie:''}, showArch=false, TM=localStorage.getItem('uso_tm')||(window.innerWidth<700?'list':'board'), EVB=localStorage.getItem('uso_evb')||'board', MORE_OPEN=false, EXPANDED_EVS=new Set(), VC_REJECT_OPEN=false;
 
+// Task-urile unui eveniment arhivat nu mai vin automat în D.tasks (au fost mutate în Arhiva_Task-uri,
+// pe server, ca aplicația să rămână rapidă pe termen lung — vezi getArchivedTasks). ARCH_TASKS e cache-ul
+// local (doar în memorie) cu ce s-a cerut explicit de la server până acum: fie tot istoricul vizibil
+// (bifa „arată arhivate”), fie task-urile unui singur eveniment arhivat (la deschiderea lui „Detalii”).
+let ARCH_TASKS=null, ARCH_VOTES=null;
+function mergeArchTasks(newTasks){
+  const map={};
+  (ARCH_TASKS||[]).forEach(t=>map[t.id]=t);
+  (newTasks||[]).forEach(t=>map[t.id]=t);
+  ARCH_TASKS=Object.values(map);
+}
+// Voturile n-au un id unic propriu în obiectul din frontend — le identificăm după (idTask+email+data),
+// suficient de unic ca să nu dubleze aceeași intrare la o nouă cerere care se suprapune cu una veche.
+function mergeArchVotes(newVotes){
+  const map={};
+  (ARCH_VOTES||[]).forEach(v=>map[v.idTask+'|'+v.email+'|'+v.data]=v);
+  (newVotes||[]).forEach(v=>map[v.idTask+'|'+v.email+'|'+v.data]=v);
+  ARCH_VOTES=Object.values(map);
+}
+// Voturile unui task, inclusiv cele arhivate (dacă au fost deja cerute) — pentru „Runde vechi” pe
+// pagina unui task arhivat, unde D.votes singur nu mai are nimic (au fost mutate în Arhiva_Voturi).
+function votesForTask(id){
+  const base=D.votes.filter(v=>v.idTask===id);
+  return ARCH_VOTES?base.concat(ARCH_VOTES.filter(v=>v.idTask===id)):base;
+}
+// Folosit DOAR de listele globale (board/listă/pe funcții) — respectă bifa „arată arhivate”.
+function tasksWithArchived(){return showArch&&ARCH_TASKS?D.tasks.concat(ARCH_TASKS):D.tasks;}
+// Folosit la nivel de eveniment (card, progres, pagina de detalii) — independent de bifa globală: dacă
+// istoricul evenimentului a fost deja cerut (la deschiderea lui), se vede, indiferent de „arată arhivate”.
+function tasksForEvent(idEv){
+  const base=D.tasks.filter(t=>t.idEv===idEv);
+  return ARCH_TASKS?base.concat(ARCH_TASKS.filter(t=>t.idEv===idEv)):base;
+}
+let ARCH_LOADING=false;
+// payload: {} pentru tot istoricul vizibil (bifa „arată arhivate”), sau {idEv} pentru un singur eveniment
+// (la deschiderea unui eveniment arhivat). Adaugă la cache (nu înlocuiește), ca cele două cazuri să coexiste.
+async function loadArchivedTasks(payload){
+  if(ARCH_LOADING)return;
+  ARCH_LOADING=true;
+  try{
+    const r=await api('getArchivedTasks',payload||{});
+    mergeArchTasks(r.tasks||[]);
+    mergeArchVotes(r.votes||[]);
+    renderApp(); if(modal)renderModal();
+  }catch(e){
+    toast(e.message||'Nu am putut încărca istoricul arhivat.','err');
+  }finally{
+    ARCH_LOADING=false;
+  }
+}
+
 let L={functions:[],unclaimed:[],claiming:false,functie:localStorage.getItem('uso_fn')||'',mode:'otp',sent:false,masked:'',err:''};
 
 /* ---------- API ---------- */
@@ -87,7 +138,7 @@ const canVote=()=>me().poateVota||isMgr();
 
 const evById=id=>D.events.find(e=>e.id===id);
 
-const taskById=id=>D.tasks.find(t=>t.id===id);
+const taskById=id=>D.tasks.find(t=>t.id===id)||(ARCH_TASKS&&ARCH_TASKS.find(t=>t.id===id));
 // Modifică local un task (optimist, fără round-trip) și re-randează instant; întoarce o copie „înainte" pt revert la eroare
 
 function patchTask(id,mutator){

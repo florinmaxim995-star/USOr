@@ -10,12 +10,12 @@ const MIMES=['application/pdf','image/png','image/jpeg','application/vnd.openxml
 
 
 function evProgress(e){
-  const m=D.tasks.filter(t=>t.idEv===e.id&&t.obligatoriu);const d=m.filter(t=>CLOSED.includes(t.status)).length;
+  const m=tasksForEvent(e.id).filter(t=>t.obligatoriu);const d=m.filter(t=>CLOSED.includes(t.status)).length;
   return {m:m.length,d,p:m.length?Math.round(d*100/m.length):0};
 }
 
 function evCard(e){
-  const p=evProgress(e), ts=D.tasks.filter(t=>t.idEv===e.id).sort(byDead), open=EXPANDED_EVS.has(e.id);
+  const p=evProgress(e), ts=tasksForEvent(e.id).sort(byDead), open=EXPANDED_EVS.has(e.id);
   return `<div class="card ev"><div class="evh"><div class="grow"><h2>${esc(e.nume)}</h2><div class="muted small">${e.data?fmtD(e.data):'fără dată'} ${e.internationali==='DA'?'· 🌍 internaționali':''}</div></div>${badge(e.status)}
   <button class="btn ghost sm" data-act="openEvent" data-id="${esc(e.id)}">Detalii</button>${isMgr()&&e.status!=='Arhivat'?`<button class="btn ghost sm" data-act="newTask" data-ev="${esc(e.id)}">+ Task</button>`:''}</div>
   <div class="row small muted" style="margin-bottom:10px"><div class="bar grow"><i style="width:${p.p}%"></i></div>${p.d}/${p.m} obligatorii</div>
@@ -27,7 +27,7 @@ function evCard(e){
 // Închide modalul cu o scurtă animație de revenire (fade+scale out) în loc să dispară brusc
 
 function mEvent(e){
-  const arch=e.status==='Arhivat', ts=D.tasks.filter(t=>t.idEv===e.id).sort(byDead), p=evProgress(e);
+  const arch=e.status==='Arhivat', ts=tasksForEvent(e.id).sort(byDead), p=evProgress(e);
   const sp=D.sponsors.filter(s=>s.idEv===e.id), pro=sp.filter(s=>s.tip==='Prospect'), conf=sp.filter(s=>s.tip==='Confirmat');
   const hasSlot=D.signerSlot&&SLOTS.includes(D.signerSlot), mine=hasSlot&&e.confirmari.includes(D.signerSlot);
   return `<h1>${esc(e.nume)}</h1><div class="row" style="margin:6px 0">${badge(e.status)}<span class="muted small">${e.data?fmtD(e.data):'fără dată'}${e.internationali==='DA'?' · 🌍 internaționali':''}</span></div>
@@ -66,9 +66,20 @@ Object.assign(VIEWS, {
 });
 
 Object.assign(ACTIONS, {
- openEvent(el){openModal({type:'event',id:el.dataset.id});},
+ openEvent(el){
+   const id=el.dataset.id;
+   openModal({type:'event',id});
+   // Task-urile unui eveniment arhivat nu mai sunt în D.tasks (mutate server-side în Arhiva_Task-uri) —
+   // le cerem separat, ca pagina de detalii să arate istoricul complet, indiferent de bifa globală.
+   const e=evById(id);
+   if(e&&e.status==='Arhivat')loadArchivedTasks({idEv:id});
+ },
  newEvent(){openModal({type:'newEvent'});},
- toggleArch(el){showArch=el.checked;renderApp();},
+ toggleArch(el){
+   showArch=el.checked;
+   renderApp();
+   if(showArch)loadArchivedTasks({});
+ },
  toggleEvCard(el){const id=el.dataset.id;if(EXPANDED_EVS.has(id))EXPANDED_EVS.delete(id);else EXPANDED_EVS.add(id);renderApp();},
  evbMode(el){EVB=el.dataset.m;localStorage.setItem('uso_evb',EVB);renderModal();},
  saveProj(el){return run(el,async()=>{const v=vals(el.closest('[data-scope]'));await api('updateProiecteData',{idEv:el.dataset.id,proiecteText:v.proiecteText});await done('Text salvat');});},

@@ -76,7 +76,7 @@ function funcChips(){
 }
 
 function filteredTasks(){
-  let t=D.tasks.slice();
+  let t=tasksWithArchived().slice();
   if(F.q){const q=norm(F.q);t=t.filter(x=>norm(x.titlu+' '+x.respNume+' '+evName(x.idEv)).includes(q));}
   if(F.status)t=t.filter(x=>x.status===F.status);
   if(F.dept)t=t.filter(x=>x.dept===F.dept);
@@ -163,7 +163,7 @@ function membersBox(t,can){
 function mTask(t){
   const arch=t.status==='Arhivat', closed=CLOSED.includes(t.status), can=canEditTask(t)&&!arch, votable=VOTABLE.includes(t.tip);
   const editing=can&&!!modal.editing;
-  const votes=D.votes.filter(v=>v.idTask===t.id), active=votes.filter(isActiveVote), old=votes.filter(v=>!isActiveVote(v));
+  const votes=votesForTask(t.id), active=votes.filter(isActiveVote), old=votes.filter(v=>!isActiveVote(v));
   const needed=(t.tip==='Edu_Descriere'||t.tip==='Intl_Validare')?1:3;
   const editBtn=can?`<button class="btn ghost sm" data-act="${editing?'cancelEditTask':'editTask'}">${editing?'✕ Anulează':'✏️ Editează'}</button>`:'';
   let edit='';
@@ -362,8 +362,8 @@ Object.assign(VIEWS, {
  tasks(){
   return `<div class="row sec"><h2 class="grow" style="margin:0">Task-uri</h2><div class="vtog">${[['board','Tablou'],['func','Funcții'],['list','Listă']].map(([k,l])=>`<button class="${TM===k?'on':''}" data-act="tmode" data-m="${k}">${l}</button>`).join('')}</div><div class="scope">${[['','Toate'],['general','Generale'],['event','Evenimente']].map(([k,l])=>`<button class="${F.scope===k?'on':''}" data-act="scope" data-s="${k}">${l}</button>`).join('')}</div><button class="btn" data-act="newTask" data-ev="GENERAL">+ Task nou</button></div>
   ${D.canSeeAll?funcChips():''}
-  <div class="filters"><input id="fq" placeholder="Caută…" value="${esc(F.q)}"><select id="fst"><option value="">Toate statusurile</option>${opts([...new Set(D.tasks.map(t=>t.status))],F.status)}</select>
-  <select id="fdp"><option value="">Toate departamentele</option>${opts([...new Set(D.tasks.map(t=>t.dept))].sort(),F.dept)}</select>
+  <div class="filters"><input id="fq" placeholder="Caută…" value="${esc(F.q)}"><select id="fst"><option value="">Toate statusurile</option>${opts([...new Set(tasksWithArchived().map(t=>t.status))],F.status)}</select>
+  <select id="fdp"><option value="">Toate departamentele</option>${opts([...new Set(tasksWithArchived().map(t=>t.dept))].sort(),F.dept)}</select>
   <select id="fev"><option value="">Toate evenimentele</option>${opts([['GENERAL','Activitate generală'],['SIDEQUEST','Postări Sidequest'],...D.events.map(e=>[e.id,e.nume])],F.ev)}</select>
   <label class="small" style="align-self:center"><input type="checkbox" id="fmine" ${F.mine?'checked':''}> doar ale mele</label></div><div id="tl">${tasksList()}</div>`;
  },
