@@ -484,10 +484,14 @@ function imgSrcFor(u){
 // ca designul să se vadă live, în pagină, nu doar ca link mort/imagine stricată.
 function canvaEmbedUrl(u){
   const s=String(u||'');
-  let m=s.match(/^(https?:\/\/(?:www\.)?canva\.com\/design\/[^/]+\/[^/?#]+\/(?:view|watch))/i);
-  if(m)return m[1]+'?embed';
+  // Dacă cineva a lipit linkul din bara de adrese în timp ce edita (…/edit), îl transformăm în
+  // linkul public de vizualizare (…/view) — /edit nu se poate afișa într-un iframe ca al nostru.
+  let m=s.match(/^(https?:\/\/(?:www\.)?canva\.com\/design\/[^/]+\/[^/?#]+)\/(?:view|watch|edit)/i);
+  if(m)return m[1]+'/view?embed';
   // Linkurile scurte de distribuire (canva.link/xxxxx) redirecționează la URL-ul lung de mai sus —
-  // browserul urmează redirecționarea și în interiorul unui iframe, așa că le trecem direct ca atare.
+  // browserul urmează redirecționarea și în interiorul unui iframe. ATENȚIE: dacă designul e
+  // partajat cu „poate edita" în loc de „poate vizualiza", linkul va redirecționa tot către editorul
+  // complet al Canva (/edit), care nu se poate afișa aici — vezi LINK_HINT.
   m=s.match(/^(https?:\/\/canva\.link\/[A-Za-z0-9]+)/i);
   if(m)return m[1];
   return null;
@@ -496,11 +500,11 @@ function canvaEmbedUrl(u){
 function mediaPreviewHtml(link){
   if(!link)return '';
   const canvaUrl=canvaEmbedUrl(link);
-  if(canvaUrl)return `<div class="vc-media vc-canva"><iframe src="${esc(canvaUrl)}" loading="lazy" allow="fullscreen" allowfullscreen style="position:absolute;inset:0;width:100%;height:100%;border:0;pointer-events:none"></iframe></div>`;
+  if(canvaUrl)return `<div class="vc-media vc-canva"><iframe src="${esc(canvaUrl)}" loading="lazy" allow="fullscreen" allowfullscreen style="position:absolute;inset:0;width:100%;height:100%;border:0;pointer-events:none"></iframe></div><p class="muted small" style="margin:4px 0 0">Nu se vede graficul de mai sus? Verifică în Canva să fie partajat cu „Oricine cu linkul poate <b>vizualiza</b>" (nu doar edita).</p>`;
   return `<div class="vc-media"><img src="${esc(imgSrcFor(link))}" alt="" draggable="false" onerror="this.parentElement.classList.add('broken')"></div>`;
 }
-// Scurtă notă despre cum se copiază corect linkul, ca să nu ajungă un link mort/privat.
-const LINK_HINT=`<p class="muted small" style="margin:4px 0 0">* Canva: <b>Share → Copy link</b> (sau Download, dacă vrei doar poza) · Drive: click-dreapta pe fișier → <b>Share → General access → „Anyone with the link”</b>.</p>`;
+// Scurtă notă despre cum se copiază corect linkul, ca să nu ajungă un link mort/privat/needitabil.
+const LINK_HINT=`<p class="muted small" style="margin:4px 0 0">* Canva: <b>Share</b> → setează acces general pe „Oricine cu linkul poate <b>vizualiza</b>" (nu „poate edita") → <b>Copy link</b> (sau Download, dacă vrei doar poza) · Drive: click-dreapta pe fișier → <b>Share → General access → „Anyone with the link"</b>.</p>`;
 // Un task poate avea mai multe poze/slide-uri (ex. carusel de Instagram): Link_Resursa + Galerie[].
 // Caruselul arată unul singur pe rând, cu săgeți ‹ › de navigare cât timp sunt 2+, și un buton de
 // șters slide-ul curent pentru cine poate edita task-ul.
