@@ -443,6 +443,35 @@ function dashPostits(){
     return `<div class="dpost ${tr.cls} ${tr.anim} ${DASH_EDIT?'editing':''}" style="--rot:${rot(c.email)}deg;position:absolute;left:${p.x}px;top:${p.y}px;width:150px" ${DASH_EDIT?'':`data-act="teamFilter" data-f="${esc(c.functie)}"`} data-functie="${esc(c.functie)}" title="${esc(c.nume)}${DASH_EDIT?' — trage să-l muți':' — click pentru task-urile acestei funcții'}"><b>${esc(c.functie)}</b><div class="dsub">${esc(c.nume)}</div><div class="dcount">${c.count}</div><div class="dlbl">${tr.lbl}</div></div>`;
   }).join('')}</div></div>`;
 }
+// Cele mai recente 3 motive de respingere (categorie + observații) de la voturile „Nu e bine” pe
+// grafici (Grafica_PR), grupate pe eveniment (fiecare eveniment — sau "Activitate generală" pentru
+// graficile fără eveniment — are propriul postit, nu un singur postit amestecat). Opțional, idEvFilter
+// restrânge la un singur eveniment (pt. afișarea direct pe pagina unui task).
+function graficaFeedback(idEvFilter){
+  const graficaIds=new Set(D.tasks.filter(t=>t.tip==='Grafica_PR').map(t=>t.id));
+  const rej=D.votes.filter(v=>v.decizie==='Nu e bine'&&graficaIds.has(v.idTask));
+  const byEv={};
+  rej.forEach(v=>{
+    const t=D.tasks.find(x=>x.id===v.idTask);if(!t)return;
+    if(idEvFilter!==undefined&&t.idEv!==idEvFilter)return;
+    (byEv[t.idEv]=byEv[t.idEv]||[]).push({...v,titlu:t.titlu});
+  });
+  return Object.keys(byEv).map(idEv=>({
+    idEv,nume:evName(idEv),
+    items:byEv[idEv].slice().sort((a,b)=>String(b.data).localeCompare(String(a.data))).slice(0,3)
+  })).sort((a,b)=>a.nume.localeCompare(b.nume));
+}
+function feedbackPostitsHtml(groups,title){
+  if(!groups.length)return'';
+  return `<div class="sec"><div class="hd"><h2>${esc(title||'Feedback recent la grafici')}</h2></div>
+  <div class="dpgrid">${groups.map(g=>`<div class="dpost t-orange" style="--rot:${rot(g.idEv)}deg"><b>${esc(g.nume)}</b>
+    ${g.items.map(it=>`<div class="dsub" style="opacity:.92;margin-bottom:6px">· <b>${esc(it.titlu)}</b>${it.categorie?' — '+esc(it.categorie):''}${it.obs?`<br><span style="opacity:.85">${esc(it.obs)}</span>`:''}</div>`).join('')}
+  </div>`).join('')}</div></div>`;
+}
+function dashFeedbackPostits(){
+  if(!(D.isPrMgr||isMgr()))return'';
+  return feedbackPostitsHtml(graficaFeedback());
+}
 function imgSrcFor(u){
   const s=String(u||'');
   let m=s.match(/drive\.google\.com\/file\/d\/([^/]+)/);
@@ -509,6 +538,7 @@ const VIEWS={
   <div class="sec"><div class="hd"><h2>Task-urile mele</h2></div>${list(mine)}</div>
   ${toVote.length?`<div class="sec"><div class="hd"><h2>Așteaptă votul tău</h2></div>${list(toVote)}</div>`:''}
   <div class="grid sec"><div class="card kpi"><b>${k.activeEvents}</b><span>Evenimente active</span></div><div class="card kpi ${k.overdueTasks?'warn':''}"><b>${k.overdueTasks}</b><span>Task-uri întârziate</span></div><div class="card kpi"><b>${k.inVote}</b><span>În votare</span></div></div>
+  ${dashFeedbackPostits()}
   ${dashPostits()}`;
  },
  events(){
@@ -731,6 +761,7 @@ function mTask(t){
   ${t.tip==='General'?checklistBox(t,can):''}
   ${t.tip==='General'?labelsBox(t,can):''}
   ${t.tip==='General'?membersBox(t,can):''}
+  ${(t.tip==='Grafica_PR'&&(D.isPrMgr||isMgr()))?feedbackPostitsHtml(graficaFeedback(t.idEv),'Feedback recent la graficile acestui eveniment'):''}
   ${voteBox}${votesBox}${sq}${rej}${chatBox}`;
 }
 
