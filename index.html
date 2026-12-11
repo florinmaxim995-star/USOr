@@ -500,7 +500,7 @@ function canvaEmbedUrl(u){
 function mediaPreviewHtml(link){
   if(!link)return '';
   const canvaUrl=canvaEmbedUrl(link);
-  if(canvaUrl)return `<div class="vc-media vc-canva"><iframe src="${esc(canvaUrl)}" loading="lazy" allow="fullscreen" allowfullscreen style="position:absolute;inset:0;width:100%;height:100%;border:0;pointer-events:none"></iframe></div><p class="muted small" style="margin:4px 0 0">Nu se vede graficul de mai sus? Verifică în Canva să fie partajat cu „Oricine cu linkul poate <b>vizualiza</b>" (nu doar edita).</p>`;
+  if(canvaUrl)return `<div class="vc-media vc-canva"><iframe src="${esc(canvaUrl)}" loading="lazy" allow="fullscreen" allowfullscreen style="position:absolute;inset:0;width:100%;height:100%;border:0;pointer-events:none"></iframe></div>`;
   return `<div class="vc-media"><img src="${esc(imgSrcFor(link))}" alt="" draggable="false" onerror="this.parentElement.classList.add('broken')"></div>`;
 }
 // Scurtă notă despre cum se copiază corect linkul, ca să nu ajungă un link mort/privat/needitabil.
@@ -515,7 +515,12 @@ function mediaCarouselHtml(t,can){
   let i=GAL_IDX[t.id]||0; if(i>imgs.length-1)i=imgs.length-1; if(i<0)i=0;
   const delBtn=can?`<button type="button" class="btn danger sm" data-act="galRemove" data-id="${esc(t.id)}" data-idx="${i}" style="margin-left:auto">🗑️ Șterge acest slide</button>`:'';
   const nav=imgs.length>1?`<div class="row" style="align-items:center;gap:8px;margin-top:6px"><button type="button" class="btn ghost sm" data-act="galPrev" data-id="${esc(t.id)}" ${i===0?'disabled':''}>‹ Anterior</button><span class="muted small">${i+1} / ${imgs.length}</span><button type="button" class="btn ghost sm" data-act="galNext" data-id="${esc(t.id)}" ${i===imgs.length-1?'disabled':''}>Următor ›</button>${delBtn}</div>`:(can?`<div class="row" style="margin-top:6px">${delBtn}</div>`:'');
-  return `${mediaPreviewHtml(imgs[i])}<p style="margin:6px 0 0">${linkA(imgs[i],'Deschide slide-ul '+(i+1)+' ↗')}</p>${nav}`;
+  // Buton clar, mereu vizibil, de deschis linkul direct (nu doar un textuleț mic) — merge mereu,
+  // indiferent dacă previzualizarea de mai sus s-a afișat sau nu (ex. Canva partajat ca „editare”).
+  const isCanva=!!canvaEmbedUrl(imgs[i]);
+  const openBtn=`<a class="btn ghost sm" href="${safeUrl(imgs[i])}" target="_blank" rel="noopener noreferrer" style="display:inline-block;margin-top:6px">🔗 Deschide ${isCanva?'designul în Canva':'slide-ul '+(i+1)}</a>`;
+  const canvaNote=isCanva?`<p class="muted small" style="margin:4px 0 0">Dacă previzualizarea de mai sus nu arată graficul: în Canva, Share → acces general „poate <b>vizualiza</b>” (nu edita) — altfel apasă pe buton, se deschide oricum.</p>`:'';
+  return `${mediaPreviewHtml(imgs[i])}${openBtn}${canvaNote}${nav}`;
 }
 function voteCardHtml(t){
   // La vot, graficul poate avea mai multe poze/slide-uri (carusel) — săgețile ‹ › nu declanșează
