@@ -112,7 +112,7 @@ function mPropune(){
   ${field({grafica:'Sau link (Canva, Drive)',formular:'Linkul formularului',text:'Link (opțional)'}[t],`<input type="url" name="link" value="${esc(v.link)}" ${t==='formular'?'required':''} placeholder="https://…">`)}
   ${t==='text'?'':field(t==='grafica'?'Textul postării (opțional)':'Ce să urmărească cei care votează (opțional)','<textarea name="copy">'+esc(v.copy)+'</textarea>')}
   ${evs.length?field('Eveniment','<select name="idEv">'+opts([['GENERAL','Fără eveniment'],...evs],v.idEv||'GENERAL')+'</select>'):''}
-  <p class="muted small">Se aprobă cu 3 voturi ♥; după termenul de vot ajung 2 sau votul Președintelui. Un singur ✕ o întoarce la tine, cu feedback. Tu nu îți poți vota propria propunere.</p>
+  <p class="muted small">${serverMin('6.6.2')?'Se aprobă cu 3 voturi ♥ sau doar cu ♥ de la Președinte. După termenul de vot ajung 2 ♥.':'Se aprobă cu 3 voturi ♥; după termenul de vot ajung 2 sau votul Președintelui.'} Un singur ✕ o întoarce la tine, cu feedback. Tu nu îți poți vota propria propunere.</p>
   <button class="btn">Trimite la vot</button></form>`;
 }
 const citesteB64=f=>new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(String(r.result).split(',')[1]||'');r.onerror=()=>no(new Error('Poza nu s-a putut citi.'));r.readAsDataURL(f);});
@@ -127,6 +127,7 @@ Object.assign(VIEWS, {
   const nrMsg=cur?D.chat.filter(c=>c.idTask===cur.id).length:0;
   const cardSec=cur?`<div class="sec"><div class="hd"><h2>De votat <span class="muted small">(${pending.length} rămase)</span></h2></div>
     ${schimbariHtml(cur)}<div class="votestack">${voteCardHtml(cur)}</div>
+    ${D.signerSlot==='PRESEDINTE'&&serverMin('6.6.2')&&['Grafica_PR','Sidequest_PR','Vot_Formular','Vot_Text'].includes(cur.tip)&&!cur.contra?'<p class="muted small" style="text-align:center;margin:10px 0 0">♥ de la tine aprobă materialul pe loc.</p>':''}
     <div class="vc-actions"><button class="vc-btn nope" data-act="voteNope" title="Nu e bine" aria-label="Nu e bine">✕</button><button class="vc-btn" data-act="voteMsg" title="Mesaje" aria-label="Mesaje" style="position:relative;color:inherit">💬${nrMsg?`<span style="position:absolute;top:-5px;right:-5px;min-width:20px;height:20px;line-height:20px;border-radius:10px;background:#ffdb58;color:#1a1205;font-size:12px;font-weight:700;padding:0 5px">${nrMsg}</span>`:''}</button><button class="vc-btn like" data-act="voteLike" title="Bine" aria-label="Bine" style="font-size:32px">♥</button></div>
     <div style="text-align:center;margin-top:12px"><button class="btn ghost sm" data-act="voteNote">♥ Bine, cu o mică observație</button></div>
     <div class="vc-reject ${VC_NOTE_OPEN?'':'hide'}" id="vcNote">${field('Observația ta (nu oprește aprobarea)','<textarea name="observatie" id="vcNoteTxt" maxlength="500" placeholder="ex: lipsește o virgulă după „Bun venit”"></textarea>')}
