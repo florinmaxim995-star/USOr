@@ -202,7 +202,7 @@ const TAB_ICONS={dash:'🏠',events:'📅',tasks:'✅',votes:'🗳️',team:'�
 function renderApp(){
   if(!D)return;
   if(view==='sq')view='tasks';
-  const cnt={votes:D.kpi.inVote+(D.kpi.pendingProposals||0)};
+  const cnt={votes:D.kpi.inVote+(D.signerSlot==='VPI'?D.kpi.pendingProposals||0:0)};
   app.innerHTML=`${D.impersonating?`<div class="imperbar">👁 Vezi ca <b>${esc(me().nume)}</b> (${esc(me().functie)}) — doar vizualizare <button class="btn sm ghost" data-act="stopImpersonate">Revino la contul tău</button></div>`:''}
   ${(D.claims||[]).length?`<div class="imperbar">🔑 ${D.claims.length===1?'O cerere de acces așteaptă':D.claims.length+' cereri de acces așteaptă'} aprobarea ta <button class="btn sm ghost" data-act="openClaims">Vezi</button></div>`:''}
   <header class="top"><img src="${LOGO_WIDE}" alt="USO"><div class="who"><b>${nameTag(me().nume)}</b><small>${esc(me().functie)}${me().dept?' · '+esc(me().dept):''}</small></div>

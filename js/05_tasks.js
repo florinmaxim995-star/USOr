@@ -262,7 +262,7 @@ function mNewTask(idEv){
   const evs=D.events.filter(e=>e.status!=='Arhivat').map(e=>[e.id,e.nume]);
   const dl=D.allUsers.map(u=>`<option value="${esc(u.nume+' — '+u.functie)}"></option>`).join('')+D.allUsers.map(u=>`<option value="${esc(u.functie)}"></option>`).join('');
   const templs=D.templates||[];
-  return `<h1>Task nou</h1>${!isMgr()?'<p class="muted small" style="margin-top:0">Pentru tine, task-ul se adaugă direct. Pentru altă funcție, trimiți o propunere care se aprobă de un membru cu drept de vot.</p>':''}<form data-form="newTask">
+  return `<h1>Task nou</h1>${!isMgr()?'<p class="muted small" style="margin-top:0">Pentru tine, task-ul se adaugă direct. Pentru altă funcție, trimiți o propunere pe care o aprobă VPI.</p>':''}<form data-form="newTask">
   ${templs.length?field('Șablon (opțional, precompletează)','<select id="ntSablon"><option value="">— fără șablon —</option>'+opts(templs.map(x=>[x.id,x.nume]),'')+'</select>'):''}
   ${field('Ce trebuie făcut?','<input id="ntTitlu" name="titlu" maxlength="150" required autofocus placeholder="ex. Pregătit sala">')}
   <label class="citem" style="display:flex;align-items:center;gap:8px;margin:4px 0"><input type="checkbox" id="ntGrafica" name="esteGrafica" style="width:auto"> Este o grafică ce trebuie votată</label>
