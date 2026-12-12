@@ -114,7 +114,7 @@ function postit(t){
   const completable=can&&!VOTABLE.includes(t.tip)&&!CER_DATE.includes(t.tip)&&t.status!=='Propunere';
   const dl=t.deadData?fmtD(t.deadData)+(t.deadOra?' '+esc(t.deadOra):''):'fără termen';
   return `<div class="pi ${pcls(t.dept||t.id)} ${can?'':'nodrag'}" style="--rot:${rot(t.id)}deg;position:relative" data-drag="${can?'1':''}" data-id="${esc(t.id)}" data-act="openTask">${completable?`<label class="pidone" title="Bifează ca finalizat"><input type="checkbox" data-act="quickDone" data-id="${esc(t.id)}"></label>`:''}<div class="pt">${esc(t.titlu)}</div>
-  <div class="pm"><span>${esc(evName(t.idEv))}</span><span>${esc(t.dept)}</span><span>${t.respNume?esc(t.respNume):'<i>Nealocat</i>'}</span><span class="${isOverdue(t)?'late':''}">${dl}</span>${t.alocatLa&&t.respEmail?`<span>⏱ ${ago(t.alocatLa)}</span>`:''}</div>
+  ${t.asteapta?`<div class="muted small">⏳ așteaptă ${esc(t.asteapta)}</div>`:''}<div class="pm"><span>${esc(evName(t.idEv))}</span><span>${esc(t.dept)}</span><span>${t.respNume?esc(t.respNume):'<i>Nealocat</i>'}</span><span class="${isOverdue(t)?'late':''}">${dl}</span>${t.alocatLa&&t.respEmail?`<span>⏱ ${ago(t.alocatLa)}</span>`:''}</div>
   <span class="st">${esc(t.status)}</span></div>`;
 }
 
@@ -176,7 +176,7 @@ function mTask(t){
   const arch=t.status==='Arhivat', closed=CLOSED.includes(t.status), can=canEditTask(t)&&!arch, votable=VOTABLE.includes(t.tip);
   const editing=can&&!!modal.editing;
   const votes=votesForTask(t.id), active=votes.filter(isActiveVote), old=votes.filter(v=>!isActiveVote(v));
-  const needed=['Edu_Descriere','Intl_Validare','Pres_Descriere'].includes(t.tip)?1:3, inVote=votable&&['La vot','Modificări'].includes(t.status);
+  const needed=['Edu_Descriere','Intl_Validare','Pres_Descriere'].includes(t.tip)?1:t.votPana&&t.votPana<Date.now()?2:3, inVote=votable&&['La vot','Modificări'].includes(t.status);
   // până la prima completare, termenul task-ului nu trebuie luat drept data formularului / promovării
   const pre=x=>closed?esc(x):'';
   const editBtn=can?`<button class="btn ghost sm" data-act="${editing?'cancelEditTask':'editTask'}">${editing?'✕ Anulează':'✏️ Editează'}</button>`:'';
@@ -230,7 +230,7 @@ function mTask(t){
     <div id="notebox" class="${mv.decizie==='Bine'&&mv.obs?'':'hide'}">${field('Observația ta (nu oprește aprobarea)','<textarea name="observatie" maxlength="500">'+esc(mv.decizie==='Bine'?mv.obs:'')+'</textarea>')}</div>
     <div id="rejbox" class="${myVote(t.id)&&myVote(t.id).decizie==='Nu e bine'?'':'hide'}">${field('Motiv','<select name="categorie">'+opts(catsFor(t))+'</select>')}${field('Observații (min. 15 caractere, 3 cuvinte)','<textarea name="obs"></textarea>')}</div>
     <button class="btn" data-act="submitVote">Trimite votul</button></div>`:'';
-  const votesBox=votable?`${inVote&&canVoteOn(t)?schimbariHtml(t):''}${versiuniBox(t)}<h3>Voturi · ♥ ${t.pro}/${needed} necesare · ✕ ${t.contra}</h3>${t.votPana?`<p class="small" style="margin:0 0 8px">${votPanaHtml(t)}</p>`:''}${active.length?active.map(v=>`<div class="vote ${v.decizie==='Bine'?'good':'bad'}"><b>${esc(v.votant)}</b> — ${esc(v.decizie)} <span class="muted">${esc(v.data)}</span>${v.categorie?`<div class="muted">${esc(v.categorie)}: ${esc(v.obs)}</div>`:''}</div>`).join(''):'<p class="muted small">Niciun vot în runda curentă.</p>'}
+  const votesBox=votable?`${inVote&&canVoteOn(t)?schimbariHtml(t):''}${versiuniBox(t)}<h3>Voturi · ♥ ${t.pro}/${needed} necesare · ✕ ${t.contra}</h3>${t.votPana?`<p class="small" style="margin:0 0 8px">${votPanaHtml(t)}${needed===2&&serverMin('6.6.0')?'. Ajung 2 ♥ sau votul Președintelui.':''}</p>`:''}${active.length?active.map(v=>`<div class="vote ${v.decizie==='Bine'?'good':'bad'}"><b>${esc(v.votant)}</b> — ${esc(v.decizie)} <span class="muted">${esc(v.data)}</span>${v.categorie?`<div class="muted">${esc(v.categorie)}: ${esc(v.obs)}</div>`:''}</div>`).join(''):'<p class="muted small">Niciun vot în runda curentă.</p>'}
     ${old.length?`<details><summary class="muted small">Runde vechi (${old.length})</summary>${old.map(v=>`<div class="vote old"><b>${esc(v.votant)}</b> — ${v.versiune?'V'+v.versiune+' · ':''}${esc(String(v.decizie).replace('[Runda veche] ',''))} <span class="muted">${esc(v.data)}</span>${v.obs?`<div>${esc(v.categorie)}: ${esc(v.obs)}</div>`:''}</div>`).join('')}</details>`:''}`:'';
   const sq=(t.tip==='Sidequest_PR'&&(D.isPrMgr||isMgr()))?(t.status==='Cerere nouă'?`<h3>Sidequest</h3><div data-scope="sq">${field('Preia pentru','<select name="resp">'+userOpts(me().email)+'</select>')}<button class="btn" data-act="claimSq">Preia cererea</button></div>`:''):'';
   const rej=(t.tip==='Sidequest_PR'&&(D.isPrMgr||isMgr())&&['Cerere nouă','În lucru'].includes(t.status))?`<div data-scope="rej" style="margin-top:10px">${field('Respinge cererea (motiv, min. 5 caractere)','<input name="motiv" maxlength="500">')}<button class="btn danger sm" data-act="rejectSq">Respinge</button></div>`:'';
@@ -240,6 +240,7 @@ function mTask(t){
   return `${modal.back?`<button class="btn ghost sm" data-act="openEvent" data-id="${esc(modal.back)}" style="margin-bottom:10px">← Eveniment</button>`:''}
   <h1>${esc(t.titlu)}</h1><div class="row" style="margin:6px 0 10px">${badge(t.status)}<span class="tag">${esc(t.dept)}</span><span class="tag">${esc(TIP_LABEL[t.tip]||t.tip)}</span>${t.obligatoriu?'<span class="tag">obligatoriu</span>':''}${isOverdue(t)?'<span class="badge s-bad">întârziat</span>':''}</div>
   <div class="muted small">Eveniment: <b>${esc(evName(t.idEv))}</b> · Responsabil: <b>${t.respNume?esc(t.respNume)+' ('+esc(t.respFunctie)+')':'nealocat'}</b> · Termen: <b>${t.deadData?fmtD(t.deadData)+(t.deadOra?' '+esc(t.deadOra):''):'—'}</b>${t.autorCerere?' · Creat de: '+esc(t.autorCerere):''}</div>
+  ${t.asteapta?`<div class="note">⏳ Așteaptă ${esc(t.asteapta)}. Te poți pregăti între timp; primești email când e gata.</div>`:''}
   <div data-scope="te">${edit}</div>
   ${editing?'':contextBox(t)}
   ${t.tip==='General'?checklistBox(t,can):''}

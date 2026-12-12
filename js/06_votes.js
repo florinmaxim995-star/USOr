@@ -112,7 +112,7 @@ function mPropune(){
   ${field({grafica:'Sau link (Canva, Drive)',formular:'Linkul formularului',text:'Link (opțional)'}[t],`<input type="url" name="link" value="${esc(v.link)}" ${t==='formular'?'required':''} placeholder="https://…">`)}
   ${t==='text'?'':field(t==='grafica'?'Textul postării (opțional)':'Ce să urmărească cei care votează (opțional)','<textarea name="copy">'+esc(v.copy)+'</textarea>')}
   ${evs.length?field('Eveniment','<select name="idEv">'+opts([['GENERAL','Fără eveniment'],...evs],v.idEv||'GENERAL')+'</select>'):''}
-  <p class="muted small">Se aprobă cu 3 voturi ♥. Un singur ✕ o întoarce la tine, cu feedback. Tu nu îți poți vota propria propunere.</p>
+  <p class="muted small">Se aprobă cu 3 voturi ♥; după termenul de vot ajung 2 sau votul Președintelui. Un singur ✕ o întoarce la tine, cu feedback. Tu nu îți poți vota propria propunere.</p>
   <button class="btn">Trimite la vot</button></form>`;
 }
 const citesteB64=f=>new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(String(r.result).split(',')[1]||'');r.onerror=()=>no(new Error('Poza nu s-a putut citi.'));r.readAsDataURL(f);});

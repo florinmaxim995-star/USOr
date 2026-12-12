@@ -14,11 +14,19 @@ function evProgress(e){
   return {m:m.length,d,p:m.length?Math.round(d*100/m.length):0};
 }
 
+// Cine are ceva de făcut acum la eveniment (fără cei care așteaptă pe altcineva)
+function acumHtml(e){
+  if(e.status==='Arhivat')return'';
+  const s=(e.stadiu||[]).filter(x=>!CLOSED.includes(x.status)&&!x.asteapta).sort(byDead);if(!s.length)return'';
+  return `<div class="small" style="margin-bottom:8px"><b>Acum e rândul:</b> ${[...new Set(s.map(x=>x.dept))].map(d=>s.some(x=>x.dept===d&&isOverdue(x))?`<span class="dl late">${esc(d)}</span>`:esc(d)).join(', ')}</div>`;
+}
+
 function evCard(e){
   const p=evProgress(e), ts=tasksForEvent(e.id).sort(byDead), open=EXPANDED_EVS.has(e.id);
-  return `<div class="card ev"><div class="evh"><div class="grow"><h2>${esc(e.nume)}</h2><div class="muted small">${e.data?fmtD(e.data):'fără dată'} ${e.internationali==='DA'?'· 🌍 internaționali':''}</div></div>${badge(e.status)}
+  return `<div class="card ev"><div class="evh"><div class="grow"><h2>${esc(e.nume)}</h2><div class="muted small">${e.data?fmtD(e.data):'fără dată'} ${e.internationali==='DA'?'· 🌍 internaționali':''}</div></div>${badge(e.anulat?'Anulat':e.status)}
   <button class="btn ghost sm" data-act="openEvent" data-id="${esc(e.id)}">Detalii</button>${isMgr()&&e.status!=='Arhivat'?`<button class="btn ghost sm" data-act="newTask" data-ev="${esc(e.id)}">+ Task</button>`:''}</div>
   <div class="row small muted" style="margin-bottom:10px"><div class="bar grow"><i style="width:${p.p}%"></i></div>${p.d}/${p.m} obligatorii</div>
+  ${acumHtml(e)}
   <button class="btn ghost sm evtoggle" data-act="toggleEvCard" data-id="${esc(e.id)}">${open?'▲ Ascunde task-urile':'▼ Mai multe detalii ('+ts.length+' task-uri)'}</button>
   ${open?list(ts,false):''}</div>`;
 }
@@ -39,7 +47,7 @@ function sponsoriBox(e){
 // Unde a ajuns fiecare departament (doar pasul și statusul, fără conținutul task-urilor altora)
 function stadiuBox(e){
   const s=e.stadiu||[];if(!s.length)return'';
-  return `<h3>Stadiul departamentelor</h3>${s.slice().sort(byDead).map(x=>`<div class="small" style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin:7px 0"><span><b>${esc(x.dept)}</b><br><span class="muted">${esc(TIP_LABEL[x.tip]||x.tip)}</span></span><span style="display:flex;align-items:center;gap:8px;white-space:nowrap"><span class="dl ${isOverdue(x)?'late':''}">${x.deadData?fmtD(x.deadData):''}</span>${badge(x.status)}</span></div>`).join('')}`;
+  return `<h3>Stadiul departamentelor</h3>${s.slice().sort(byDead).map(x=>`<div class="small" style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin:7px 0"><span><b>${esc(x.dept)}</b><br><span class="muted">${esc(TIP_LABEL[x.tip]||x.tip)}${x.asteapta?'<br>⏳ așteaptă '+esc(x.asteapta):''}</span></span><span style="display:flex;align-items:center;gap:8px;white-space:nowrap"><span class="dl ${isOverdue(x)?'late':''}">${x.deadData?fmtD(x.deadData):''}</span>${badge(x.status)}</span></div>`).join('')}`;
 }
 const galerieMica=p=>`<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px;margin:8px 0">${[p.link,...(p.galerie||[])].map((u,i)=>isFrameUrl(u)?`<div>${mediaPreviewHtml(u)}${linkA(u,frameName(u))}</div>`:`<a href="${safeUrl(u)}" target="_blank" rel="noopener noreferrer"><img src="${esc(imgSrcFor(u))}" alt="${esc(p.titlu)}, slide ${i+1}" style="width:100%;display:block;border-radius:8px" onerror="this.replaceWith('Deschide slide-ul ${i+1} ↗')"></a>`).join('')}</div>`;
 // Postarea gata de publicat: afișele aprobate, textul final și linkul după publicare
@@ -67,9 +75,12 @@ function contextBox(t){
 function mEvent(e){
   const arch=e.status==='Arhivat', ts=tasksForEvent(e.id).sort(byDead), p=evProgress(e);
   const hasSlot=D.signerSlot&&SLOTS.includes(D.signerSlot), mine=hasSlot&&e.confirmari.includes(D.signerSlot);
-  return `<h1>${esc(e.nume)}</h1><div class="row" style="margin:6px 0">${badge(e.status)}<span class="muted small">${e.data?fmtD(e.data):'fără dată'}${e.internationali==='DA'?' · 🌍 internaționali':''}</span></div>
+  return `<h1>${esc(e.nume)}</h1><div class="row" style="margin:6px 0">${badge(e.anulat?'Anulat':e.status)}<span class="muted small">${e.data?fmtD(e.data):'fără dată'}${e.internationali==='DA'?' · 🌍 internaționali':''}</span></div>
   <div class="row small muted" style="margin-bottom:6px"><div class="bar grow"><i style="width:${p.p}%"></i></div>${p.d}/${p.m} task-uri obligatorii închise</div>
-  <h3>Arhivare (consens 3/3)</h3><div>${SLOTS.map(s=>`<span class="chip ${e.confirmari.includes(s)?'on':''}">${e.confirmari.includes(s)?'✔ ':''}${SLOT_LABEL[s]}</span>`).join('')}</div>
+  ${acumHtml(e)}
+  ${e.anulat?`<div class="note">Anulat: ${esc(e.anulat)}</div>${isMgr()?`<button class="btn ghost sm" data-act="restoreEv" data-id="${esc(e.id)}">Reactivează evenimentul</button>`:''}`:''}
+  ${isMgr()&&!arch&&serverMin('6.6.0')?`<button class="btn ghost sm" data-act="editEv" data-id="${esc(e.id)}">✏️ Modifică sau anulează</button>`:''}
+  ${e.anulat?'':'<h3>Arhivare (consens 3/3)</h3>'}<div class="${e.anulat?'hide':''}">${SLOTS.map(s=>`<span class="chip ${e.confirmari.includes(s)?'on':''}">${e.confirmari.includes(s)?'✔ ':''}${SLOT_LABEL[s]}</span>`).join('')}</div>
   ${!arch&&hasSlot?`<button class="btn ${mine?'ghost':''}" style="margin-top:10px" data-act="toggleConfirm" data-id="${esc(e.id)}">${mine?'Retrage confirmarea mea':'Confirm închiderea evenimentului'}</button>`:''}
   ${e.linkRaport?`<p>${linkA(e.linkRaport,'📄 Raport final (Google Doc)')}</p>`:''}
   ${postariBox(e)}
@@ -108,6 +119,14 @@ document.addEventListener('change',e=>{
   if(D.termene)fillTermene(f);
 });
 
+function mEditEvent(e){
+  return `<button class="btn ghost sm" data-act="openEvent" data-id="${esc(e.id)}" style="margin-bottom:10px">← Eveniment</button><h1>Modifică evenimentul</h1>
+  <form data-form="editEvent" data-id="${esc(e.id)}">${field('Nume eveniment',`<input name="nume" maxlength="150" required value="${esc(e.nume)}">`)}${field('Data',`<input type="date" name="data" ${e.data&&e.data<D.todayStr?'':`min="${esc(D.todayStr)}"`} value="${esc(e.data)}">`)}
+  <p class="muted small">Dacă schimbi data, termenele task-urilor deschise se mută cu tot atâtea zile, iar responsabilii primesc email.</p><button class="btn">Salvează</button></form>
+  <h3>Anulează evenimentul</h3><form data-form="cancelEvent" data-id="${esc(e.id)}">${field('De ce se anulează?','<input name="motiv" minlength="5" maxlength="300" required placeholder="ex. Nu avem sală în perioada asta">')}
+  <p class="muted small">Task-urile deschise se închid, iar responsabilii primesc email. Îl poți reactiva din „arată arhivate”.</p><button class="btn danger">Anulează evenimentul</button></form>`;
+}
+
 function mNewEvent(){
   return `<h1>Eveniment nou</h1><p class="muted small">Doar numele e obligatoriu. Task-urile pe departamente se creează automat.</p><form data-form="newEvent">${field('Nume eveniment','<input name="nume" maxlength="150" required autofocus>')}
   <details class="more"><summary>Mai multe opțiuni (opțional)</summary><div class="two">${field('Data','<input type="date" name="data">')}<label class="f"><span>Internaționali</span><label><input type="checkbox" name="internationali"> Implică studenți internaționali</label></label></div>${D.termene?`<div id="evTermene" class="hide"><p class="muted small" style="margin:4px 0 8px">Termene calculate de la data evenimentului. Le poți schimba.</p><div class="two">${TERMENE_EV.map(tip=>field(TIP_LABEL[tip],`<input type="date" name="termen_${tip}">`)).join('')}</div></div>`:''}${field('Descriere','<textarea name="descriere"></textarea>')}</details>
@@ -132,6 +151,8 @@ Object.assign(ACTIONS, {
    if(e&&e.status==='Arhivat')loadArchivedTasks({idEv:id});
  },
  newEvent(){openModal({type:'newEvent'});},
+ editEv(el){openModal({type:'editEvent',id:el.dataset.id});},
+ restoreEv(el){return run(el,async()=>{await api('restoreEvent',{idEv:el.dataset.id});await done('Eveniment reactivat');});},
  toggleArch(el){
    showArch=el.checked;
    renderApp();
@@ -153,6 +174,8 @@ Object.assign(ACTIONS, {
 });
 
 Object.assign(FORMS, {
+ async editEvent(f){const r=await api('updateEvent',{idEv:f.dataset.id,...vals(f)});modal={type:'event',id:f.dataset.id};await done(r.mutate?`Salvat. ${r.mutate===1?'Un termen mutat':r.mutate+' termene mutate'}`:'Salvat');},
+ async cancelEvent(f){await api('cancelEvent',{idEv:f.dataset.id,...vals(f)});modal=null;await done('Eveniment anulat');},
  async newEvent(f){const v=vals(f);
   const termene={};TERMENE_EV.forEach(tip=>{const i=f.querySelector('[name=termen_'+tip+']');if(i&&i.dataset.ales)termene[tip]=i.value;});
   await api('addEvent',{termene,nume:v.nume,data:v.data,internationali:v.internationali?'DA':'NU',descriere:v.descriere});modal=null;view='events';await done('Eveniment creat');},

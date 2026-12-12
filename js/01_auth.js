@@ -38,7 +38,7 @@ function localLogout(){token='';localStorage.removeItem('uso_token');D=null;L.se
 function mImpersonate(){
   const opts2=D.allUsers.filter(u=>u.email!==me().email).map(u=>`<option value="${esc(u.nume+' — '+u.functie)}"></option>`).join('');
   return `<h1>Vezi ca altă funcție</h1><p class="muted small">Doar tu, ca VPI, poți face asta. Rămâne consemnat în jurnalul de activitate, iar celălalt cont vede un banner cât timp ești autentificat ca el.</p>
-  <form data-form="impersonate">${field('Funcție / persoană','<input name="who" list="wimp" autocomplete="off" required placeholder="ex. Manager HR sau Ana Pop"><datalist id="wimp">'+opts2+'</datalist>')}<button class="btn">Intră ca el/ea</button></form>`;
+  <form data-form="impersonate">${field('Funcție / persoană','<input name="who" list="wimp" autocomplete="off" required placeholder="ex. Manager HR sau Ana Pop"><datalist id="wimp">'+opts2+'</datalist>')}<button class="btn">Vezi ca el/ea</button></form>`;
 }
 
 function mAccount(){

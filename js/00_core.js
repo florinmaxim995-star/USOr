@@ -12,7 +12,7 @@ const VOTABLE=['Grafica_PR','Sidequest_PR','Edu_Descriere','Intl_Validare','Pres
 
 const TIP_LABEL={Proiecte_Principal:'Prezentare Proiecte',Edu_Descriere:'Validare descriere',Grafica_PR:'Grafică PR',HR_Formular:'Formular HR',HR_Nr_Voluntari:'Nr. voluntari',Promo_Planificare:'Planificare promo',Promo_Executie:'Execuție promo',FR_Principal:'Sponsori FR',Intl_Validare:'Validare intl.',Intl_Traducere:'Traducere',Pres_Descriere:'Validare Președinte',Sidequest_PR:'Sidequest',Vot_Formular:'Formular la vot',Vot_Text:'Text la vot',General:'General'};
 
-const STATUS_CLS={'De făcut':'s-todo','În lucru':'s-prog','La vot':'s-vote','Modificări':'s-mod','Aprobat':'s-ok','Finalizat':'s-ok','Respins':'s-bad','Arhivat':'s-arch','Cerere nouă':'s-new'};
+const STATUS_CLS={'De făcut':'s-todo','În lucru':'s-prog','La vot':'s-vote','Modificări':'s-mod','Aprobat':'s-ok','Finalizat':'s-ok','Respins':'s-bad','Arhivat':'s-arch','Cerere nouă':'s-new','Anulat':'s-bad'};
 
 // Nu se închid din bifă: cer date completate în task
 const CER_DATE=['HR_Formular','HR_Nr_Voluntari','Promo_Planificare','Promo_Executie','Intl_Traducere'];
@@ -113,6 +113,7 @@ let _dataFresh=false;
 
 async function api(action,payload){
   _dataFresh=false;
+  if(D&&D.impersonating&&!['getData','getArchivedTasks','markOpened','logout'].includes(action))throw new Error('Ești în „Vezi ca”, unde poți doar să te uiți. Revino la contul tău sau intră direct în contul acela.');
   const res=await fetch(API,{method:'POST',redirect:'follow',body:JSON.stringify(Object.assign({action,token},payload||{}))});
   let j; try{j=await res.json();}catch(e){throw new Error('Răspuns invalid de la server.');}
   if(j.authError){localLogout();throw new Error(j.error||'Sesiune expirată.');}
@@ -167,7 +168,7 @@ async function bgSync(apiCall,onFail){
 
 const evName=id=>id==='SIDEQUEST'?'Postări Sidequest':id==='GENERAL'?'Activitate generală':(evById(id)?evById(id).nume:id);
 
-const isOverdue=t=>!CLOSED.includes(t.status)&&t.deadData&&t.deadData<D.todayStr;
+const isOverdue=t=>!t.asteapta&&!CLOSED.includes(t.status)&&t.deadData&&t.deadData<D.todayStr;
 
 const byDead=(a,b)=>(a.deadData||'9999').localeCompare(b.deadData||'9999')||(a.deadOra||'').localeCompare(b.deadOra||'');
 
@@ -202,7 +203,7 @@ function renderApp(){
   if(!D)return;
   if(view==='sq')view='tasks';
   const cnt={votes:D.kpi.inVote+(D.kpi.pendingProposals||0)};
-  app.innerHTML=`${D.impersonating?`<div class="imperbar">👁 Vezi ca <b>${esc(me().nume)}</b> (${esc(me().functie)}) — sesiune deschisă de ${esc(D.impersonatedByName)} <button class="btn sm ghost" data-act="stopImpersonate">Revino la contul tău</button></div>`:''}
+  app.innerHTML=`${D.impersonating?`<div class="imperbar">👁 Vezi ca <b>${esc(me().nume)}</b> (${esc(me().functie)}) — doar vizualizare <button class="btn sm ghost" data-act="stopImpersonate">Revino la contul tău</button></div>`:''}
   ${(D.claims||[]).length?`<div class="imperbar">🔑 ${D.claims.length===1?'O cerere de acces așteaptă':D.claims.length+' cereri de acces așteaptă'} aprobarea ta <button class="btn sm ghost" data-act="openClaims">Vezi</button></div>`:''}
   <header class="top"><img src="${LOGO_WIDE}" alt="USO"><div class="who"><b>${nameTag(me().nume)}</b><small>${esc(me().functie)}${me().dept?' · '+esc(me().dept):''}</small></div>
   <button class="btn ghost sm bell pin" data-act="openNotif" title="Notificări">🔔${unread()?`<b class="bdg">${unread()}</b>`:''}</button>${D.canAdminUsers?'<button class="btn ghost sm pin" data-act="openAdmin" title="Panou admin">⚙️</button>':''}
@@ -216,7 +217,7 @@ function renderApp(){
 function taskRow(t,showEv){
   const completable=canEditTask(t)&&!CLOSED.includes(t.status)&&!VOTABLE.includes(t.tip)&&!CER_DATE.includes(t.tip)&&t.status!=='Propunere';
   return `<div class="trow" data-act="openTask" data-id="${esc(t.id)}">${completable?`<input type="checkbox" class="rowdone" data-act="quickDone" data-id="${esc(t.id)}" title="Bifează ca finalizat">`:'<span class="rowdone-sp"></span>'}<div class="tmain"><div class="ttl">${esc(t.titlu)}</div>
-  <div class="tmeta">${showEv===false?'':`<span>${esc(evName(t.idEv))}</span>`}<span>${esc(t.dept)}</span><span>${t.respNume?esc(t.respNume):'<i>Nealocat</i>'}</span><span class="tag">${esc(TIP_LABEL[t.tip]||t.tip)}</span>${t.alocatLa&&t.respEmail?`<span>⏱ primit ${ago(t.alocatLa)}</span>`:''}</div></div>
+  <div class="tmeta">${t.asteapta?`<span>⏳ așteaptă ${esc(t.asteapta)}</span>`:''}${showEv===false?'':`<span>${esc(evName(t.idEv))}</span>`}<span>${esc(t.dept)}</span><span>${t.respNume?esc(t.respNume):'<i>Nealocat</i>'}</span><span class="tag">${esc(TIP_LABEL[t.tip]||t.tip)}</span>${t.alocatLa&&t.respEmail?`<span>⏱ primit ${ago(t.alocatLa)}</span>`:''}</div></div>
   <div class="tside">${badge(t.status)}<span class="dl ${isOverdue(t)?'late':''}">${t.deadData?fmtD(t.deadData)+(t.deadOra?' '+esc(t.deadOra):''):'fără termen'}</span></div></div>`;
 }
 
@@ -273,6 +274,7 @@ function renderModal(){
     else if(modal.type==='postare')h=mPostare();
     else if(modal.type==='propune')h=mPropune();
     else if(modal.type==='compare'){const t=taskById(modal.id);if(!t){modal=null;return renderModal();}h=mCompare(t);}
+    else if(modal.type==='editEvent'){const e=evById(modal.id);if(!e){modal=null;return renderModal();}h=mEditEvent(e);}
     else if(modal.type==='newEvent')h=mNewEvent();
     else if(modal.type==='newTask')h=mNewTask(modal.ev);
     else if(modal.type==='notif')h=notifModal();
