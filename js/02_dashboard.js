@@ -52,7 +52,7 @@ function dashFeedbackPostits(){
 Object.assign(VIEWS, {
  dash(){
   const k=D.kpi, mine=D.tasks.filter(t=>t.respEmail===me().email&&!CLOSED.includes(t.status)).sort(byDead);
-  const toVote=canVote()?D.tasks.filter(t=>VOTABLE.includes(t.tip)&&['La vot','Modificări'].includes(t.status)&&!myVote(t.id)):[];
+  const toVote=D.tasks.filter(t=>canVoteOn(t)&&!myVote(t.id)).sort(byDead);
   return `${!D.hasPin?`<div class="note">Nu ai PIN setat. Poți intra mai rapid cu PIN în loc de cod pe email. <button class="btn sm" data-act="openAccount" style="margin-left:8px">Setează PIN</button></div>`:''}
   <div class="sec"><div class="hd"><h2>Task-urile mele</h2></div>${list(mine)}</div>
   ${toVote.length?`<div class="sec"><div class="hd"><h2>Așteaptă votul tău</h2></div>${list(toVote)}</div>`:''}

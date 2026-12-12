@@ -51,6 +51,14 @@ function mAdmin(){
   :`<button class="btn ghost sm" style="margin-top:10px" data-act="newTemplateForm">+ Șablon nou</button>`}`;
 }
 
+// Cereri pentru funcții libere (VPI; în lipsa lui, Președintele)
+function mClaims(){
+  const c=D.claims||[];
+  return `<h1>🔑 Cereri de acces</h1><p class="muted small">Emailul fiecărei persoane a fost confirmat cu un cod. Verifică dacă persoana chiar preia funcția înainte să aprobi.</p>
+  ${c.length?c.map(x=>`<div class="arow"><div class="grow"><span class="fn">${esc(x.functie)}</span><div class="small">${esc(x.nume)} · ${esc(x.email)}</div><div class="muted small">Cerut la ${esc(x.data)}</div></div>
+    <div class="acts"><button class="btn sm" data-act="decideClaim" data-id="${esc(x.id)}" data-ok="1">Aprobă</button><button class="btn ghost sm" data-act="decideClaim" data-id="${esc(x.id)}" data-ok="0">Respinge</button></div></div>`).join(''):'<div class="empty">Nicio cerere în așteptare.</div>'}`;
+}
+
 /* ---------- ACȚIUNI (click) ---------- */
 
 Object.assign(ACTIONS, {
@@ -65,6 +73,10 @@ Object.assign(ACTIONS, {
    modal.templForm={id:t.id,nume:t.nume,dept:t.dept,titlu:t.titlu,checklist:t.checklist.join('\n'),etichete:t.etichete.slice()};renderModal();},
  cancelTemplateForm(){modal.templForm=null;renderModal();},
  delTemplate(el){if(!confirm('Ștergi definitiv acest șablon?'))return;return run(el,async()=>{await api('adminDeleteTemplate',{id:el.dataset.id});await done('Șablon șters');});},
+ openClaims(){MORE_OPEN=false;openModal({type:'claims'});},
+ decideClaim(el){const c=(D.claims||[]).find(x=>x.id===el.dataset.id);if(!c)return;const aproba=el.dataset.ok==='1';
+   if(!confirm((aproba?'Aprobi':'Respingi')+' cererea lui '+c.nume+' pentru „'+c.functie+'”?'))return;
+   return run(el,async()=>{const r=await api('adminDecideClaim',{id:c.id,aproba});await done((aproba?'Acces aprobat':'Cerere respinsă')+(r.emailTrimis?'':' (emailul nu a putut fi trimis; anunță tu persoana)'));});},
  openAdmin(){MORE_OPEN=false;renderApp();openModal(freshAdminModal());},
  adminToggleBoard(el){const functie=el.dataset.fn;const next=el.dataset.cur!=='1';
    return run(el,async()=>{await api('adminSetBoardRight',{functie,poateVota:next});await done(next?'Drept de board acordat':'Drept de board revocat');modal=freshAdminModal();renderModal();});},

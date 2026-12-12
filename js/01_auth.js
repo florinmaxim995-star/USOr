@@ -12,8 +12,8 @@ function drawLogin(){
   let body, showSeg=true;
   if(isUnclaimed&&!L.sent){
     showSeg=false;
-    body=`<p class="note" style="margin-bottom:14px">Funcția <b>${esc(L.functie)}</b> nu are cont activ încă. Completează mai jos ca să o activezi — vei primi un cod de confirmare pe email.</p>
-    <form data-form="claimReq">${fsel}${field('Numele tău','<input name="nume" maxlength="80" required autofocus placeholder="ex. Popescu Andrei">')}${field('Email (Gmail)','<input name="email" type="email" required placeholder="nume@gmail.com">')}<button class="btn" style="width:100%">Trimite cod de activare</button></form>`;
+    body=`<p class="note" style="margin-bottom:14px">Funcția <b>${esc(L.functie)}</b> nu are cont activ încă. Completează mai jos ca să o ceri: confirmi emailul cu un cod, apoi conducerea aprobă cererea.</p>
+    <form data-form="claimReq">${fsel}${field('Numele tău','<input name="nume" maxlength="80" required autofocus placeholder="ex. Popescu Andrei">')}${field('Email (Gmail)','<input name="email" type="email" required placeholder="nume@gmail.com">')}<button class="btn" style="width:100%">Cere funcția</button></form>`;
   } else if(L.mode==='pin'&&!isUnclaimed){
     body=`<form data-form="loginPin">${fsel}${field('PIN (6 cifre)','<input class="pin" type="password" name="pin" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="current-password" required>')}<button class="btn" style="width:100%">Intră</button></form>`;
   } else if(!L.sent){
@@ -23,7 +23,7 @@ function drawLogin(){
   }
   app.innerHTML=`<div class="login"><div class="box"><img src="${LOGO_ICON}" alt="USO"><h1>USO Management</h1><p class="s">Uniunea Studenților din Oradea</p>
   ${showSeg?`<div class="seg"><button class="${L.mode==='otp'?'on':''}" data-act="loginMode" data-m="otp">Cod pe email</button><button class="${L.mode==='pin'?'on':''}" data-act="loginMode" data-m="pin">PIN</button></div>`:''}
-  ${L.err?`<p class="err small">${esc(L.err)}</p>`:''}${body}</div></div>`;
+  ${L.info?`<p class="note">${esc(L.info)}</p>`:''}${L.err?`<p class="err small">${esc(L.err)}</p>`:''}${body}</div></div>`;
 }
 
 async function afterLogin(r){
@@ -61,9 +61,12 @@ Object.assign(ACTIONS, {
 });
 
 Object.assign(FORMS, {
- async otpReq(f){const v=vals(f);L.functie=v.functie;const r=await api('requestOtp',{functie:v.functie});L.masked=r.maskedEmail;L.sent=true;L.claiming=false;L.err='';drawLogin();},
- async claimReq(f){const v=vals(f);L.functie=v.functie;const r=await api('claimFunction',{functie:v.functie,nume:v.nume,email:v.email});L.masked=r.maskedEmail;L.sent=true;L.claiming=true;L.err='';drawLogin();},
- async otpVerify(f){const v=vals(f);const r=await api(L.claiming?'claimVerify':'verifyOtp',{functie:L.functie,otp:v.otp});await afterLogin(r);if(L.claiming)toast('Funcția a fost activată. Bine ai venit!');else if(!r.hasPin)toast('Poți seta un PIN din „Cont”.');},
+ async otpReq(f){const v=vals(f);L.functie=v.functie;L.info='';const r=await api('requestOtp',{functie:v.functie});L.masked=r.maskedEmail;L.sent=true;L.claiming=false;L.err='';drawLogin();},
+ async claimReq(f){const v=vals(f);L.functie=v.functie;L.info='';const r=await api('claimFunction',{functie:v.functie,nume:v.nume,email:v.email});L.masked=r.maskedEmail;L.sent=true;L.claiming=true;L.err='';drawLogin();},
+ async otpVerify(f){const v=vals(f);let r;
+  try{r=await api(L.claiming?'claimVerify':'verifyOtp',{functie:L.functie,otp:v.otp});}
+  catch(e){if(!(e.extra&&e.extra.pending))throw e;L.sent=false;L.claiming=false;L.err='';L.info=e.message;drawLogin();return;}
+  await afterLogin(r);if(!r.hasPin)toast('Poți seta un PIN din „Cont”.');},
  async loginPin(f){const v=vals(f);L.functie=v.functie;const r=await api('loginPin',{functie:v.functie,pin:v.pin});await afterLogin(r);},
  async impersonate(f){const v=vals(f);const r=resolveWho(v.who);if(!r.u)throw new Error(r.n>1?'Mai multe potriviri — fii mai specific.':'Nu găsesc persoana/funcția „'+v.who+'”.');
   const res=await api('impersonate',{email:r.u.email});localStorage.setItem('uso_prev_token',token);token=res.token;localStorage.setItem('uso_token',token);modal=null;L.err='';await refresh();toast('Ai intrat ca '+r.u.functie);},

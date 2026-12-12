@@ -8,11 +8,14 @@ const LOGO_ICON='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAKAAAAB+CAMAAACUJ
 
 const CLOSED=['Arhivat','Aprobat','Finalizat','Respins'];
 
-const VOTABLE=['Grafica_PR','Sidequest_PR','Edu_Descriere','Intl_Validare','Pres_Descriere'];
+const VOTABLE=['Grafica_PR','Sidequest_PR','Edu_Descriere','Intl_Validare','Pres_Descriere','Vot_Formular','Vot_Text'];
 
-const TIP_LABEL={Proiecte_Principal:'Prezentare Proiecte',Edu_Descriere:'Validare descriere',Grafica_PR:'Grafică PR',HR_Formular:'Formular HR',HR_Nr_Voluntari:'Nr. voluntari',Promo_Planificare:'Planificare promo',Promo_Executie:'Execuție promo',FR_Principal:'Sponsori FR',Intl_Validare:'Validare intl.',Intl_Traducere:'Traducere',Pres_Descriere:'Validare Președinte',Sidequest_PR:'Sidequest',General:'General'};
+const TIP_LABEL={Proiecte_Principal:'Prezentare Proiecte',Edu_Descriere:'Validare descriere',Grafica_PR:'Grafică PR',HR_Formular:'Formular HR',HR_Nr_Voluntari:'Nr. voluntari',Promo_Planificare:'Planificare promo',Promo_Executie:'Execuție promo',FR_Principal:'Sponsori FR',Intl_Validare:'Validare intl.',Intl_Traducere:'Traducere',Pres_Descriere:'Validare Președinte',Sidequest_PR:'Sidequest',Vot_Formular:'Formular la vot',Vot_Text:'Text la vot',General:'General'};
 
 const STATUS_CLS={'De făcut':'s-todo','În lucru':'s-prog','La vot':'s-vote','Modificări':'s-mod','Aprobat':'s-ok','Finalizat':'s-ok','Respins':'s-bad','Arhivat':'s-arch','Cerere nouă':'s-new'};
+
+// Nu se închid din bifă: cer date completate în task
+const CER_DATE=['HR_Formular','HR_Nr_Voluntari','Promo_Planificare','Promo_Executie','Intl_Traducere'];
 
 const $=(s,r=document)=>r.querySelector(s);
 
@@ -44,6 +47,8 @@ let token=localStorage.getItem('uso_token')||'';
 let D=null, view=localStorage.getItem('uso_view')||'dash', modal=null;
 
 let F={q:'',status:'',dept:'',ev:'',mine:false,scope:'',functie:''}, showArch=false, TM=localStorage.getItem('uso_tm')||(window.innerWidth<700?'list':'board'), EVB=localStorage.getItem('uso_evb')||'board', MORE_OPEN=false, EXPANDED_EVS=new Set(), VC_REJECT_OPEN=false;
+
+const serverMin=v=>{const a=String(D.apiVersion||'0').split('.').map(Number),b=v.split('.').map(Number);for(let i=0;i<3;i++)if((a[i]||0)!==b[i])return (a[i]||0)>b[i];return true;};
 
 // Task-urile unui eveniment arhivat nu mai vin automat în D.tasks (au fost mutate în Arhiva_Task-uri,
 // pe server, ca aplicația să rămână rapidă pe termen lung — vezi getArchivedTasks). ARCH_TASKS e cache-ul
@@ -82,7 +87,7 @@ let ARCH_LOADING=false;
 // payload: {} pentru tot istoricul vizibil (bifa „arată arhivate”), sau {idEv} pentru un singur eveniment
 // (la deschiderea unui eveniment arhivat). Adaugă la cache (nu înlocuiește), ca cele două cazuri să coexiste.
 async function loadArchivedTasks(payload){
-  if(ARCH_LOADING)return;
+  if(ARCH_LOADING||!serverMin('6.5.0'))return; // serverele mai vechi nu au istoricul separat
   ARCH_LOADING=true;
   try{
     const r=await api('getArchivedTasks',payload||{});
@@ -112,6 +117,8 @@ async function api(action,payload){
   let j; try{j=await res.json();}catch(e){throw new Error('Răspuns invalid de la server.');}
   if(j.authError){localLogout();throw new Error(j.error||'Sesiune expirată.');}
   if(!j.ok){const e=new Error(j.error||'Eroare necunoscută.');e.extra=j;throw e;}
+  if(j.aviz)toast(j.aviz,'err');
+  if(j.revot)toast('Materialul s-a schimbat: votul a repornit de la zero');
   if(j.data){D=j.data;_dataFresh=true;renderApp();if(modal)renderModal();}
   return j;
 }
@@ -128,13 +135,16 @@ const me=()=>D.user;
 
 const isMgr=()=>D.canManage;
 
-const canEditTask=t=>isMgr()||t.respEmail===me().email||(!t.respEmail&&normTight(me().functie)===normTight(t.respFunctie))||(!!normTight(me().dept)&&normTight(me().dept)===normTight(t.dept))||(t.tip==='Sidequest_PR'&&D.isPrMgr);
+const canEditTask=t=>isMgr()||(t.membri||[]).some(m=>m.email===me().email)||t.respEmail===me().email||(!t.respEmail&&normTight(me().functie)===normTight(t.respFunctie))||(!!normTight(me().dept)&&normTight(me().dept)===normTight(t.dept))||(t.tip==='Sidequest_PR'&&D.isPrMgr);
 
 const canProiecte=()=>isMgr()||normTight(me().dept).includes('proiecte');
 
 const canFr=()=>isMgr()||normTight(me().dept)==='fr';
 
 const canVote=()=>me().poateVota||isMgr();
+
+// Serverul decide ce poate vota fiecare (potVota); cardurile care ar fi refuzate nu intră în coadă
+const canVoteOn=t=>VOTABLE.includes(t.tip)&&['La vot','Modificări'].includes(t.status)&&(t.potVota===undefined?canVote():t.potVota);
 
 const evById=id=>D.events.find(e=>e.id===id);
 
@@ -193,6 +203,7 @@ function renderApp(){
   if(view==='sq')view='tasks';
   const cnt={votes:D.kpi.inVote+(D.kpi.pendingProposals||0)};
   app.innerHTML=`${D.impersonating?`<div class="imperbar">👁 Vezi ca <b>${esc(me().nume)}</b> (${esc(me().functie)}) — sesiune deschisă de ${esc(D.impersonatedByName)} <button class="btn sm ghost" data-act="stopImpersonate">Revino la contul tău</button></div>`:''}
+  ${(D.claims||[]).length?`<div class="imperbar">🔑 ${D.claims.length===1?'O cerere de acces așteaptă':D.claims.length+' cereri de acces așteaptă'} aprobarea ta <button class="btn sm ghost" data-act="openClaims">Vezi</button></div>`:''}
   <header class="top"><img src="${LOGO_WIDE}" alt="USO"><div class="who"><b>${nameTag(me().nume)}</b><small>${esc(me().functie)}${me().dept?' · '+esc(me().dept):''}</small></div>
   <button class="btn ghost sm bell pin" data-act="openNotif" title="Notificări">🔔${unread()?`<b class="bdg">${unread()}</b>`:''}</button>${D.canAdminUsers?'<button class="btn ghost sm pin" data-act="openAdmin" title="Panou admin">⚙️</button>':''}
   <button class="btn ghost sm moreBtn" data-act="toggleMore" title="Meniu">⋯</button>
@@ -203,7 +214,7 @@ function renderApp(){
 }
 
 function taskRow(t,showEv){
-  const completable=canEditTask(t)&&!CLOSED.includes(t.status)&&!VOTABLE.includes(t.tip)&&t.status!=='Propunere';
+  const completable=canEditTask(t)&&!CLOSED.includes(t.status)&&!VOTABLE.includes(t.tip)&&!CER_DATE.includes(t.tip)&&t.status!=='Propunere';
   return `<div class="trow" data-act="openTask" data-id="${esc(t.id)}">${completable?`<input type="checkbox" class="rowdone" data-act="quickDone" data-id="${esc(t.id)}" title="Bifează ca finalizat">`:'<span class="rowdone-sp"></span>'}<div class="tmain"><div class="ttl">${esc(t.titlu)}</div>
   <div class="tmeta">${showEv===false?'':`<span>${esc(evName(t.idEv))}</span>`}<span>${esc(t.dept)}</span><span>${t.respNume?esc(t.respNume):'<i>Nealocat</i>'}</span><span class="tag">${esc(TIP_LABEL[t.tip]||t.tip)}</span>${t.alocatLa&&t.respEmail?`<span>⏱ primit ${ago(t.alocatLa)}</span>`:''}</div></div>
   <div class="tside">${badge(t.status)}<span class="dl ${isOverdue(t)?'late':''}">${t.deadData?fmtD(t.deadData)+(t.deadOra?' '+esc(t.deadOra):''):'fără termen'}</span></div></div>`;
@@ -224,7 +235,20 @@ const seenKey=()=>'uso_seen_'+me().email;
 
 const myNew=()=>D.tasks.filter(t=>t.respEmail===me().email&&t.alocatLa&&!CLOSED.includes(t.status));
 
-const unread=()=>{const s=Number(localStorage.getItem(seenKey())||0);return myNew().filter(t=>t.alocatLa>s).length;};
+// „dd.MM.yyyy HH:mm” (ora României) → ms, la sfârșitul minutului
+const roMs=s=>{const m=String(s||'').match(/^(\d\d)\.(\d\d)\.(\d{4}) (\d\d):(\d\d)/);if(!m)return 0;
+  const u=Date.UTC(+m[3],m[2]-1,+m[1],+m[4],+m[5]),p=new Date(u).toLocaleString('sv-SE',{timeZone:'Europe/Bucharest'});
+  return u-(Date.parse(p.replace(' ','T')+'Z')-u)+59000;};
+// Mesaje și cereri de modificare care mă privesc: task-urile mele sau discuțiile în care am scris
+const myFeedback=()=>{
+  const eu=me().email,scris=new Set(D.chat.filter(c=>c.email===eu).map(c=>c.idTask));
+  const al=t=>t&&!CLOSED.includes(t.status)&&(t.respEmail===eu||(t.membri||[]).some(m=>m.email===eu));
+  return [...D.chat.filter(c=>c.email!==eu&&(scris.has(c.idTask)||al(taskById(c.idTask)))).map(c=>({id:c.idTask,la:roMs(c.data),cine:c.autor,text:c.mesaj})),
+    ...D.votes.filter(v=>v.obs&&isActiveVote(v)&&v.email!==eu&&al(taskById(v.idTask))).map(v=>({id:v.idTask,la:roMs(v.data),cine:v.votant,text:(v.decizie==='Nu e bine'?'cere modificări: ':'')+v.categorie+': '+v.obs}))]
+    .filter(x=>taskById(x.id)).sort((a,b)=>b.la-a.la).slice(0,20);
+};
+
+const unread=()=>{const s=Number(localStorage.getItem(seenKey())||0);return myNew().filter(t=>t.alocatLa>s).length+myFeedback().filter(x=>x.la>s).length;};
 
 const hsh=s=>{let h=0;for(const c of String(s))h=(h*31+c.charCodeAt(0))>>>0;return h;};
 
@@ -246,12 +270,16 @@ function renderModal(){
   try{
     if(modal.type==='task'){const t=taskById(modal.id);if(!t){modal=null;return renderModal();}h=mTask(t);}
     else if(modal.type==='event'){const e=evById(modal.id);if(!e){modal=null;return renderModal();}h=mEvent(e);}
+    else if(modal.type==='postare')h=mPostare();
+    else if(modal.type==='propune')h=mPropune();
+    else if(modal.type==='compare'){const t=taskById(modal.id);if(!t){modal=null;return renderModal();}h=mCompare(t);}
     else if(modal.type==='newEvent')h=mNewEvent();
     else if(modal.type==='newTask')h=mNewTask(modal.ev);
     else if(modal.type==='notif')h=notifModal();
     else if(modal.type==='account')h=mAccount();
     else if(modal.type==='impersonate')h=mImpersonate();
     else if(modal.type==='admin')h=mAdmin();
+    else if(modal.type==='claims')h=mClaims();
   }catch(err){console.error(err);h='<p class="err">Eroare la afișare.</p>';}
   const sc=el.scrollTop;
   el.innerHTML=`<div class="mdl"><button class="x" data-act="closeModal">×</button>${h}</div>`;
@@ -272,9 +300,10 @@ function resolveWho(q){
 function notifModal(){
   const s=Number(localStorage.getItem(seenKey())||0);
   const rows=myNew().sort((a,b)=>b.alocatLa-a.alocatLa);
-  return `<h1>Notificări</h1><p class="muted small">Task-urile primite de ${esc(me().functie)}, cele mai noi primele.</p>
+  const fb=myFeedback();
+  return `<h1>Notificări</h1>${fb.length?`<h3>Mesaje și feedback</h3>${fb.map(x=>`<div class="nrow ${x.la>s?'new':''}" data-act="openTask" data-id="${esc(x.id)}"><div><b>${esc(taskById(x.id).titlu)}</b><div class="small">${esc(x.cine)}: ${esc(x.text)}</div></div><small>${ago(x.la-59000)}</small></div>`).join('')}<h3>Task-uri</h3>`:''}<p class="muted small">Task-urile primite de ${esc(me().functie)}, cele mai noi primele.</p>
   ${rows.length?rows.map(x=>`<div class="nrow ${x.alocatLa>s?'new':''}" data-act="openTask" data-id="${esc(x.id)}"><div><b>${esc(x.titlu)}</b><div class="muted small">${esc(evName(x.idEv))} · ${badge(x.status)}</div></div><small>⏱ primit ${ago(x.alocatLa)}</small></div>`).join(''):'<div class="empty">Nu ai task-uri noi.</div>'}
-  <p class="muted small">Primești și email la fiecare task nou atribuit.</p>`;
+  <p class="muted small">Primești și email la task-uri noi, cereri de modificare și mesaje.</p>`;
 }
 
 
@@ -334,7 +363,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&token&&D&
 let vcDrag=null;
 document.addEventListener('pointerdown',e=>{
   const card=e.target.closest('.votecard');
-  if(!card||e.target.closest('.vc-link')||e.target.closest('.vc-navwrap'))return;
+  if(!card||e.target.closest('a,button,iframe,.vc-tap,.vc-dots'))return;
   vcDrag={card,x0:e.clientX,y0:e.clientY,dx:0};
   card.setPointerCapture(e.pointerId);
 });
@@ -346,6 +375,7 @@ document.addEventListener('pointermove',e=>{
   if(like)like.style.opacity=Math.max(0,Math.min(1,dx/90));
   if(nope)nope.style.opacity=Math.max(0,Math.min(1,-dx/90));
 });
+document.addEventListener('pointercancel',()=>{if(vcDrag){vcDrag.card.style.transform='';$$('.vc-stamp',vcDrag.card).forEach(x=>x.style.opacity=0);vcDrag=null;}});
 document.addEventListener('pointerup',()=>{
   if(!vcDrag)return;
   const{card,dx}=vcDrag;vcDrag=null;
