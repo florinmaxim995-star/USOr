@@ -6,7 +6,7 @@
 <title>USO Management</title>
 <link rel="icon" type="image/png" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAADAAAAAmCAMAAAC1U+gzAAAAYFBMVEUAAAHWoCktIRiZcCuziS/OsFVnUSitlVXpyWNxbw5MOSFnZWJiUjJiWkxtWTKHaCwOGWSnp1f//wB4FBSReEhjXlTw2Y/29vY4NC9kXlCqVVWbhVEAAKRFOi+kWgCJeE1EqsQ3AAAAIHRSTlMB/f34+vz38P0H/Qte+JOnEAMBA/Vu/QJWjgOnA1YDnyPkU/QAAAJUSURBVHjalVWJcuowDJQt2XIS56AklKN9/P9fdmVzzbxCqAaYEHa1q8OB6EV80vvRUTcr0eYPhKWf5S8CizrnTpuPN/FbmoGf5/dNHQSEvqeueQc9TUsPPINAbxH6vq8C/WGiaQW8JfIMuEDgwMLdGxoxikTnoseHi9Nqh3yU6BnQFjJuQItf+Gm2tIcjwwMtAoFmVcAzFwLa5FZmPeWBvPcRZiwiuzgMzzvb0De71kej3Agon57iSQOqNcLVEbxpWJ5IbGgJaCjfBBgl+BgSf/2+gR+kCiRLW/ECGSjMKvtfO9tQ5jZGpIV1G0C07Whb5nD6/+hhnbfdyMwR6Q3IZdYOBbHM2mFnMaHHcu0dgTLjjlsQ7AKWvF1VTw++pm+irxF4lIwhoGi2cFiRFneZgQHk37VY5OYRP7ONwQJCqADNLR023QH8fM2/xxeA7X7Ft9gif52hzUTIvMpQB9IU9eKh4qEgfEEXhoUZ00M54aNzQViC+bhB/JULvVlcCGYgqfknCSGAA0JIWkVuyXGpKeFneyMyCh8N7sDCCxR05p4cjU52UwoAOIbEoFIJJUURu9QSNRRhhCYAUpBxsplnTEB1zCPSgSDKXLyjUmS3vDmrip7ybcxfVK8HMTxYNryyIS4gkz0GcnOZmVHq0/Bo3/LAwKNOTQ65JebL6pfP+zo1x7JPm0/Khg5B1YpJ6YyFKLmPzdNDVxUkQQIx0PHlP47udqFEbRtqzi+eSx3tYSUh/w41BGel6EArfxH5DNJup7skMubVx2o9i8tZ+9NyP12P8QPochZ/ucHOxwAAAABJRU5ErkJggg==">
 <!-- Versiune pentru cache-busting (vezi notă mai jos) -->
-<link rel="stylesheet" href="css/app.css?v=6.6.2">
+<link rel="stylesheet" href="css/app.css?v=6.6.3">
 </head>
 <body>
 <div id="app"></div>
@@ -16,13 +16,13 @@
      iar un tab deja deschis poate rula codul vechi minute bune, indiferent de refresh (cache-ul e legat
      de URL-ul exact al fișierului, nu de pagina care îl cere). La fiecare deploy care schimbă JS/CSS,
      crește acest număr (oriunde apare mai jos) ca fiecare utilizator să ia garantat versiunea nouă. -->
-<script src="js/00_core.js?v=6.6.2"></script>
-<script src="js/01_auth.js?v=6.6.2"></script>
-<script src="js/02_dashboard.js?v=6.6.2"></script>
-<script src="js/03_admin.js?v=6.6.2"></script>
-<script src="js/04_events.js?v=6.6.2"></script>
-<script src="js/05_tasks.js?v=6.6.2"></script>
-<script src="js/06_votes.js?v=6.6.2"></script>
+<script src="js/00_core.js?v=6.6.3"></script>
+<script src="js/01_auth.js?v=6.6.3"></script>
+<script src="js/02_dashboard.js?v=6.6.3"></script>
+<script src="js/03_admin.js?v=6.6.3"></script>
+<script src="js/04_events.js?v=6.6.3"></script>
+<script src="js/05_tasks.js?v=6.6.3"></script>
+<script src="js/06_votes.js?v=6.6.3"></script>
 <script>
 /* ---------- start (rulează după ce toate fișierele de mai sus s-au încărcat) ---------- */
 if(token){app.innerHTML='<div class="login"><div class="box"><img src="'+LOGO_ICON+'" alt="USO"><p class="s">Se încarcă…</p></div></div>';refresh().then(()=>{if(!D)showLogin();});}
