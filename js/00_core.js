@@ -282,6 +282,7 @@ function renderModal(){
     else if(modal.type==='impersonate')h=mImpersonate();
     else if(modal.type==='admin')h=mAdmin();
     else if(modal.type==='claims')h=mClaims();
+    else if(MODALS[modal.type]){h=MODALS[modal.type](modal);if(h==null){modal=null;return renderModal();}}
   }catch(err){console.error(err);h='<p class="err">Eroare la afișare.</p>';}
   const sc=el.scrollTop;
   el.innerHTML=`<div class="mdl"><button class="x" data-act="closeModal">×</button>${h}</div>`;
@@ -316,6 +317,8 @@ const done=async msg=>{if(msg)toast(msg);if(_dataFresh){renderApp();if(modal)ren
 const ACTIONS={};
 
 const FORMS={};
+
+const MODALS={}; // ferestre adăugate de alte fișiere: MODALS[tip](modal) întoarce HTML-ul sau null
 
 /* ---------- evenimente globale ---------- */
 document.addEventListener('click',e=>{
