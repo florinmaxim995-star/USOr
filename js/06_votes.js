@@ -85,12 +85,16 @@ const voteSig=t=>JSON.stringify([t.link||'',t.galerie||[],t.copy||'']);
 async function castVote(decizie,categorie,obs,observatie){
   const card=$('.votecard'); // votul merge exact la cardul de pe ecran
   const t=card&&taskById(card.dataset.id);if(!t)return;
+  // Votul apare pe loc și trece la cardul următor; serverul îl confirmă în fundal (la eroare se anulează)
+  const vechi=D.votes,cerere={idTask:t.id,decizie,categorie,obs,observatie,vazut:voteSig(t),...voteVers(t)};
+  D.votes=D.votes.filter(v=>!(v.idTask===t.id&&String(v.email).toLowerCase()===me().email&&isActiveVote(v)))
+    .concat({idTask:t.id,email:me().email,votant:me().nume,decizie,categorie:categorie||(observatie?'Mică observație':''),obs:obs||observatie||'',data:'acum'});
+  VC_REJECT_OPEN=VC_NOTE_OPEN=VC_CHAT_OPEN=false;renderApp();
   try{
-    const r=await api('voteTask',{idTask:t.id,decizie,categorie,obs,observatie,vazut:voteSig(t),...voteVers(t)});
-    toast('Vot înregistrat'+(r.status?' · status: '+r.status:''));
-    VC_REJECT_OPEN=VC_NOTE_OPEN=VC_CHAT_OPEN=false;
-    await refresh(true);
-  }catch(e){toast(e.message||'Eroare','err');await refresh(true);}
+    const r=await api('voteTask',cerere);
+    toast('Vot înregistrat'+(r.status&&r.status!=='La vot'?' · status: '+r.status:''));
+    if(!_dataFresh)await refresh(true);
+  }catch(e){D.votes=vechi;renderApp();toast(e.message||'Eroare','err');await refresh(true);}
 }
 // Discuția despre materialul de pe card, deschisă din 💬: întrebări și feedback, mesaj cu mesaj, fără să votezi.
 
@@ -182,5 +186,5 @@ Object.assign(FORMS, {
    }catch(e){await refresh(true);openModal({type:'task',id:r.id});throw new Error('Propunerea există, dar nu s-au încărcat toate pozele: '+e.message+' Adaugă-le de aici.');}
    await done('Trimis la vot');
  },
- async voteChat(f){const v=vals(f);await api('sendChat',{idTask:f.dataset.id,mesaj:v.mesaj});await done();},
+ async voteChat(f){await chatPeLoc(f.dataset.id,vals(f).mesaj,f);},
 });

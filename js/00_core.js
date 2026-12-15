@@ -120,8 +120,21 @@ async function api(action,payload){
   if(!j.ok){const e=new Error(j.error||'Eroare necunoscută.');e.extra=j;throw e;}
   if(j.aviz)toast(j.aviz,'err');
   if(j.revot)toast('Materialul s-a schimbat: votul a repornit de la zero');
-  if(j.data){D=j.data;_dataFresh=true;renderApp();if(modal)renderModal();}
+  if(j.data){D=j.data;_dataFresh=true;salveazaCache();renderApp();if(modal)renderModal();}
   return j;
+}
+
+// Ultimele date primite rămân pe dispozitiv: la deschidere site-ul le arată imediat și le actualizează în fundal.
+// Nu se păstrează în „Vezi ca”; se șterg la ieșirea din cont.
+const CACHE_KEY='uso_cache';
+function salveazaCache(){
+  try{if(!D||D.impersonating||!token){localStorage.removeItem(CACHE_KEY);return;}
+    const s=JSON.stringify({k:token.slice(-16),D});if(s.length<2500000)localStorage.setItem(CACHE_KEY,s);}catch(e){}
+}
+function dinCache(){
+  try{const c=JSON.parse(localStorage.getItem(CACHE_KEY)||'null');
+    if(c&&c.D&&c.k===token.slice(-16)){D=c.D;D._dinCache=true;renderApp();return true;}}catch(e){}
+  return false;
 }
 
 function toast(msg,type){const t=document.createElement('div');t.className='toast'+(type==='err'?' err':'');t.textContent=msg;$('#toasts').append(t);setTimeout(()=>t.remove(),type==='err'?6000:3000);}
@@ -189,7 +202,7 @@ const linkA=(u,l)=>u?`<a href="${safeUrl(u)}" target="_blank" rel="noopener nore
 /* ---------- LOGIN ---------- */
 
 async function refresh(silent){
-  try{D=await api('getData');renderApp();renderModal();}
+  try{const r=await api('getData');if(!_dataFresh){D=r;salveazaCache();}renderApp();renderModal();}
   catch(e){if(!silent)toast(e.message,'err');}
 }
 
@@ -211,7 +224,7 @@ function renderApp(){
   <div class="hact${MORE_OPEN?' show':''}"><button class="btn ghost sm" data-act="refresh" title="Reîncarcă">⟳<span class="lbl"> Reîncarcă</span></button>${D.canImpersonate&&!D.impersonating?'<button class="btn ghost sm" data-act="openImpersonate" title="Vezi ca altă funcție">👁 Vezi ca</button>':''}<button class="btn ghost sm" data-act="openAccount">Cont</button><button class="btn ghost sm" data-act="logout">Ieșire</button></div></header>
   <nav class="toptabs">${TABS.map(([k,l])=>`<button class="${view===k?'on':''}" data-act="nav" data-v="${k}">${l}${cnt[k]?`<span class="cnt">${cnt[k]}</span>`:''}</button>`).join('')}</nav>
   <nav class="botnav">${TABS.map(([k,l])=>`<button class="${view===k?'on':''}" data-act="nav" data-v="${k}"><span class="ic">${TAB_ICONS[k]}</span>${l}${cnt[k]?`<span class="cnt">${cnt[k]}</span>`:''}</button>`).join('')}</nav>
-  <main id="view">${VIEWS[view]()}</main><div class="foot"><span class="dot"></span>Sincronizat ${esc(D.serverTime)} · API v${esc(D.apiVersion)}</div>`;
+  <main id="view">${VIEWS[view]()}</main><div class="foot"><span class="dot"></span>${D._dinCache?'Se actualizează…':'Sincronizat '+esc(D.serverTime)} · API v${esc(D.apiVersion)}</div>`;
 }
 
 function taskRow(t,showEv){

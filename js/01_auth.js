@@ -31,7 +31,7 @@ async function afterLogin(r){
   await refresh();
 }
 
-function localLogout(){token='';localStorage.removeItem('uso_token');D=null;L.sent=false;showLogin();}
+function localLogout(){token='';localStorage.removeItem('uso_token');localStorage.removeItem('uso_cache');D=null;L.sent=false;showLogin();}
 
 /* ---------- date ---------- */
 
@@ -47,7 +47,7 @@ function mAccount(){
   <h3>${D.hasPin?'Schimbă PIN-ul':'Setează PIN-ul'}</h3>
   ${!D.hasPin&&!D.pinFresh?'<div class="note">Pentru siguranță, PIN-ul se poate seta doar la maxim 15 minute după autentificarea cu cod pe email. Ieși din cont și intră cu cod.</div>':''}
   <form data-form="setPin">${need?field('PIN curent','<input class="pin" type="password" name="currentPin" inputmode="numeric" maxlength="6" autocomplete="current-password">'):''}${field('PIN nou (exact 6 cifre, fără modele simple)','<input class="pin" type="password" name="pin" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="new-password" required>')}<button class="btn">Salvează PIN-ul</button></form>
-  <p class="muted small">La schimbarea PIN-ului, celelalte sesiuni sunt închise. Dacă ai uitat PIN-ul, intră cu cod pe email și setează unul nou.</p>`;
+  <p class="muted small">La schimbarea PIN-ului, celelalte sesiuni sunt închise. Dacă ai uitat PIN-ul, intră cu cod pe email și setează unul nou.</p>${typeof temaContHtml==='function'?temaContHtml():''}${typeof meteoContHtml==='function'?meteoContHtml():''}`;
 }
 
 

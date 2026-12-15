@@ -252,17 +252,20 @@ function mTask(t){
 
 
 function mPostare(){
-  return `<h1>Cere o postare</h1><p class="muted small">Cererea ajunge la PR & Marketing. O găsești la Task-uri → Generale.</p><form data-form="postare">
+  return `<h1>Task nou</h1>${felTask('postare')}<p class="muted small">Cererea ajunge la PR & Marketing. O găsești la Task-uri → Generale.</p><form data-form="postare">
   ${field('Despre ce e postarea?','<input name="titlu" maxlength="120" required autofocus placeholder="ex. Mulțumim voluntarilor">')}
   <div class="two">${field('Format','<select name="format">'+opts(['Postare','Story','Carusel','Reel','Afiș'])+'</select>')}${field('Până când','<input type="date" name="deadData">')}</div>
   ${field('Detalii sau text','<textarea name="copy"></textarea>')}<button class="btn">Trimite cererea</button></form>`;
 }
 
+// „Cere o postare” e acum un fel de task: aceeași fereastră, cu alegerea sus
+const felTask=k=>`<div class="vtog" style="margin:4px 0 12px">${[['task','Task','newTask'],['postare','Cerere de postare (o face PR)','cerePostare']].map(([v,l,a])=>`<button type="button" class="${k===v?'on':''}" data-act="${a}" data-ev="GENERAL">${l}</button>`).join('')}</div>`;
+
 function mNewTask(idEv){
   const evs=D.events.filter(e=>e.status!=='Arhivat').map(e=>[e.id,e.nume]);
   const dl=D.allUsers.map(u=>`<option value="${esc(u.nume+' — '+u.functie)}"></option>`).join('')+D.allUsers.map(u=>`<option value="${esc(u.functie)}"></option>`).join('');
   const templs=D.templates||[];
-  return `<h1>Task nou</h1>${!isMgr()?'<p class="muted small" style="margin-top:0">Pentru tine, task-ul se adaugă direct. Pentru altă funcție, trimiți o propunere pe care o aprobă VPI.</p>':''}<form data-form="newTask">
+  return `<h1>Task nou</h1>${idEv&&idEv!=='GENERAL'?'':felTask('task')}${!isMgr()?'<p class="muted small" style="margin-top:0">Pentru tine, task-ul se adaugă direct. Pentru altă funcție, trimiți o propunere pe care o aprobă VPI.</p>':''}<form data-form="newTask">
   ${templs.length?field('Șablon (opțional, precompletează)','<select id="ntSablon"><option value="">— fără șablon —</option>'+opts(templs.map(x=>[x.id,x.nume]),'')+'</select>'):''}
   ${field('Ce trebuie făcut?','<input id="ntTitlu" name="titlu" maxlength="150" required autofocus placeholder="ex. Pregătit sala">')}
   <label class="citem" style="display:flex;align-items:center;gap:8px;margin:4px 0"><input type="checkbox" id="ntGrafica" name="esteGrafica" style="width:auto"> Este o grafică ce trebuie votată</label>
@@ -328,19 +331,15 @@ async function kbCommit(id,colKey){
   if(colOf(t.status)===to.k)return;
   try{
     if(!canEditTask(t)||CLOSED.includes(t.status))throw new Error('Nu poți muta acest task.');
-    if(to.k==='done'){
-      if(VOTABLE.includes(t.tip))throw new Error('Acest task se finalizează prin vot.');
-      if(CER_DATE.includes(t.tip))throw new Error('Deschide task-ul și completează datele cerute.');
-      await api('completeTask',{idTask:id,link:t.link||'',copy:t.copy||''});toast('Task finalizat');
-    }else if(to.k==='vote'){
-      if(!VOTABLE.includes(t.tip))throw new Error('Doar task-urile cu vot pot ajunge în „La vot”.');
-      await api('updateTask',{idTask:id,status:'La vot'});toast('Trimis la vot');
-    }else{
-      if(['HR_Formular','Promo_Planificare','HR_Nr_Voluntari'].includes(t.tip))throw new Error('Deschide task-ul pentru a-l modifica.');
-      await api('updateTask',{idTask:id,status:to.set});toast('Mutat în „'+to.t+'”');
-    }
-    await refresh();
-  }catch(err){toast(err.message||'Eroare','err');}
+    if(to.k==='done'&&VOTABLE.includes(t.tip))throw new Error('Acest task se finalizează prin vot.');
+    if(to.k==='done'&&CER_DATE.includes(t.tip))throw new Error('Deschide task-ul și completează datele cerute.');
+    if(to.k==='vote'&&!VOTABLE.includes(t.tip))throw new Error('Doar task-urile cu vot pot ajunge în „La vot”.');
+    if(to.k!=='done'&&to.k!=='vote'&&['HR_Formular','Promo_Planificare','HR_Nr_Voluntari'].includes(t.tip))throw new Error('Deschide task-ul pentru a-l modifica.');
+  }catch(err){toast(err.message||'Eroare','err');return;}
+  // Post-it-ul rămâne pe loc în coloana nouă; serverul confirmă în fundal, iar la eroare se întoarce
+  const status=to.k==='done'?'Finalizat':to.k==='vote'?'La vot':to.set, snap=patchTask(id,x=>{x.status=status;});
+  const r=await bgSync(()=>to.k==='done'?api('completeTask',{idTask:id,link:t.link||'',copy:t.copy||''}):api('updateTask',{idTask:id,status}),()=>patchTask(id,x=>Object.assign(x,snap)));
+  if(r)toast(to.k==='done'?'Task finalizat':to.k==='vote'?'Trimis la vot':'Mutat în „'+to.t+'”');
 }
 document.addEventListener('pointerdown',e=>{
   const card=e.target.closest('.pi[data-drag="1"]');
@@ -394,7 +393,7 @@ document.addEventListener('pointercancel',()=>{
 
 Object.assign(VIEWS, {
  tasks(){
-  return `<div class="row sec"><h2 class="grow" style="margin:0">Task-uri</h2><div class="vtog">${[['board','Tablou'],['func','Funcții'],['list','Listă']].map(([k,l])=>`<button class="${TM===k?'on':''}" data-act="tmode" data-m="${k}">${l}</button>`).join('')}</div><div class="scope">${[['','Toate'],['general','Generale'],['event','Evenimente']].map(([k,l])=>`<button class="${F.scope===k?'on':''}" data-act="scope" data-s="${k}">${l}</button>`).join('')}</div><button class="btn ghost" data-act="cerePostare">Cere o postare</button><button class="btn" data-act="newTask" data-ev="GENERAL">+ Task nou</button></div>
+  return `<div class="row sec"><h2 class="grow" style="margin:0">Task-uri</h2><div class="vtog">${[['board','Tablou'],['func','Funcții'],['list','Listă']].map(([k,l])=>`<button class="${TM===k?'on':''}" data-act="tmode" data-m="${k}">${l}</button>`).join('')}</div><div class="scope">${[['','Toate'],['general','Generale'],['event','Evenimente']].map(([k,l])=>`<button class="${F.scope===k?'on':''}" data-act="scope" data-s="${k}">${l}</button>`).join('')}</div><button class="btn" data-act="newTask" data-ev="GENERAL">+ Task nou</button></div>
   ${D.canSeeAll?funcChips():''}
   <div class="filters"><input id="fq" placeholder="Caută…" value="${esc(F.q)}"><select id="fst"><option value="">Toate statusurile</option>${opts([...new Set(tasksWithArchived().map(t=>t.status))],F.status)}</select>
   <select id="fdp"><option value="">Toate departamentele</option>${opts([...new Set(tasksWithArchived().map(t=>t.dept))].sort(),F.dept)}</select>
@@ -487,6 +486,15 @@ Object.assign(ACTIONS, {
  delChat(el){if(!confirm('Ștergi mesajul?'))return;return run(el,async()=>{await api('deleteChatMsg',{idTask:curTask().id,row:Number(el.dataset.row)});await done();});},
 });
 
+// Mesajul apare imediat în discuție; dacă serverul îl refuză, dispare și textul revine în câmp
+async function chatPeLoc(idTask,mesaj,f){
+  const text=String(mesaj||'').trim();if(!text)throw new Error('Scrie un mesaj.');
+  const tmp={idTask,autor:me().nume,functie:me().functie,email:me().email,data:'se trimite…',mesaj:text};
+  D.chat=D.chat.concat(tmp);renderApp();if(modal)renderModal();
+  try{await api('sendChat',{idTask,mesaj:text});await done();}
+  catch(e){D.chat=D.chat.filter(c=>c!==tmp);renderApp();if(modal)renderModal();const ta=$('[data-form="'+f.dataset.form+'"] [name=mesaj]');if(ta)ta.value=text;throw e;}
+}
+
 Object.assign(FORMS, {
  async newTask(f){const v=vals(f);if(v.who){const r=resolveWho(v.who);if(!r.u)throw new Error(r.n>1?'Mai multe potriviri — alege din listă.':'Nu găsesc persoana/funcția „'+v.who+'”.');v.respEmail=r.u.email;v.dept=r.u.dept||'';}delete v.who;
   const lines=(v.checklistRaw||'').split('\n').map(s=>s.trim()).filter(Boolean).slice(0,20);
@@ -494,5 +502,5 @@ Object.assign(FORMS, {
   v.etichete=$$('input[name=etichete]:checked',f).map(x=>x.value);
   const back=modal&&modal.ev&&modal.ev!=='GENERAL'?{type:'event',id:modal.ev}:null;const r=await api('addTask',v);modal=back;await done(r.proposed?'Propunere trimisă spre aprobare':'Task adăugat');},
  async postare(f){await api('addSidequest',vals(f));modal=null;F.scope='general';view='tasks';await done('Cerere trimisă la PR & Marketing');},
- async chat(f){const v=vals(f);await api('sendChat',{idTask:curTask().id,mesaj:v.mesaj});await done();},
+ async chat(f){await chatPeLoc(curTask().id,vals(f).mesaj,f);},
 });
