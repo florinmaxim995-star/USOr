@@ -400,7 +400,7 @@ document.addEventListener('pointercancel',()=>{
 
 Object.assign(VIEWS, {
  tasks(){
-  return `<div class="row sec"><h2 class="grow" style="margin:0">Task-uri</h2><div class="vtog">${[['board','Tablou'],['func','Funcții'],['list','Listă']].map(([k,l])=>`<button class="${TM===k?'on':''}" data-act="tmode" data-m="${k}">${l}</button>`).join('')}</div><div class="scope">${[['','Toate'],['general','Generale'],['event','Evenimente']].map(([k,l])=>`<button class="${F.scope===k?'on':''}" data-act="scope" data-s="${k}">${l}</button>`).join('')}</div><button class="btn" data-act="newTask" data-ev="GENERAL">+ Task nou</button></div>
+  return `<div class="row sec"><h2 class="grow tp" style="margin:0">Task-uri</h2><div class="vtog">${[['board','Tablou'],['func','Funcții'],['list','Listă']].map(([k,l])=>`<button class="${TM===k?'on':''}" data-act="tmode" data-m="${k}">${l}</button>`).join('')}</div><div class="scope">${[['','Toate'],['general','Generale'],['event','Evenimente']].map(([k,l])=>`<button class="${F.scope===k?'on':''}" data-act="scope" data-s="${k}">${l}</button>`).join('')}</div><button class="btn" data-act="newTask" data-ev="GENERAL">+ Task nou</button></div>
   ${D.canSeeAll?funcChips():''}
   <div class="filters"><input id="fq" aria-label="Caută" placeholder="Caută…" value="${esc(F.q)}"><select id="fst" aria-label="Status"><option value="">Toate statusurile</option>${opts([...new Set(tasksWithArchived().map(t=>t.status))],F.status)}</select>
   <select id="fdp" aria-label="Departament"><option value="">Toate departamentele</option>${opts([...new Set(tasksWithArchived().map(t=>t.dept))].sort(),F.dept)}</select>
