@@ -9,7 +9,7 @@ function mAdmin(){
   const depts=modal.depts||[];
   const templ=(D.templates||[]).slice().sort((a,b)=>a.nume.localeCompare(b.nume,'ro'));
   const tf=modal.templForm;
-  return `<h1>⚙️ Panou admin</h1><p class="muted small">Doar tu, ca VPI, vezi acest panou. Fiecare acțiune rămâne consemnată în jurnalul de activitate.</p>
+  return `<h1>${ic('settings')} Panou admin</h1><p class="muted small">Doar tu, ca VPI, vezi acest panou. Fiecare acțiune rămâne consemnată în jurnalul de activitate.</p>
   <h3>Adaugă o persoană pe o funcție</h3>
   <p class="muted small" style="margin-top:-6px">Alege o funcție existentă din listă sau scrie una nouă. La „Adaugă”, persoana primește un email cu linkul site-ului și un PIN cu care se conectează.</p>
   <form data-form="adminAdd">
@@ -35,7 +35,7 @@ function mAdmin(){
   ${D.setTaskuri?'<h3 style="margin-top:28px">Task-uri la evenimente</h3><p class="muted small" style="margin-top:-6px">Ce primește automat fiecare departament la un eveniment mic, mare sau internațional, cu termene.</p><button class="btn ghost sm" data-act="openSet">Deschide setul</button>':''}
   <h3 style="margin-top:28px">Departamente</h3>
   <p class="muted small" style="margin-top:-6px">Lista folosită la crearea task-urilor/evenimentelor și pe profilul fiecărei persoane. Ștergerea unui departament din listă nu modifică persoanele/task-urile deja setate pe el.</p>
-  <div class="fchips" style="margin-bottom:10px">${depts.length?depts.map((d,i)=>`<div class="fchip on">${esc(d)}<button type="button" class="dchipx" data-act="rmDeptChip" data-i="${i}" title="Șterge">✕</button></div>`).join(''):'<span class="muted small">Nicio listă încă.</span>'}</div>
+  <div class="fchips" style="margin-bottom:10px">${depts.length?depts.map((d,i)=>`<div class="fchip on">${esc(d)}<button type="button" class="dchipx" data-act="rmDeptChip" data-i="${i}" title="Șterge">${ic('x')}</button></div>`).join(''):'<span class="muted small">Nicio listă încă.</span>'}</div>
   <div class="row" style="margin-bottom:10px"><input id="deptNew" maxlength="60" placeholder="Departament nou…" style="flex:1" autocomplete="off"><button class="btn ghost sm" data-act="addDeptChip">+ Adaugă</button></div>
   <button class="btn sm" data-act="saveDepts">Salvează lista de departamente</button>
 
@@ -59,7 +59,7 @@ function mAdmin(){
 // Cereri pentru funcții libere (VPI; în lipsa lui, Președintele)
 function mClaims(){
   const c=D.claims||[];
-  return `<h1>🔑 Cereri de acces</h1><p class="muted small">Emailul fiecărei persoane a fost confirmat cu un cod. Verifică dacă persoana chiar preia funcția înainte să aprobi.</p>
+  return `<h1>${ic('key-round')} Cereri de acces</h1><p class="muted small">Emailul fiecărei persoane a fost confirmat cu un cod. Verifică dacă persoana chiar preia funcția înainte să aprobi.</p>
   ${c.length?c.map(x=>`<div class="arow"><div class="grow"><span class="fn">${esc(x.functie)}</span><div class="small">${esc(x.nume)} · ${esc(x.email)}</div><div class="muted small">Cerut la ${esc(x.data)}</div></div>
     <div class="acts"><button class="btn sm" data-act="decideClaim" data-id="${esc(x.id)}" data-ok="1">Aprobă</button><button class="btn ghost sm" data-act="decideClaim" data-id="${esc(x.id)}" data-ok="0">Respinge</button></div></div>`).join(''):'<div class="empty">Nicio cerere în așteptare.</div>'}`;
 }

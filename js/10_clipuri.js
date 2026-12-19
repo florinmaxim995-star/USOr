@@ -5,13 +5,12 @@
 .vc-clip{aspect-ratio:9/16;max-height:70vh;margin:0 auto;background:#000}
 .vc-clip.lat{aspect-ratio:16/9}
 .vc-gol{aspect-ratio:16/9}
-.var-l{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(230px,1fr))}
-.var{border:1px solid var(--bd);border-radius:12px;padding:12px;background:var(--panel2);min-width:0}
+.var{border:1px solid var(--bd-soft);border-radius:var(--r2);padding:12px;background:var(--panel2);min-width:0}
 .var.on{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold) inset}
 .var.win{border-color:var(--ok);box-shadow:0 0 0 1px var(--ok) inset}
-.var .vc-media{border-radius:8px;margin:8px 0}
+.var .vc-media{border-radius:var(--r1);margin:8px 0}
 .var-tx{white-space:pre-wrap;overflow-wrap:anywhere;margin:8px 0}
-.var-f{border:1px solid var(--bd);border-radius:12px;padding:12px;margin-bottom:10px}
+.var-f{border:1px solid var(--bd-soft);border-radius:var(--r2);padding:12px;margin-bottom:10px}
 .bife{display:flex;flex-wrap:wrap;gap:8px 18px;margin:0 0 12px}
 .bife input{width:auto}`;document.head.appendChild(s);})();
 
@@ -31,7 +30,7 @@ function clipEmbed(u){
   return null;
 }
 const clipFrame=src=>`<iframe src="${esc(src)}" loading="lazy" allow="autoplay; encrypted-media; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin" style="position:absolute;inset:0;width:100%;height:100%;border:0;background:#000"></iframe>`;
-const deschide=(u,text)=>`<a class="btn ghost sm" href="${safeUrl(u)}" target="_blank" rel="noopener noreferrer" style="display:inline-block;margin-top:6px" onpointerdown="event.stopPropagation()">${text||'🔗 Deschide în '+esc(numeClip(u))}</a>`;
+const deschide=(u,text)=>`<a class="btn ghost sm" href="${safeUrl(u)}" target="_blank" rel="noopener noreferrer" style="margin-top:8px" onpointerdown="event.stopPropagation()">${text||''+ic('link')+' Deschide în '+esc(numeClip(u))}</a>`;
 
 // Player + buton „Deschide” pentru orice sursă de clip (și pentru Drive/Canva)
 function clipHtml(u,poza){
@@ -40,19 +39,19 @@ function clipHtml(u,poza){
   else if(poza)box=mediaPreviewHtml(u);
   else if(g&&g.kind==='file')box=`<div class="vc-media vc-clip">${clipFrame(g.embed)}</div>`;
   else if(g||isCanvaUrl(u))box=mediaPreviewHtml(u);
-  else if(esteClip(u))box=`<div class="vc-media vc-gol">${mediaMsg('▶ Clipul de pe '+esc(numeClip(u))+' nu se poate reda aici. Apasă „Deschide”.')}</div>`;
+  else if(esteClip(u))box=`<div class="vc-media vc-gol">${mediaMsg(ic('play')+' Clipul de pe '+esc(numeClip(u))+' nu se poate reda aici. Apasă „Deschide”.')}</div>`;
   else if(/\.(mp4|webm|mov)(\?|$)/i.test(u))box=`<div class="vc-media vc-clip"><video src="${esc(u)}" controls playsinline style="width:100%;height:100%"></video></div>`;
   else box=mediaPreviewHtml(u);
-  return box+deschide(u,numeClip(u)==='link'?'🔗 Deschide linkul':'');
+  return box+deschide(u,numeClip(u)==='link'?''+ic('link')+' Deschide linkul':'');
 }
-const clipTask=t=>t.link?clipHtml(t.link):t.det&&t.det.whatsapp?`<div class="vc-media vc-gol">${mediaMsg('📱 Uită-te pe WhatsApp. Clipul a fost trimis pe grup.')}</div>`:'';
+const clipTask=t=>t.link?clipHtml(t.link):t.det&&t.det.whatsapp?`<div class="vc-media vc-gol">${mediaMsg(ic('smartphone')+' Uită-te pe WhatsApp. Clipul a fost trimis pe grup.')}</div>`:'';
 
 // Etichetele materialului: urgent, versiune de lucru / finală, premium
 function eticheteVot(t){
   const d=t.det||{},l=[];
-  if(d.urgent)l.push('<span class="badge s-bad">🔥 urgent</span>');
+  if(d.urgent)l.push('<span class="badge s-bad">'+ic('flame')+' urgent</span>');
   if(d.stadiu)l.push(`<span class="badge s-prog">${d.stadiu==='finala'?'Finală':'Versiune de lucru'}</span>`);
-  if(d.premium)l.push('<span class="badge s-mod">⚠ conține elemente premium</span>');
+  if(d.premium)l.push('<span class="badge s-mod">'+ic('triangle-alert')+' conține elemente premium</span>');
   return l.join(' ');
 }
 const numeDupaEmail=e=>(D.allUsers.find(u=>u.email===e)||{}).nume||e;
@@ -62,10 +61,10 @@ function regulaVot(t){
   const n=t.lipsa.length,cine=n?`Mai ${n===1?'trebuie să voteze':'au de votat'}: ${t.lipsa.map(e=>esc(numeDupaEmail(e))).join(', ')}.`:'';
   const d=t.det||{};
   return (d.faza==='departajare'?'Egalitate: aleg Președintele, VPI, VPE și cine a propus. La 2–2 decide Președintele. '
-    :d.urgent?'Urgent: se încheie cu ♥ de la Președinte și încă 2 din Birou sau Secretariat (după 24 de ore fără Președinte, contează VPI) ori după ce votează toți. '
+    :d.urgent?'Urgent: se încheie cu '+ic('heart','inimă')+' de la Președinte și încă 2 din Birou sau Secretariat (după 24 de ore fără Președinte, contează VPI) ori după ce votează toți. '
     :'Se încheie după ce votează toți cei cu drept de vot. ')+cine;
 }
-const bifaUrgent=on=>`<label class="citem"><input type="checkbox" name="urgent" ${on?'checked':''}><span>🔥 Urgent</span></label>`;
+const bifaUrgent=on=>`<label class="citem"><input type="checkbox" name="urgent" ${on?'checked':''}><span>${ic('flame')} Urgent</span></label>`;
 const bifeClip=d=>`${field('Stadiu',`<select name="stadiu">${opts([['lucru','Versiune de lucru'],['finala','Finală']],(d||{}).stadiu||'lucru')}</select>`)}<div class="bife"><label class="citem"><input type="checkbox" name="premium" ${d&&d.premium?'checked':''}><span>Conține elemente premium</span></label></div>`;
 
 /* ---------- încărcarea fișierelor ---------- */
@@ -74,10 +73,11 @@ const ACCEPT_CLIP='video/mp4,video/quicktime,video/webm,video/3gpp,video/x-m4v,v
 function verificaClip(f){
   if(!CLIP_TIP.test(f.type))throw new Error('„'+f.name+'”: acceptăm clipuri MP4, MOV, WEBM, 3GP, MKV sau imagini PNG, JPG, WEBP, GIF.');
   if(f.size>CLIP_MAX)throw new Error('„'+f.name+'” are '+Math.ceil(f.size/1048576)+' MB. Limita este 50 MB.');
-  if(/^image/.test(f.type)&&f.size>MAX_UPLOAD)throw new Error('„'+f.name+'” depășește 10 MB, limita pentru imagini.');
+  if(f.type==='image/gif'&&f.size>MAX_UPLOAD)throw new Error('„'+f.name+'” depășește 10 MB, limita pentru imagini.');
 }
 // Până la 10 MB pleacă dintr-o bucată; peste, pe bucăți. Întoarce linkul din Drive.
 async function incarcaClip(f,spune){
+  f=await micsoreaza(f);
   verificaClip(f);const p=spune||(()=>{});
   if(f.size<=MAX_UPLOAD){p('Se încarcă…');return (await api('incarcaFisier',{fileName:f.name,mimeType:f.type,base64:await citesteB64(f)})).link;}
   const s=await api('clipStart',{fileName:f.name,mimeType:f.type,marime:f.size});
@@ -101,7 +101,7 @@ function varCard(t,v,o){
   const a=t.alegerea&&t.alegerea.varianta===v.id,mea=v.autor===me().email;
   return `<div class="var ${a?'on':''} ${o.win?'win':''}"><b>${esc(v.titlu)}</b>${o.win?' <span class="badge s-ok">câștigătoare</span>':''}<div class="muted small">${mea?'varianta ta':'de '+esc(numeDupaEmail(v.autor))}${o.voturi!==undefined?` · ${o.voturi} ${o.voturi===1?'vot':'voturi'}`:''}</div>
   ${v.link?clipHtml(v.link,v.sursa==='imagine'):''}${v.text?`<div class="var-tx">${esc(v.text)}</div>`:''}
-  ${o.vot?(mea?'<p class="muted small" style="margin:8px 0 0">Nu îți poți alege propria variantă.</p>':`<button class="btn ${a?'':'ghost'}" style="margin-top:10px;width:100%" data-act="alegVar" data-id="${esc(t.id)}" data-v="${esc(v.id)}">${a?'✔ Aleasă de tine':'Aleg asta'}</button>`):''}</div>`;
+  ${o.vot?(mea?'<p class="muted small" style="margin:8px 0 0">Nu îți poți alege propria variantă.</p>':`<button class="btn ${a?'':'ghost'}" style="margin-top:10px;width:100%" data-act="alegVar" data-id="${esc(t.id)}" data-v="${esc(v.id)}">${a?''+ic('check')+' Aleasă de tine':'Aleg asta'}</button>`):''}</div>`;
 }
 // Variantele rundei curente, cu butoane dacă omul poate vota
 function varianteHtml(t){
@@ -110,7 +110,7 @@ function varianteHtml(t){
   const r=t.status==='Aprobat'||t.status==='Arhivat'||t.status==='Modificări'?(t.runde||[]).slice(-1)[0]:null;
   return `<div class="var-l">${l.map(v=>varCard(t,v,{vot,win:d.castigator===v.id,voturi:r?r.voturi[v.id]||0:undefined})).join('')}</div>
   ${nic?`<div style="margin-top:12px">${NIC_OPEN===t.id?`<div class="var" data-scope="nic">${field('De ce nu merge niciuna? (min. 15 caractere, 3 cuvinte; motivul îl văd toți)',`<textarea name="motiv">${esc(a?t.alegerea.motiv:'')}</textarea>`)}<div class="row"><button class="btn" data-act="trimiteNic" data-id="${esc(t.id)}">Trimite „Niciuna, refaceți”</button><button class="btn ghost" data-act="inchideNic">Renunță</button></div></div>`
-    :`<button class="btn ${a?'':'ghost'}" style="width:100%" data-act="alegNic" data-id="${esc(t.id)}">${a?'✔ Ai ales „Niciuna, refaceți”':'✕ Niciuna, refaceți'}</button>`}</div>`:''}`;
+    :`<button class="btn ${a?'':'ghost'}" style="width:100%" data-act="alegNic" data-id="${esc(t.id)}">${a?''+ic('check')+' Ai ales „Niciuna, refaceți”':''+ic('x')+' Niciuna, refaceți'}</button>`}</div>`:''}`;
 }
 function rundeHtml(t){
   const r=t.runde||[];if(!r.length)return'';
@@ -139,7 +139,7 @@ async function trimiteAlegerea(id,varianta,motiv){
 // Câmpurile de variante, folosite la propunere și la refacere. Fișierele alese stau în modal.fis.
 function campuriVariante(){
   const v=modal.v||{},n=modal.n||(modal.n=2),fis=modal.fis||{};
-  return Array.from({length:n},(_,k)=>`<div class="var-f"><div class="row" style="justify-content:space-between;margin-bottom:6px"><b>Varianta ${k+1}</b>${n>2?`<button type="button" class="btn ghost sm" data-act="scoateVar" data-k="${k}">✕ Scoate</button>`:''}</div>
+  return Array.from({length:n},(_,k)=>`<div class="var-f"><div class="row" style="justify-content:space-between;margin-bottom:6px"><b>Varianta ${k+1}</b>${n>2?`<button type="button" class="btn ghost sm" data-act="scoateVar" data-k="${k}">${ic('x')} Scoate</button>`:''}</div>
   ${field('Titlu',`<input name="vt${k}" maxlength="100" value="${esc(v['vt'+k])}" placeholder="ex. Afiș albastru">`)}${field('Link (YouTube, Drive, Canva, TikTok…)',`<input type="url" name="vl${k}" value="${esc(v['vl'+k])}" placeholder="https://…">`)}
   ${field('Sau un fișier (clip până la 50 MB, imagine până la 10 MB)',`<input type="file" data-fis="${k}" accept="image/png,image/jpeg,image/webp,image/gif,${ACCEPT_CLIP}">`)}${fis[k]?`<p class="small" style="margin:-6px 0 8px">Ales: ${esc(fis[k].name)}</p>`:''}
   ${field('Sau un text',`<textarea name="vx${k}" style="min-height:60px">${esc(v['vx'+k])}</textarea>`)}${field('Făcută de',`<select name="va${k}">${D.allUsers.map(u=>`<option value="${esc(u.email)}"${u.email===(v['va'+k]||me().email)?' selected':''}>${esc(u.nume)} — ${esc(u.functie)}</option>`).join('')}</select>`)}</div>`).join('')

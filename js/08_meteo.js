@@ -51,7 +51,7 @@ function meteoEfect(a){
   if(c<=1)return a.zi?'soare':'stele';
   return'nori';
 }
-const METEO_IC={soare:'☀️',nori:'☁️',ploaie:'🌧️',furtuna:'⛈️',zapada:'❄️',ceata:'🌫️',vant:'💨',stele:'☀️'};
+const METEO_IC={soare:ic('sun'),nori:ic('cloud'),ploaie:ic('cloud-rain'),furtuna:ic('cloud-lightning'),zapada:ic('snowflake'),ceata:ic('cloud-fog'),vant:ic('wind'),stele:ic('sun')};
 
 // Prognoza pentru ziua evenimentului, dacă e în următoarele 7 zile
 function meteoEvHtml(e){
