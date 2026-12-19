@@ -8,13 +8,14 @@ const CATS_GRAFICA=['Culori','Font sau tipografie','Compoziție sau layout','Ima
 
 const CATS_FORMULAR=['Întrebări lipsă','Întrebări neclare','Greșeli de scriere','Prea lung','Setări sau acces','Date sau termene greșite','Altele'];
 const CATS_TEXT=['Conținut','Ton sau formulare','Greșeli de scriere','Informații lipsă','Dată sau oră','Prea lung','Altele'];
-const catsFor=t=>t.tip==='Grafica_PR'?CATS_GRAFICA:t.tip==='Vot_Formular'?CATS_FORMULAR:t.tip==='Vot_Text'?CATS_TEXT:CATS;
+const CATS_CLIP=['Montaj sau ritm','Sunet sau muzică','Text pe ecran','Imagine sau calitate','Durată','Informații greșite sau lipsă','Logo sau elemente de brand','Schimbă tot clipul','Altele'];
+const catsFor=t=>t.tip==='Grafica_PR'?CATS_GRAFICA:t.tip==='Vot_Formular'?CATS_FORMULAR:t.tip==='Vot_Text'?CATS_TEXT:t.tip==='Vot_Clip'?CATS_CLIP:CATS;
 
 // ---- Versiuni și termen de vot ----
 const fmtMs=ms=>ms?new Date(ms).toLocaleString('ro-RO',{timeZone:'Europe/Bucharest',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):'';
 const versCur=t=>(t.versiuni||[]).slice(-1)[0];
 const versPrev=t=>(t.versiuni||[]).slice(-2,-1)[0];
-const votPanaHtml=t=>t.votPana?`<span class="dl ${t.votPana<Date.now()?'late':''}">${t.votPana<Date.now()?'vot întârziat, termen ':'de votat până '}${fmtMs(t.votPana)}</span>`:'';
+const votPanaHtml=t=>t.votPana?`<span class="dl ${t.votPana<Date.now()?'late':''}">${t.votPana<Date.now()?(t.lipsa?'vot obligatoriu din ':'vot întârziat, termen '):'de votat până '}${fmtMs(t.votPana)}</span>`:'';
 
 // Ce s-a cerut la versiunea dinainte; cererea ta apare prima
 function cerutInainte(t){
@@ -63,15 +64,16 @@ let VC_NOTE_OPEN=false, VC_CHAT_OPEN=false;
 function voteCardHtml(t){
   // La vot, graficul poate avea mai multe poze/slide-uri (carusel) — săgețile ‹ › nu declanșează
   // swipe-ul de vot (vezi guard-ul pe .vc-navwrap din listener-ul de pointerdown).
+  if(t.tip==='Vot_Varianta')return'';
   const media=`<div class="vc-navwrap">${mediaCarouselHtml(t,false,true)}</div>`;
   const who=t.respNume||t.autorCerere||'Echipa';
   const initials=who.split(/\s+/).map(w=>w[0]||'').slice(0,2).join('').toUpperCase()||'?';
   return `<div class="votecard" data-id="${esc(t.id)}">
     <div class="vc-stamp like">PLACE</div><div class="vc-stamp nope">RESPINGE</div>
-    <div class="vc-head"><span class="vc-av">${esc(initials)}</span><div><b>${esc(who)}</b><small>${esc(TIP_LABEL[t.tip]||t.tip)} · ${esc(evName(t.idEv))}</small></div></div>
+    <div class="vc-head"><span class="vc-av">${esc(initials)}</span><div><b>${esc(who)}</b><small>${esc(TIP_LABEL[t.tip]||t.tip)} · ${esc(evName(t.idEv))}</small></div></div>${eticheteVot(t)?`<div style="padding:0 14px 10px">${eticheteVot(t)}</div>`:''}
     ${media}
-    ${t.tip==='Grafica_PR'||t.tip==='Vot_Formular'||t.tip==='Vot_Text'?`<div style="padding:12px 14px 0;font-weight:700">${esc(t.titlu)}</div>`:''}${t.copy?`<div class="vc-caption"${t.link?'':' style="font-size:17px;line-height:1.55;min-height:180px;overflow-wrap:anywhere"'}>${esc(t.copy)}</div>`:(media?'':'<div class="vc-caption muted">Fără descriere încă.</div>')}
-    ${t.link?`<a class="vc-link" href="${safeUrl(t.link)}" target="_blank" rel="noopener noreferrer" onpointerdown="event.stopPropagation()">Deschide resursa ↗</a>`:''}
+    ${['Grafica_PR','Vot_Formular','Vot_Text','Vot_Clip'].includes(t.tip)?`<div style="padding:12px 14px 0;font-weight:700">${esc(t.titlu)}</div>`:''}${t.copy?`<div class="vc-caption"${t.link?'':t.tip==='Vot_Clip'?'':' style="font-size:17px;line-height:1.55;min-height:180px;overflow-wrap:anywhere"'}>${esc(t.copy)}</div>`:(media?'':'<div class="vc-caption muted">Fără descriere încă.</div>')}
+    ${t.link&&t.tip!=='Vot_Clip'?`<a class="vc-link" href="${safeUrl(t.link)}" target="_blank" rel="noopener noreferrer" onpointerdown="event.stopPropagation()">Deschide resursa ↗</a>`:''}
     <div class="vc-meta">♥ ${t.pro} · ✕ ${t.contra}${versCur(t)?' · V'+versCur(t).n:''}${t.votPana?' · '+votPanaHtml(t):''}</div>
   </div>`;
 }
@@ -84,7 +86,10 @@ const voteSig=t=>JSON.stringify([t.link||'',t.galerie||[],t.copy||'']);
 
 async function castVote(decizie,categorie,obs,observatie){
   const card=$('.votecard'); // votul merge exact la cardul de pe ecran
-  const t=card&&taskById(card.dataset.id);if(!t)return;
+  return trimiteVot(card&&taskById(card.dataset.id),decizie,categorie,obs,observatie);
+}
+async function trimiteVot(t,decizie,categorie,obs,observatie){
+  if(!t)return;
   // Votul apare pe loc și trece la cardul următor; serverul îl confirmă în fundal (la eroare se anulează)
   const vechi=D.votes,cerere={idTask:t.id,decizie,categorie,obs,observatie,vazut:voteSig(t),...voteVers(t)};
   D.votes=D.votes.filter(v=>!(v.idTask===t.id&&String(v.email).toLowerCase()===me().email&&isActiveVote(v)))
@@ -102,23 +107,28 @@ function voteChatHtml(t){
   const chat=D.chat.filter(c=>c.idTask===t.id);
   return `<div class="vc-chat"><p class="muted small" style="margin:14px 0 6px">Mesajele ajung la ${esc((t.respNume||'autor').split(' ')[0])} și la cei care au scris aici. Votul rămâne separat.</p>
   <div class="chat" style="max-height:200px">${chat.length?chat.map(c=>`<div class="msg">${isMgr()?`<button class="del" data-act="delVoteChat" data-tid="${esc(t.id)}" data-row="${c.row}" title="Șterge">✕</button>`:''}<small><b>${esc(c.autor)}</b> · ${esc(c.data)}</small><div style="white-space:pre-wrap">${esc(c.mesaj)}</div></div>`).join(''):'<span class="muted small">Niciun mesaj încă.</span>'}</div>
-  <form data-form="voteChat" data-id="${esc(t.id)}" class="row" style="margin-top:2px"><input name="mesaj" maxlength="500" minlength="3" placeholder="Scrie un mesaj…" style="flex:1" required autocomplete="off"><button class="btn sm">Trimite</button></form></div>`;
+  <form data-form="voteChat" data-id="${esc(t.id)}" class="row" style="margin-top:2px"><input name="mesaj" maxlength="5000" minlength="3" placeholder="Scrie un mesaj…" style="flex:1" required autocomplete="off"><button class="btn sm">Trimite</button></form></div>`;
 }
 
 // Formularul „Pune ceva la vot”; la schimbarea tipului, ce s-a scris rămâne în modal.v
 function mPropune(){
   const t=modal.tip,v=modal.v||{},evs=D.events.filter(e=>e.status!=='Arhivat').map(e=>[e.id,e.nume]);
-  const ex={grafica:'ex. Afiș Balul Bobocilor',formular:'ex. Înscriere voluntari',text:'ex. Text pentru postarea de 1 Decembrie'}[t];
-  return `<h1>Pune ceva la vot</h1><div class="seg">${[['grafica','Grafică'],['formular','Formular'],['text','Text']].map(([k,l])=>`<button type="button" class="${k===t?'on':''}" data-act="propTip" data-t="${k}">${l}</button>`).join('')}</div>
-  <form data-form="propuneVot">${field('Titlu',`<input name="titlu" maxlength="150" required value="${esc(v.titlu)}" placeholder="${ex}">`)}
+  const ex={grafica:'ex. Afiș Balul Bobocilor',formular:'ex. Înscriere voluntari',text:'ex. Text pentru postarea de 1 Decembrie',clip:'ex. Clip pentru Balul Bobocilor'}[t];
+  return `<h1>Pune ceva la vot</h1><div class="seg" style="flex-wrap:wrap">${[['grafica','Grafică'],...(serverMin('6.9.0')?[['clip','Clip']]:[]),['formular','Formular'],['text','Text'],...(serverMin('6.9.0')?[['varianta','Alege varianta']]:[])].map(([k,l])=>`<button type="button" class="${k===t?'on':''}" data-act="propTip" data-t="${k}">${l}</button>`).join('')}</div>
+  ${t==='varianta'?formVarianta():`<form data-form="propuneVot">${field('Titlu',`<input name="titlu" maxlength="150" required value="${esc(v.titlu)}" placeholder="${ex}">`)}
   ${t==='text'?field('Textul de votat','<textarea name="copy" required minlength="10" style="min-height:170px">'+esc(v.copy)+'</textarea>'):''}
   ${t==='grafica'?field('Poze (una sau mai multe)','<input type="file" id="propPoze" multiple accept="image/png,image/jpeg,image/webp,image/gif">'):''}
-  ${field({grafica:'Sau link (Canva, Drive)',formular:'Linkul formularului',text:'Link (opțional)'}[t],`<input type="url" name="link" value="${esc(v.link)}" ${t==='formular'?'required':''} placeholder="https://…">`)}
-  ${t==='text'?'':field(t==='grafica'?'Textul postării (opțional)':'Ce să urmărească cei care votează (opțional)','<textarea name="copy">'+esc(v.copy)+'</textarea>')}
+  ${t==='clip'?campuriClip(v.link,v,'link'):field({grafica:'Sau link (Canva, Drive)',formular:'Linkul formularului',text:'Link (opțional)'}[t],`<input type="url" name="link" value="${esc(v.link)}" ${t==='formular'?'required':''} placeholder="https://…">`)}
+  ${t==='text'?'':field(t==='grafica'?'Textul postării (opțional)':t==='clip'?'Descriere (opțional)':'Ce să urmărească cei care votează (opțional)','<textarea name="copy">'+esc(v.copy)+'</textarea>')}
   ${evs.length?field('Eveniment','<select name="idEv">'+opts([['GENERAL','Fără eveniment'],...evs],v.idEv||'GENERAL')+'</select>'):''}
-  <p class="muted small">${serverMin('6.6.2')?'Se aprobă cu 3 voturi ♥ sau doar cu ♥ de la Președinte. După termenul de vot ajung 2 ♥.':'Se aprobă cu 3 voturi ♥; după termenul de vot ajung 2 sau votul Președintelui.'} Un singur ✕ o întoarce la tine, cu feedback. Tu nu îți poți vota propria propunere.</p>
-  <button class="btn">Trimite la vot</button></form>`;
+  ${serverMin('6.9.0')?`<div class="bife">${bifaUrgent(v.urgent)}</div><p class="muted small">Neurgent: se încheie după ce votează toți; după 24 de ore votul devine obligatoriu. Urgent: ajunge ♥ de la Președinte și încă 2 din Birou sau Secretariat. Un singur ✕ o întoarce la tine, cu feedback. Tu nu îți poți vota propria propunere.</p>`:`<p class="muted small">${serverMin('6.6.2')?'Se aprobă cu 3 voturi ♥ sau doar cu ♥ de la Președinte. După termenul de vot ajung 2 ♥.':'Se aprobă cu 3 voturi ♥; după termenul de vot ajung 2 sau votul Președintelui.'} Un singur ✕ o întoarce la tine, cu feedback. Tu nu îți poți vota propria propunere.</p>`}
+  <button class="btn">Trimite la vot</button></form>`}`;
 }
+// Linkul, fișierul și detaliile unui clip
+const campuriClip=(link,d,nume)=>`${field('Link (YouTube, Drive, TikTok, Instagram, Facebook, Canva, CapCut)',`<input type="url" name="${nume||'qlink'}" value="${esc(link)}" placeholder="https://…">`)}
+  ${field('Sau un fișier din galerie (cel mult 50 MB)',`<input type="file" data-fis="clip" accept="${ACCEPT_CLIP}">`)}${modal&&modal.fis&&modal.fis.clip?`<p class="small" style="margin:-6px 0 8px">Ales: ${esc(modal.fis.clip.name)}</p>`:''}<p class="small muted" id="stareInc"></p>
+  <p class="muted small" style="margin-top:-4px">Clipul trebuie să fie public, altfel colegii văd doar butonul „Deschide”. Pe Instagram și Facebook nu putem verifica asta automat.</p>
+  <label class="citem" style="margin-bottom:12px"><input type="checkbox" name="whatsapp" ${d&&d.whatsapp?'checked':''}><span>Nu merge încărcarea: „Uită-te pe WhatsApp”</span></label>${bifeClip(d)}`;
 const citesteB64=f=>new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(String(r.result).split(',')[1]||'');r.onerror=()=>no(new Error('Poza nu s-a putut citi.'));r.readAsDataURL(f);});
 
 Object.assign(VIEWS, {
@@ -129,12 +139,12 @@ Object.assign(VIEWS, {
   const pending=votePending();
   const cur=pending[0];
   const nrMsg=cur?D.chat.filter(c=>c.idTask===cur.id).length:0;
-  const cardSec=cur?`<div class="sec"><div class="hd"><h2>De votat <span class="muted small">(${pending.length} rămase)</span></h2></div>
+  const cardSec=cur&&cur.tip==='Vot_Varianta'?`<div class="sec"><div class="hd"><h2>De votat <span class="muted small">(${pending.length} rămase)</span></h2></div><div class="card"><h2 style="margin:0 0 8px;font-size:18px">${esc(cur.titlu)}</h2><div class="row" style="margin-bottom:8px">${eticheteVot(cur)}${votPanaHtml(cur)}</div>${cur.copy?`<p style="white-space:pre-wrap">${esc(cur.copy)}</p>`:''}${(cur.det||{}).faza==='departajare'?`<div class="note">${regulaVot(cur)}</div>`:''}${varianteHtml(cur)}</div></div>`:cur?`<div class="sec"><div class="hd"><h2>De votat <span class="muted small">(${pending.length} rămase)</span></h2></div>
     ${schimbariHtml(cur)}<div class="votestack">${voteCardHtml(cur)}</div>
-    ${D.signerSlot==='PRESEDINTE'&&serverMin('6.6.2')&&['Grafica_PR','Sidequest_PR','Vot_Formular','Vot_Text'].includes(cur.tip)&&!cur.contra?'<p class="muted small" style="text-align:center;margin:10px 0 0">♥ de la tine aprobă materialul pe loc.</p>':''}
+    ${D.signerSlot==='PRESEDINTE'&&!cur.lipsa&&serverMin('6.6.2')&&['Grafica_PR','Sidequest_PR','Vot_Formular','Vot_Text'].includes(cur.tip)&&!cur.contra?'<p class="muted small" style="text-align:center;margin:10px 0 0">♥ de la tine aprobă materialul pe loc.</p>':''}
     <div class="vc-actions"><button class="vc-btn nope" data-act="voteNope" title="Nu e bine" aria-label="Nu e bine">✕</button><button class="vc-btn" data-act="voteMsg" title="Mesaje" aria-label="Mesaje" style="position:relative;color:inherit">💬${nrMsg?`<span style="position:absolute;top:-5px;right:-5px;min-width:20px;height:20px;line-height:20px;border-radius:10px;background:#ffdb58;color:#1a1205;font-size:12px;font-weight:700;padding:0 5px">${nrMsg}</span>`:''}</button><button class="vc-btn like" data-act="voteLike" title="Bine" aria-label="Bine" style="font-size:32px">♥</button></div>
     <div style="text-align:center;margin-top:12px"><button class="btn ghost sm" data-act="voteNote">♥ Bine, cu o mică observație</button></div>
-    <div class="vc-reject ${VC_NOTE_OPEN?'':'hide'}" id="vcNote">${field('Observația ta (nu oprește aprobarea)','<textarea name="observatie" id="vcNoteTxt" maxlength="500" placeholder="ex: lipsește o virgulă după „Bun venit”"></textarea>')}
+    <div class="vc-reject ${VC_NOTE_OPEN?'':'hide'}" id="vcNote">${field('Observația ta (nu oprește aprobarea)','<textarea name="observatie" id="vcNoteTxt" placeholder="ex: lipsește o virgulă după „Bun venit”"></textarea>')}
     <div class="row"><button class="btn" data-act="submitVoteNote">Votează „Bine”</button><button class="btn ghost" data-act="cancelVoteReject">Renunță</button></div></div>
     <div class="vc-reject ${VC_REJECT_OPEN?'':'hide'}" id="vcReject"><p class="muted small" style="margin-top:0">Ai apăsat ✕ — spune ce trebuie schimbat. Fără feedback, votul nu se trimite.</p>
     ${field('Motiv','<select name="categorie">'+opts(catsFor(cur))+'</select>')}${field('Observații (min. 15 caractere, 3 cuvinte)',`<textarea name="obs" id="vcObs" placeholder="${cur.tip==='Grafica_PR'?'ex: titlul e prea mic și greu de citit pe mobil':''}"></textarea>`)}
@@ -143,14 +153,14 @@ Object.assign(VIEWS, {
     :(t.some(canVoteOn)?`<div class="sec"><div class="empty">🎉 Ai votat tot ce era în așteptare acum.</div></div>`:'');
   return `<div class="sec"><button class="btn" data-act="propune" style="width:100%">➕ Pune ceva la vot</button></div>${canReview?`<div class="sec"><div class="hd"><h2>Propuneri de task</h2></div>${props.length?props.map(x=>`<div class="prow"><div><b>${esc(x.titlu)}</b><div class="muted small">pentru ${esc(x.respFunctie||'nealocat')}${x.respNume?' — '+esc(x.respNume):''} · propus de ${esc(x.autorCerere)}${x.deadData?' · termen '+fmtD(x.deadData):''}</div></div><div class="pa2">${D.signerSlot==='VPI'?`<button class="btn sm" data-act="approveProp" data-id="${esc(x.id)}">✔ Aprobă</button><button class="btn sm ghost" data-act="rejectProp" data-id="${esc(x.id)}">✕ Respinge</button>`:'<span class="muted small">Așteaptă VPI</span>'}</div></div>`).join(''):'<div class="empty">Nicio propunere în așteptare.</div>'}</div>`:''}
   ${cardSec}
-  <div class="sec"><div class="hd"><h2>În votare (toate)</h2></div>${t.length?t.map(x=>`<div class="trow" data-act="openTask" data-id="${esc(x.id)}"><div class="tmain"><div class="ttl">${esc(x.titlu)}</div><div class="tmeta"><span>${esc(evName(x.idEv))}</span><span>♥ ${x.pro} · ✕ ${x.contra}</span>${versPrev(x)?`<span>V${versCur(x).n}</span>`:''}${votPanaHtml(x)}${myVote(x.id)?'<span>✔ ai votat</span>':''}</div></div><div class="tside">${badge(x.status)}</div></div>`).join(''):'<div class="empty">Nimic în votare acum.</div>'}</div>`;
+  <div class="sec"><div class="hd"><h2>În votare (toate)</h2></div>${t.length?t.map(x=>`<div class="trow" data-act="openTask" data-id="${esc(x.id)}"><div class="tmain"><div class="ttl">${esc(x.titlu)}</div><div class="tmeta"><span>${esc(evName(x.idEv))}</span>${x.tip==='Vot_Varianta'?'':`<span>♥ ${x.pro} · ✕ ${x.contra}</span>`}${x.lipsa?`<span>${x.lipsa.length===1?'mai lipsește un vot':'mai lipsesc '+x.lipsa.length+' voturi'}</span>`:''}${eticheteVot(x)}${versPrev(x)?`<span>V${versCur(x).n}</span>`:''}${votPanaHtml(x)}${myVote(x.id)?'<span>✔ ai votat</span>':''}</div></div><div class="tside">${badge(x.status)}</div></div>`).join(''):'<div class="empty">Nimic în votare acum.</div>'}</div>`;
  },
 });
 
 Object.assign(ACTIONS, {
  voteLike(){return castVote('Bine');},
- propune(){if(!serverMin('6.5.0')){toast('Butonul are nevoie de serverul nou (6.5.0). Anunță administratorul platformei.','err');return;}openModal({type:'propune',tip:'grafica',v:{}});},
- propTip(el){modal.v=Object.assign(modal.v||{},vals($('[data-form=propuneVot]')));modal.tip=el.dataset.t;renderModal();},
+ propune(){if(!serverMin('6.5.0')){toast('Butonul are nevoie de serverul nou (6.5.0). Anunță administratorul platformei.','err');return;}openModal({type:'propune',tip:'grafica',v:{},fis:{},n:2});},
+ propTip(el){modal.v=Object.assign(modal.v||{},vals($('#modal form')));modal.tip=el.dataset.t;renderModal();},
  voteMsg(){VC_CHAT_OPEN=!VC_CHAT_OPEN;VC_REJECT_OPEN=VC_NOTE_OPEN=false;renderApp();const o=$('.vc-chat [name=mesaj]');if(o)o.focus();},
  voteNope(){VC_REJECT_OPEN=true;VC_NOTE_OPEN=VC_CHAT_OPEN=false;renderApp();const o=$('#vcObs');if(o)o.focus();},
  voteNote(){VC_NOTE_OPEN=true;VC_REJECT_OPEN=VC_CHAT_OPEN=false;renderApp();const o=$('#vcNoteTxt');if(o)o.focus();},
@@ -176,7 +186,10 @@ Object.assign(FORMS, {
    if(tip==='grafica'&&!v.link&&!poze.length)throw new Error('Pune o poză sau un link.');
    if(poze.length+(v.link?1:0)>10)throw new Error('Cel mult 10 slide-uri la o grafică.');
    for(const p of poze){if(!/^image\/(png|jpe?g|webp|gif)$/.test(p.type))throw new Error('Acceptăm doar imagini PNG, JPG, WEBP sau GIF.');if(p.size>10*1024*1024)throw new Error('„'+p.name+'” depășește 10 MB.');}
-   const r=await api('propuneVot',{tip,titlu:v.titlu,link:v.link||'',copy:v.copy||'',idEv:v.idEv||'GENERAL',cuPoza:poze.length>0});
+   const fisClip=tip==='clip'&&!v.link&&(modal.fis||{}).clip;
+   if(tip==='clip'&&!v.link&&!fisClip&&!v.whatsapp)throw new Error('Pune un link, un fișier sau bifează „Uită-te pe WhatsApp”.');
+   if(fisClip)v.link=await incarcaClip(fisClip,spuneIn('#stareInc'));
+   const r=await api('propuneVot',{tip,urgent:!!v.urgent,...(tip==='clip'?{stadiu:v.stadiu,premium:!!v.premium,whatsapp:!!v.whatsapp}:{}),titlu:v.titlu,link:v.link||'',copy:v.copy||'',idEv:v.idEv||'GENERAL',cuPoza:poze.length>0});
    modal=null;renderModal();
    try{
      for(let i=0;i<poze.length;i++){

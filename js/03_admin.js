@@ -28,10 +28,11 @@ function mAdmin(){
     ${r.activ&&r.email?`<button class="btn ghost sm" data-act="adminDisconnect" data-fn="${esc(r.functie)}">Deconectează</button>`:''}
     </div></div>`).join(''):'<p class="muted small">Nicio funcție încă în Sheet.</p>'}
 
-  ${D.emailZile!=null?`<h3 style="margin-top:28px">Emailuri</h3><p class="muted small" style="margin-top:-6px">Fiecare membru primește un singur email cu task-urile nefăcute și voturile care îl așteaptă. Codurile de conectare pleacă imediat.</p>
-  <form data-form="adminEmailZile" class="row" style="align-items:flex-end;gap:8px">${field('Un email o dată la (zile)',`<input type="number" name="zile" min="1" max="30" step="1" required value="${esc(D.emailZile)}" style="max-width:120px">`)}<button class="btn" style="margin-bottom:12px">Salvează</button></form>`:''}
+  ${D.emailZile!=null?`<h3 style="margin-top:28px">Emailuri</h3><p class="muted small" style="margin-top:-6px">${D.emailZile?'Fiecare membru primește un singur email cu task-urile nefăcute și voturile care îl așteaptă.':'Emailul periodic e oprit. Pune un număr de zile ca să îl pornești.'} Codurile de conectare pleacă oricum, imediat.</p>
+  <form data-form="adminEmailZile" class="row" style="align-items:flex-end;gap:8px">${field('Un email o dată la (zile, 0 = oprit)',`<input type="number" name="zile" min="0" max="30" step="1" required value="${esc(D.emailZile)}" style="max-width:120px">`)}<button class="btn" style="margin-bottom:12px">Salvează</button></form>`:''}
   ${D.canAdminUsers?`<h3 style="margin-top:28px">Vremea</h3><p class="muted small" style="margin-top:-6px">Orașul folosit pentru animații și prognoza evenimentelor, la cei care nu dau locația telefonului.</p>
   <form data-form="adminOrasMeteo" class="row" style="align-items:flex-end;gap:8px">${field('Orașul asociației',`<input name="oras" maxlength="60" value="${esc(D.orasMeteo||'')}" placeholder="ex. Iași">`)}<button class="btn" style="margin-bottom:12px">Salvează</button></form>`:''}
+  ${D.setTaskuri?'<h3 style="margin-top:28px">Task-uri la evenimente</h3><p class="muted small" style="margin-top:-6px">Ce primește automat fiecare departament la un eveniment mic, mare sau internațional, cu termene.</p><button class="btn ghost sm" data-act="openSet">Deschide setul</button>':''}
   <h3 style="margin-top:28px">Departamente</h3>
   <p class="muted small" style="margin-top:-6px">Lista folosită la crearea task-urilor/evenimentelor și pe profilul fiecărei persoane. Ștergerea unui departament din listă nu modifică persoanele/task-urile deja setate pe el.</p>
   <div class="fchips" style="margin-bottom:10px">${depts.length?depts.map((d,i)=>`<div class="fchip on">${esc(d)}<button type="button" class="dchipx" data-act="rmDeptChip" data-i="${i}" title="Șterge">✕</button></div>`).join(''):'<span class="muted small">Nicio listă încă.</span>'}</div>
@@ -91,7 +92,7 @@ Object.assign(ACTIONS, {
 
 Object.assign(FORMS,{
  async adminOrasMeteo(f){const o=vals(f).oras.trim();await api('adminSetOrasMeteo',{oras:o});localStorage.removeItem('uso_meteo');if(typeof meteoPorneste==='function')meteoPorneste();await done(o?'Salvat: '+o:'Oraș șters');},
- async adminEmailZile(f){const n=Number(vals(f).zile);await api('adminSetEmailZile',{zile:n});await done('Salvat: un email o dată la '+n+(n===1?' zi':' zile'));},
+ async adminEmailZile(f){const n=Number(vals(f).zile);await api('adminSetEmailZile',{zile:n});await done(n?'Salvat: un email o dată la '+n+(n===1?' zi':' zile'):'Emailul periodic e oprit');},
 });
 
 Object.assign(FORMS, {

@@ -23,7 +23,7 @@ function acumHtml(e){
 
 function evCard(e){
   const p=evProgress(e), ts=tasksForEvent(e.id).sort(byDead), open=EXPANDED_EVS.has(e.id);
-  return `<div class="card ev"><div class="evh"><div class="grow"><h2>${esc(e.nume)}</h2><div class="muted small">${e.data?fmtD(e.data):'fără dată'}${typeof meteoEvHtml==='function'?meteoEvHtml(e):''} ${e.internationali==='DA'?'· 🌍 internaționali':''}</div></div>${badge(e.anulat?'Anulat':e.status)}
+  return `<div class="card ev"><div class="evh"><div class="grow"><h2>${esc(e.nume)}</h2><div class="muted small">${e.data?fmtD(e.data):'fără dată'}${typeof meteoEvHtml==='function'?meteoEvHtml(e):''} ${e.internationali==='DA'?'· 🌍 internaționali':''}${e.marime?' · eveniment '+esc(e.marime):''}</div></div>${badge(e.anulat?'Anulat':e.status)}
   <button class="btn ghost sm" data-act="openEvent" data-id="${esc(e.id)}">Detalii</button>${isMgr()&&e.status!=='Arhivat'?`<button class="btn ghost sm" data-act="newTask" data-ev="${esc(e.id)}">+ Task</button>`:''}</div>
   <div class="row small muted" style="margin-bottom:10px"><div class="bar grow"><i style="width:${p.p}%"></i></div>${p.d}/${p.m} obligatorii</div>
   ${acumHtml(e)}
@@ -47,9 +47,9 @@ function sponsoriBox(e){
 // Unde a ajuns fiecare departament (doar pasul și statusul, fără conținutul task-urilor altora)
 function stadiuBox(e){
   const s=e.stadiu||[];if(!s.length)return'';
-  return `<h3>Stadiul departamentelor</h3>${s.slice().sort(byDead).map(x=>`<div class="small" style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin:7px 0"><span><b>${esc(x.dept)}</b><br><span class="muted">${esc(TIP_LABEL[x.tip]||x.tip)}${x.asteapta?'<br>⏳ așteaptă '+esc(x.asteapta):''}</span></span><span style="display:flex;align-items:center;gap:8px;white-space:nowrap"><span class="dl ${isOverdue(x)?'late':''}">${x.deadData?fmtD(x.deadData):''}</span>${badge(x.status)}</span></div>`).join('')}`;
+  return `<h3>Stadiul departamentelor</h3>${s.slice().sort(byDead).map(x=>`<div class="small" style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin:7px 0"><span><b>${esc(x.dept)}</b><br><span class="muted">${esc(x.titlu?x.titlu.split(' — ')[0]:TIP_LABEL[x.tip]||x.tip)}${x.asteapta?'<br>⏳ așteaptă '+esc(x.asteapta):''}</span></span><span style="display:flex;align-items:center;gap:8px;white-space:nowrap"><span class="dl ${isOverdue(x)?'late':''}">${x.deadData?fmtD(x.deadData):''}</span>${badge(x.status)}</span></div>`).join('')}`;
 }
-const galerieMica=p=>`<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px;margin:8px 0">${[p.link,...(p.galerie||[])].map((u,i)=>isFrameUrl(u)?`<div>${mediaPreviewHtml(u)}${linkA(u,frameName(u))}</div>`:`<a href="${safeUrl(u)}" target="_blank" rel="noopener noreferrer"><img src="${esc(imgSrcFor(u))}" alt="${esc(p.titlu)}, slide ${i+1}" style="width:100%;display:block;border-radius:8px" onerror="this.replaceWith('Deschide slide-ul ${i+1} ↗')"></a>`).join('')}</div>`;
+const galerieMica=p=>p.tip==='Vot_Clip'||esteClip(p.link)?`<div style="max-width:260px;margin:8px 0">${clipHtml(p.link)}</div>${p.premium?'<p class="small">⚠ Conține elemente premium: verifică înainte de postare.</p>':''}`:`<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px;margin:8px 0">${[p.link,...(p.galerie||[])].map((u,i)=>isFrameUrl(u)?`<div>${mediaPreviewHtml(u)}${linkA(u,frameName(u))}</div>`:`<a href="${safeUrl(u)}" target="_blank" rel="noopener noreferrer"><img src="${esc(imgSrcFor(u))}" alt="${esc(p.titlu)}, slide ${i+1}" style="width:100%;display:block;border-radius:8px" onerror="this.replaceWith('Deschide slide-ul ${i+1} ↗')"></a>`).join('')}</div>`;
 // Postarea gata de publicat: afișele aprobate, textul final și linkul după publicare
 function postariBox(e){
   const p=e.postari||[];if(!p.length&&!e.textFinal&&!e.textEn&&!e.postat)return'';
@@ -65,6 +65,10 @@ function contextBox(t){
   const formular=e.hrFormLink?`<div class="small" style="margin-top:6px"><b>Înscriere voluntari:</b> ${linkA(e.hrFormLink,'formular')} până la ${esc(fmtLimita(e.hrFormLimita))}</div>`:'';
   const deschis=e.status!=='Arhivat'&&!CLOSED.includes(t.status);
   if(t.tip==='Grafica_PR'){const x=(e.textFinal?`<div class="small"><b>Text final aprobat:</b><div style="white-space:pre-wrap">${esc(e.textFinal)}</div></div>`:(deschis?'<div class="small muted">Textul evenimentului nu are încă validarea finală.</div>':''))+sponsori+formular;return x?`<h3>De pus pe afiș</h3>${x}`:'';}
+  // Educațional și Internaționalizare lucrează în paralel; fiecare vede unde a ajuns celălalt
+  if((t.tip==='Edu_Descriere'||t.tip==='Intl_Validare')&&e.validari){const x=e.validari.find(z=>z.tip!==t.tip);
+    return x?`<h3>În paralel: ${esc(x.dept)}</h3><div class="small">${badge(x.status)} ${x.status==='Aprobat'?`a terminat${x.la?' la '+esc(x.la):''}${x.de?' ('+esc(x.de)+')':''}`:'încă lucrează'}. Textul ajunge la Președinte după ce validați amândoi.</div>${x.copy&&x.copy.trim()!==String(t.copy).trim()?`<details style="margin-top:6px"><summary class="small">Textul de la ${esc(x.dept)} e diferit de al vostru</summary><p style="white-space:pre-wrap">${esc(x.copy)}</p></details>`:''}`:'';}
+  if(t.tip==='Pres_Descriere'&&e.validari){const x=e.validari.find(z=>z.tip==='Intl_Validare');return x&&x.copy&&x.copy.trim()!==String(t.copy).trim()?`<h3>Varianta validată de Internaționalizare</h3><p class="small" style="white-space:pre-wrap">${esc(x.copy)}</p>`:'';}
   if(t.tip==='Promo_Planificare'||t.tip==='Promo_Executie')return (postariBox(e)||'<p class="small muted">Afișul și textul nu sunt aprobate încă. Apar aici când sunt gata.</p>')+formular;
   if(t.tip==='FR_Principal')return sponsoriBox(e);
   if(t.tip==='HR_Nr_Voluntari')return formular;
@@ -111,7 +115,7 @@ function termenEv(tip,data){
 function fillTermene(f){
   const data=f.querySelector('[name=data]').value, intl=f.querySelector('[name=internationali]').checked;
   $('#evTermene').classList.toggle('hide',!data);
-  TERMENE_EV.forEach(tip=>{const i=f.querySelector('[name=termen_'+tip+']');if(!i.dataset.ales)i.value=termenEv(tip,data);if(tip==='Intl_Validare')i.closest('label').classList.toggle('hide',!intl);});
+  TERMENE_EV.forEach(tip=>{const i=f.querySelector('[name=termen_'+tip+']');if(!i.dataset.ales)i.value=termenEv(tip,data);const s=(D.setTaskuri||[]).find(x=>x.tip===tip),m=f.querySelector('[name=marime]');i.closest('label').classList.toggle('hide',tip==='Intl_Validare'?!intl:!!(s&&m&&!s[m.value]));});
 }
 document.addEventListener('change',e=>{
   const f=e.target.closest&&e.target.closest('form[data-form="newEvent"]');if(!f)return;
@@ -122,14 +126,15 @@ document.addEventListener('change',e=>{
 function mEditEvent(e){
   return `<button class="btn ghost sm" data-act="openEvent" data-id="${esc(e.id)}" style="margin-bottom:10px">← Eveniment</button><h1>Modifică evenimentul</h1>
   <form data-form="editEvent" data-id="${esc(e.id)}">${field('Nume eveniment',`<input name="nume" maxlength="150" required value="${esc(e.nume)}">`)}${field('Data',`<input type="date" name="data" ${e.data&&e.data<D.todayStr?'':`min="${esc(D.todayStr)}"`} value="${esc(e.data)}">`)}
-  <p class="muted small">Dacă schimbi data, termenele task-urilor deschise se mută cu tot atâtea zile, iar responsabilii primesc email.</p><button class="btn">Salvează</button></form>
+  <p class="muted small">Dacă schimbi data, termenele task-urilor deschise se mută cu tot atâtea zile, iar responsabilii le văd în platformă.</p><button class="btn">Salvează</button></form>
   <h3>Anulează evenimentul</h3><form data-form="cancelEvent" data-id="${esc(e.id)}">${field('De ce se anulează?','<input name="motiv" minlength="5" maxlength="300" required placeholder="ex. Nu avem sală în perioada asta">')}
-  <p class="muted small">Task-urile deschise se închid, iar responsabilii primesc email. Îl poți reactiva din „arată arhivate”.</p><button class="btn danger">Anulează evenimentul</button></form>`;
+  <p class="muted small">Task-urile deschise se închid. Îl poți reactiva din „arată arhivate”.</p><button class="btn danger">Anulează evenimentul</button></form>`;
 }
 
 function mNewEvent(){
   return `<h1>Eveniment nou</h1><p class="muted small">Doar numele e obligatoriu. Task-urile pe departamente se creează automat.</p><form data-form="newEvent">${field('Nume eveniment','<input name="nume" maxlength="150" required autofocus>')}
-  <details class="more"><summary>Mai multe opțiuni (opțional)</summary><div class="two">${field('Data','<input type="date" name="data">')}<label class="f"><span>Internaționali</span><label><input type="checkbox" name="internationali"> Implică studenți internaționali</label></label></div>${D.termene?`<div id="evTermene" class="hide"><p class="muted small" style="margin:4px 0 8px">Termene calculate de la data evenimentului. Le poți schimba.</p><div class="two">${TERMENE_EV.map(tip=>field(TIP_LABEL[tip],`<input type="date" name="termen_${tip}">`)).join('')}</div></div>`:''}${field('Descriere','<textarea name="descriere"></textarea>')}</details>
+  ${D.setTaskuri?field('Tip','<select name="marime">'+opts([['mare','Mare: setul complet de task-uri'],['mic','Mic: text, verificare, afiș, promovare, sală, proces-verbal']],'mare')+'</select>'):''}
+  <details class="more" open><summary>Mai multe opțiuni (opțional)</summary><div class="two">${field('Data','<input type="date" name="data">')}<label class="f"><span>Internaționali</span><label><input type="checkbox" name="internationali"> Implică studenți internaționali</label></label></div>${D.termene?`<div id="evTermene" class="hide"><p class="muted small" style="margin:4px 0 8px">Termene calculate de la data evenimentului. Le poți schimba.</p><div class="two">${TERMENE_EV.map(tip=>field(TIP_LABEL[tip],`<input type="date" name="termen_${tip}">`)).join('')}</div></div>`:''}${field('Descriere','<textarea name="descriere"></textarea>')}</details>
   <button class="btn">Creează evenimentul</button></form>`;
 }
 
@@ -178,5 +183,5 @@ Object.assign(FORMS, {
  async cancelEvent(f){await api('cancelEvent',{idEv:f.dataset.id,...vals(f)});modal=null;await done('Eveniment anulat');},
  async newEvent(f){const v=vals(f);
   const termene={};TERMENE_EV.forEach(tip=>{const i=f.querySelector('[name=termen_'+tip+']');if(i&&i.dataset.ales)termene[tip]=i.value;});
-  await api('addEvent',{termene,nume:v.nume,data:v.data,internationali:v.internationali?'DA':'NU',descriere:v.descriere});modal=null;view='events';await done('Eveniment creat');},
+  await api('addEvent',{marime:v.marime,termene,nume:v.nume,data:v.data,internationali:v.internationali?'DA':'NU',descriere:v.descriere});modal=null;view='events';await done('Eveniment creat');},
 });

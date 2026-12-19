@@ -8,9 +8,9 @@ const LOGO_ICON='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAKAAAAB+CAMAAACUJ
 
 const CLOSED=['Arhivat','Aprobat','Finalizat','Respins'];
 
-const VOTABLE=['Grafica_PR','Sidequest_PR','Edu_Descriere','Intl_Validare','Pres_Descriere','Vot_Formular','Vot_Text'];
+const VOTABLE=['Grafica_PR','Sidequest_PR','Edu_Descriere','Intl_Validare','Pres_Descriere','Vot_Formular','Vot_Text','Vot_Clip','Vot_Varianta'];
 
-const TIP_LABEL={Proiecte_Principal:'Prezentare Proiecte',Edu_Descriere:'Validare descriere',Grafica_PR:'Grafică PR',HR_Formular:'Formular HR',HR_Nr_Voluntari:'Nr. voluntari',Promo_Planificare:'Planificare promo',Promo_Executie:'Execuție promo',FR_Principal:'Sponsori FR',Intl_Validare:'Validare intl.',Intl_Traducere:'Traducere',Pres_Descriere:'Validare Președinte',Sidequest_PR:'Sidequest',Vot_Formular:'Formular la vot',Vot_Text:'Text la vot',General:'General'};
+const TIP_LABEL={Proiecte_Principal:'Prezentare Proiecte',Edu_Descriere:'Validare descriere',Grafica_PR:'Grafică PR',HR_Formular:'Formular HR',HR_Nr_Voluntari:'Nr. voluntari',Promo_Planificare:'Planificare promo',Promo_Executie:'Execuție promo',FR_Principal:'Sponsori FR',Intl_Validare:'Validare intl.',Intl_Traducere:'Traducere',Pres_Descriere:'Validare Președinte',Sidequest_PR:'Sidequest',Vot_Formular:'Formular la vot',Vot_Text:'Text la vot',Vot_Clip:'Clip',Vot_Varianta:'Alege varianta',General:'General'};
 
 const STATUS_CLS={'De făcut':'s-todo','În lucru':'s-prog','La vot':'s-vote','Modificări':'s-mod','Aprobat':'s-ok','Finalizat':'s-ok','Respins':'s-bad','Arhivat':'s-arch','Cerere nouă':'s-new','Anulat':'s-bad'};
 
@@ -117,6 +117,7 @@ async function api(action,payload){
   const res=await fetch(API,{method:'POST',redirect:'follow',body:JSON.stringify(Object.assign({action,token},payload||{}))});
   let j; try{j=await res.json();}catch(e){throw new Error('Răspuns invalid de la server.');}
   if(j.authError){localLogout();throw new Error(j.error||'Sesiune expirată.');}
+  if(j.votObligatoriu)setTimeout(()=>refresh(true),0);
   if(!j.ok){const e=new Error(j.error||'Eroare necunoscută.');e.extra=j;throw e;}
   if(j.aviz)toast(j.aviz,'err');
   if(j.revot)toast('Materialul s-a schimbat: votul a repornit de la zero');
@@ -149,7 +150,7 @@ const me=()=>D.user;
 
 const isMgr=()=>D.canManage;
 
-const canEditTask=t=>isMgr()||(t.membri||[]).some(m=>m.email===me().email)||t.respEmail===me().email||(!t.respEmail&&normTight(me().functie)===normTight(t.respFunctie))||(!!normTight(me().dept)&&normTight(me().dept)===normTight(t.dept))||(t.tip==='Sidequest_PR'&&D.isPrMgr);
+const canEditTask=t=>t.tip!=='Vot_Varianta'&&(isMgr()||(t.membri||[]).some(m=>m.email===me().email)||t.respEmail===me().email||(!t.respEmail&&normTight(me().functie)===normTight(t.respFunctie))||(!!normTight(me().dept)&&normTight(me().dept)===normTight(t.dept))||(t.tip==='Sidequest_PR'&&D.isPrMgr));
 
 const canProiecte=()=>isMgr()||normTight(me().dept).includes('proiecte');
 
@@ -189,7 +190,7 @@ const badge=s=>`<span class="badge ${STATUS_CLS[s]||''}">${esc(s)}</span>`;
 
 const isActiveVote=v=>!String(v.decizie).startsWith('[');
 
-const myVote=id=>D.votes.find(v=>v.idTask===id&&isActiveVote(v)&&String(v.email).toLowerCase()===me().email);
+const myVote=id=>{const t=taskById(id);if(t&&t.tip==='Vot_Varianta')return t.alegerea;return D.votes.find(v=>v.idTask===id&&isActiveVote(v)&&String(v.email).toLowerCase()===me().email);};
 
 const field=(l,inner,cls)=>`<label class="f ${cls||''}"><span>${l}</span>${inner}</label>`;
 
@@ -225,6 +226,7 @@ function renderApp(){
   <nav class="toptabs">${TABS.map(([k,l])=>`<button class="${view===k?'on':''}" data-act="nav" data-v="${k}">${l}${cnt[k]?`<span class="cnt">${cnt[k]}</span>`:''}</button>`).join('')}</nav>
   <nav class="botnav">${TABS.map(([k,l])=>`<button class="${view===k?'on':''}" data-act="nav" data-v="${k}"><span class="ic">${TAB_ICONS[k]}</span>${l}${cnt[k]?`<span class="cnt">${cnt[k]}</span>`:''}</button>`).join('')}</nav>
   <main id="view">${VIEWS[view]()}</main><div class="foot"><span class="dot"></span>${D._dinCache?'Se actualizează…':'Sincronizat '+esc(D.serverTime)} · API v${esc(D.apiVersion)}</div>`;
+  blocheaza();
 }
 
 function taskRow(t,showEv){
@@ -247,7 +249,7 @@ const ago=ms=>{if(!ms)return '';const m=Math.floor((Date.now()-ms)/60000);if(m<1
 
 const seenKey=()=>'uso_seen_'+me().email;
 
-const myNew=()=>D.tasks.filter(t=>t.respEmail===me().email&&t.alocatLa&&!CLOSED.includes(t.status));
+const myNew=()=>D.tasks.filter(t=>!eAutomat(t)&&t.respEmail===me().email&&t.alocatLa&&!CLOSED.includes(t.status));
 
 // „dd.MM.yyyy HH:mm” (ora României) → ms, la sfârșitul minutului
 const roMs=s=>{const m=String(s||'').match(/^(\d\d)\.(\d\d)\.(\d{4}) (\d\d):(\d\d)/);if(!m)return 0;
@@ -262,7 +264,7 @@ const myFeedback=()=>{
     .filter(x=>taskById(x.id)).sort((a,b)=>b.la-a.la).slice(0,20);
 };
 
-const unread=()=>{const s=Number(localStorage.getItem(seenKey())||0);return myNew().filter(t=>t.alocatLa>s).length+myFeedback().filter(x=>x.la>s).length;};
+const unread=()=>{const s=Number(localStorage.getItem(seenKey())||0);return myNew().filter(t=>t.alocatLa>s).length+myFeedback().filter(x=>x.la>s).length+(rezumatNou()?1:0)+voturiObligatorii().length;};
 
 const hsh=s=>{let h=0;for(const c of String(s))h=(h*31+c.charCodeAt(0))>>>0;return h;};
 
@@ -317,9 +319,10 @@ function notifModal(){
   const s=Number(localStorage.getItem(seenKey())||0);
   const rows=myNew().sort((a,b)=>b.alocatLa-a.alocatLa);
   const fb=myFeedback();
-  return `<h1>Notificări</h1>${fb.length?`<h3>Mesaje și feedback</h3>${fb.map(x=>`<div class="nrow ${x.la>s?'new':''}" data-act="openTask" data-id="${esc(x.id)}"><div><b>${esc(taskById(x.id).titlu)}</b><div class="small">${esc(x.cine)}: ${esc(x.text)}</div></div><small>${ago(x.la-59000)}</small></div>`).join('')}<h3>Task-uri</h3>`:''}<p class="muted small">Task-urile primite de ${esc(me().functie)}, cele mai noi primele.</p>
+  const vot=votePending(),rez=rezumatHtml();
+  return `<h1>Notificări</h1>${vot.length?`<h3 style="margin-top:0">Votează</h3>${vot.map(x=>`<div class="nrow ${x.votPana&&x.votPana<Date.now()?'new':''}" data-act="openTask" data-id="${esc(x.id)}"><div><b>Votează: ${esc(x.titlu)}</b><div class="muted small">${esc(TIP_LABEL[x.tip]||x.tip)} ${eticheteVot(x)}</div></div><small>${votPanaHtml(x)}</small></div>`).join('')}`:''}${rez}${fb.length?`<h3>Mesaje și feedback</h3>${fb.map(x=>`<div class="nrow ${x.la>s?'new':''}" data-act="openTask" data-id="${esc(x.id)}"><div><b>${esc(taskById(x.id).titlu)}</b><div class="small">${esc(x.cine)}: ${esc(x.text)}</div></div><small>${ago(x.la-59000)}</small></div>`).join('')}<h3>Task-uri</h3>`:''}<p class="muted small">Task-urile primite de ${esc(me().functie)}, cele mai noi primele. Cele create automat la evenimente apar în rezumatul zilei.</p>
   ${rows.length?rows.map(x=>`<div class="nrow ${x.alocatLa>s?'new':''}" data-act="openTask" data-id="${esc(x.id)}"><div><b>${esc(x.titlu)}</b><div class="muted small">${esc(evName(x.idEv))} · ${badge(x.status)}</div></div><small>⏱ primit ${ago(x.alocatLa)}</small></div>`).join(''):'<div class="empty">Nu ai task-uri noi.</div>'}
-  <p class="muted small">Primești și email la task-uri noi, cereri de modificare și mesaje.</p>`;
+`;
 }
 
 
@@ -370,7 +373,7 @@ let kbDrag=null;
 
 /* ---------- timp real (polling) ---------- */
 setInterval(()=>{
-  if(!token||!D||modal||document.hidden)return;
+  if(!token||!D||modal||document.hidden||DICT)return;
   const a=document.activeElement;if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))return;
   refresh(true);
 },30000);
@@ -381,7 +384,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&token&&D&
 let vcDrag=null;
 document.addEventListener('pointerdown',e=>{
   const card=e.target.closest('.votecard');
-  if(!card||e.target.closest('a,button,iframe,.vc-tap,.vc-dots'))return;
+  if(!card||e.target.closest('a,button,iframe,video,.vc-tap,.vc-dots'))return;
   vcDrag={card,x0:e.clientX,y0:e.clientY,dx:0};
   card.setPointerCapture(e.pointerId);
 });
@@ -430,6 +433,6 @@ Object.assign(ACTIONS, {
  nav(el){view=el.dataset.v;MORE_OPEN=false;localStorage.setItem('uso_view',view);renderApp();},
  toggleMore(){MORE_OPEN=!MORE_OPEN;renderApp();},
  refresh(el){MORE_OPEN=false;return run(el,()=>refresh());},
- openNotif(){MORE_OPEN=false;openModal({type:'notif'});localStorage.setItem(seenKey(),String(Date.now()));renderApp();},
+ openNotif(){MORE_OPEN=false;openModal({type:'notif'});localStorage.setItem(seenKey(),String(Date.now()));if(oraAcum()>=8)localStorage.setItem(rezKey(),D.todayStr);renderApp();},
  closeModal(){closeModalAnimated();},
 });

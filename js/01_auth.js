@@ -31,7 +31,7 @@ async function afterLogin(r){
   await refresh();
 }
 
-function localLogout(){token='';localStorage.removeItem('uso_token');localStorage.removeItem('uso_cache');D=null;L.sent=false;showLogin();}
+function localLogout(){token='';localStorage.removeItem('uso_token');localStorage.removeItem('uso_cache');D=null;L.sent=false;blocheaza();showLogin();}
 
 /* ---------- date ---------- */
 
