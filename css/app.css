@@ -1,10 +1,12 @@
-@font-face{font-family:Inter;font-style:normal;font-display:swap;font-weight:100 900;src:url(inter-latin-ext.woff2) format("woff2");unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C4,U+2113,U+2C60-2C7F,U+A720-A7FF}
-@font-face{font-family:Inter;font-style:normal;font-display:swap;font-weight:100 900;src:url(inter-latin.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:Cinzel;font-style:normal;font-display:swap;font-weight:400 900;src:url(cinzel-latin-ext.woff2) format("woff2");unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C4,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:Cinzel;font-style:normal;font-display:swap;font-weight:400 900;src:url(cinzel-latin.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:"Source Serif 4";font-style:normal;font-display:swap;font-weight:400 700;size-adjust:106%;src:url(serif-latin-ext.woff2) format("woff2");unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C4,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:"Source Serif 4";font-style:normal;font-display:swap;font-weight:400 700;size-adjust:106%;src:url(serif-latin.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
 /* Valorile comune: culori, raze (8, 14, rotund), umbre, durate și curbe. Temele schimbă doar valorile. */
 :root{--r1:8px;--r2:14px;--r3:999px;--sh1:0 2px 6px rgba(10,6,0,.3);--sh2:0 6px 16px rgba(10,6,0,.36);--sh3:0 16px 40px rgba(10,6,0,.5);--t1:120ms;--t2:200ms;--t3:320ms;--in:cubic-bezier(.2,.8,.2,1);--out:cubic-bezier(.4,0,1,1);--spring:cubic-bezier(.34,1.56,.64,1);--panel3:#2e261d;--bd-soft:rgba(255,235,200,.09);--field:#120f0b;--field-bd:#7d6d53;--gold-bg:rgba(255,219,88,.12);--focus:#ffdb58;--licar:rgba(255,235,200,.07);--ok-bg:#16301f;--ok-bd:#2f6a4c;--bad-bg:#3a1d1d;--bad-bd:#7a3030;--warn-bg:#3a2511}
 :root{--bg:#12100d;--panel:#1c1813;--panel2:#241e17;--bd:#35291c;--gold:#ffdb58;--gold2:#ffe48a;--tx:#f3ead9;--mu:#a39880;--ok:#4cc38a;--bad:#ef6b6b;--blue:#6aa8ff;--vio:#b58cff}
 *{box-sizing:border-box}
-html,body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.5 Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+html,body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.5 "Source Serif 4",Georgia,serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
 body{min-height:100vh;background:radial-gradient(1200px 500px at 80% -10%,#2a1f0f 0%,transparent 60%),var(--bg)}
 a{color:var(--gold2)}
 button,input,select,textarea{font:inherit;color:inherit}
@@ -345,6 +347,9 @@ main.intra .nr b.z{animation:cifra var(--t2) var(--in) both}
 /* Acasă: salut și grilă */
 .salut{margin:4px 0 16px}
 .salut h1{font-size:28px;line-height:1.15;margin:0;font-weight:650;letter-spacing:-.02em}
+/* Titlurile mari: Cinzel, în stilul literelor din logo (OFL). Restul textului: Source Serif 4 (OFL), făcut pentru ecran. */
+.salut h1,.login h1,.tp,.mdl-cap h1,.nr b.z{font-family:Cinzel,Georgia,serif;font-weight:700;letter-spacing:.01em}
+.tp{font-size:20px;line-height:1.2}
 .salut p{margin:4px 0 0;color:var(--mu)}
 .bento{display:grid;gap:16px;grid-template-columns:repeat(4,minmax(0,1fr));margin-bottom:24px}
 .b-azi{grid-column:span 2;grid-row:span 2}
@@ -423,6 +428,7 @@ input.pin{letter-spacing:.4em;text-align:center;font-size:28px!important;padding
 @media(max-width:700px){
   main{padding:16px}
   .btn.moreBtn{display:inline-flex}
+  .calhd .tp{font-size:16px;white-space:nowrap}
   .arow{flex-wrap:wrap}.arow .grow{flex:1 1 200px}.arow .acts{flex-wrap:wrap}
   .top{flex-wrap:nowrap;gap:8px;padding:8px 16px}.top img{height:28px}
   .who{flex:1 1 0;min-width:0;text-align:left}.who b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
