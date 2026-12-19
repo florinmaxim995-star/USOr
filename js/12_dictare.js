@@ -9,7 +9,7 @@ if(Recunoastere)(function(){
 .mic-w,label.f>span.mic-w{position:relative;display:block;min-width:0;font-size:inherit;color:inherit;margin:0;text-transform:none;letter-spacing:normal}
 .row>.mic-w{flex:1 1 180px}
 .mic-w>input,.mic-w>textarea{padding-right:42px}
-.mic{position:absolute;right:5px;top:4px;width:32px;height:32px;border:0;border-radius:8px;background:transparent;cursor:pointer;font-size:16px;line-height:32px;padding:0;text-align:center}
+.mic{position:absolute;right:5px;top:4px;width:32px;height:32px;border:0;border-radius:var(--r1);background:transparent;cursor:pointer;font-size:16px;line-height:32px;padding:0;text-align:center}
 .mic:hover{background:var(--panel2)}
 .mic.on{background:#dc2626;animation:micp 1.2s infinite}
 @keyframes micp{50%{opacity:.55}}
@@ -21,7 +21,7 @@ if(Recunoastere)(function(){
     const activ=document.activeElement;
     $$('textarea,input',rad).filter(bun).forEach(el=>{
       const w=document.createElement('span');w.className='mic-w';el.replaceWith(w);w.append(el);
-      const b=document.createElement('button');b.type='button';b.className='mic';b.textContent='🎤';b.setAttribute('aria-label','Dictează');
+      const b=document.createElement('button');b.type='button';b.className='mic';b.innerHTML=ic('mic');b.setAttribute('aria-label','Dictează');
       b.title='Dictează. În Chrome, sunetul ajunge la Google ca să fie transformat în text; noi păstrăm doar textul.';w.append(b);
     });
     if(activ&&activ!==document.activeElement&&activ.isConnected&&activ!==document.body)activ.focus({preventScroll:true}); // mutarea în pagină pierde focusul

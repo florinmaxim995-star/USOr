@@ -4,7 +4,7 @@
 
 const API='https://script.google.com/macros/s/AKfycbzkFqqI1Hr7TKTNw5bQhuzlIIv9_IEsTr76NWbARof8SkwD3dL2uECIh86oTLrJYjhQ/exec';
 
-const LOGO_ICON='data:image/png;base64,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', LOGO_WIDE='data:image/png;base64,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';
+const LOGO_ICON='img/logo.png', LOGO_WIDE='img/logo-lat.png', LOGO_WIDE_NEGRU='img/logo-lat-negru.png';
 
 const CLOSED=['Arhivat','Aprobat','Finalizat','Respins'];
 
@@ -45,6 +45,8 @@ const app=$('#app');
 let token=localStorage.getItem('uso_token')||'';
 
 let D=null, view=localStorage.getItem('uso_view')||'dash', modal=null;
+// Scurtăturile aplicației instalate deschid direct o pagină: ?v=tasks
+{const v=new URLSearchParams(location.search).get('v');if(['dash','events','cal','tasks','votes','team'].includes(v)){view=v;history.replaceState(null,'',location.pathname);}}
 
 let F={q:'',status:'',dept:'',ev:'',mine:false,scope:'',functie:''}, showArch=false, TM=localStorage.getItem('uso_tm')||(window.innerWidth<700?'list':'board'), EVB=localStorage.getItem('uso_evb')||'board', MORE_OPEN=false, EXPANDED_EVS=new Set(), VC_REJECT_OPEN=false;
 
@@ -114,14 +116,18 @@ let _dataFresh=false;
 async function api(action,payload){
   _dataFresh=false;
   if(D&&D.impersonating&&!['getData','getArchivedTasks','markOpened','logout'].includes(action))throw new Error('Ești în „Vezi ca”, unde poți doar să te uiți. Revino la contul tău sau intră direct în contul acela.');
-  const res=await fetch(API,{method:'POST',redirect:'follow',body:JSON.stringify(Object.assign({action,token},payload||{}))});
+  // O mutare care încă se poate anula pleacă înaintea oricărei alte salvări
+  if(ASTEPT&&!['getData','getArchivedTasks','markOpened'].includes(action)){await ASTEPT.trimite();_dataFresh=false;}
+  const body=JSON.stringify(Object.assign({action,token},payload||{}));let res;
+  try{res=await fetch(API,{method:'POST',redirect:'follow',body,keepalive:document.hidden&&body.length<60000});}
+  catch(e){throw new Error('Nu am putut ajunge la server. Verifică internetul și încearcă din nou.');}
   let j; try{j=await res.json();}catch(e){throw new Error('Răspuns invalid de la server.');}
   if(j.authError){localLogout();throw new Error(j.error||'Sesiune expirată.');}
   if(j.votObligatoriu)setTimeout(()=>refresh(true),0);
   if(!j.ok){const e=new Error(j.error||'Eroare necunoscută.');e.extra=j;throw e;}
   if(j.aviz)toast(j.aviz,'err');
   if(j.revot)toast('Materialul s-a schimbat: votul a repornit de la zero');
-  if(j.data){D=j.data;_dataFresh=true;salveazaCache();renderApp();if(modal)renderModal();}
+  if(j.data){D=j.data;if(ASTEPT)ASTEPT.reaplica();_dataFresh=true;salveazaCache();renderApp();if(modal)renderModal();}
   return j;
 }
 
@@ -138,9 +144,26 @@ function dinCache(){
   return false;
 }
 
-function toast(msg,type){const t=document.createElement('div');t.className='toast'+(type==='err'?' err':'');t.textContent=msg;$('#toasts').append(t);setTimeout(()=>t.remove(),type==='err'?6000:3000);}
+function toast(msg,type,act){
+  const t=document.createElement('div');t.className='toast'+(type==='err'?' err':'');if(type==='err')t.setAttribute('role','alert');
+  const s=document.createElement('span');s.textContent=msg;t.append(s);
+  if(act){const b=document.createElement('button');b.type='button';b.textContent=act.label;b.onclick=()=>{t.remove();act.fn();};t.append(b);}
+  $('#toasts').append(t);setTimeout(()=>t.remove(),act?act.ms:type==='err'?6000:3000);return t;
+}
 
-async function run(btn,fn){if(btn)btn.disabled=true;try{await fn();}catch(e){toast(e.message||'Eroare','err');}finally{if(btn&&btn.isConnected)btn.disabled=false;}}
+// Schimbarea se vede pe loc; pleacă spre server după câteva secunde, timp în care se poate anula
+let UNDO_MS=5000, ASTEPT=null;
+function cuAnulare(text,trimite,anuleaza,reaplica){
+  if(!UNDO_MS)return trimite().then(r=>{if(r)toast(text);return r;});
+  if(ASTEPT)ASTEPT.trimite();
+  const a={reaplica,trimite(){clearTimeout(a.t);if(ASTEPT===a)ASTEPT=null;a.el.remove();return a.p||(a.p=trimite());}};
+  a.el=toast(text,'',{label:'Anulează',ms:UNDO_MS+1000,fn(){if(a.p)return;clearTimeout(a.t);if(ASTEPT===a)ASTEPT=null;anuleaza();}});
+  a.t=setTimeout(a.trimite,UNDO_MS);ASTEPT=a;
+}
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&ASTEPT)ASTEPT.trimite();});
+addEventListener('pagehide',()=>{if(ASTEPT)ASTEPT.trimite();});
+
+async function run(btn,fn){if(btn){btn.disabled=true;btn.setAttribute('aria-busy','true');}try{await fn();}catch(e){toast(e.message||'Eroare','err');}finally{if(btn&&btn.isConnected){btn.disabled=false;btn.removeAttribute('aria-busy');}}}
 
 function vals(root){const o={};$$('[name]',root).forEach(i=>{if(i.type==='radio'){if(i.checked)o[i.name]=i.value;}else if(i.type==='checkbox')o[i.name]=i.checked;else if(i.type!=='file')o[i.name]=i.value;});return o;}
 
@@ -203,7 +226,7 @@ const linkA=(u,l)=>u?`<a href="${safeUrl(u)}" target="_blank" rel="noopener nore
 /* ---------- LOGIN ---------- */
 
 async function refresh(silent){
-  try{const r=await api('getData');if(!_dataFresh){D=r;salveazaCache();}renderApp();renderModal();}
+  try{const r=await api('getData');if(!_dataFresh){D=r;if(ASTEPT)ASTEPT.reaplica();salveazaCache();}renderApp();renderModal();}
   catch(e){if(!silent)toast(e.message,'err');}
 }
 
@@ -211,32 +234,44 @@ async function refresh(silent){
 
 const TABS=[['dash','Acasă'],['events','Evenimente'],['tasks','Task-uri'],['votes','Voturi'],['team','Echipă']];
 
-const TAB_ICONS={dash:'🏠',events:'📅',tasks:'✅',votes:'🗳️',team:'👥'};
+const TAB_ICONS={dash:ic('house'),events:ic('calendar-days'),tasks:ic('list-checks'),votes:ic('vote'),team:ic('users')};
 
+// Elementul pe care era focusul se regăsește după redesenare, ca tastatura să nu piardă locul
+const cheieFocus=rad=>{const a=document.activeElement;return a&&rad.contains(a)&&a.dataset&&a.dataset.act?'[data-act]'+Object.entries(a.dataset).map(([k,v])=>`[data-${k.replace(/[A-Z]/g,c=>'-'+c.toLowerCase())}="${CSS.escape(v)}"]`).join(''):'';};
+const puneFocus=(rad,cheie)=>{const e=cheie&&$(cheie,rad);if(e)e.focus({preventScroll:true});};
+// Sub fereastră sau sub votul obligatoriu, restul paginii nu primește focus
+function starePagina(){const lock=!!$('#votlock');$('#app').toggleAttribute('inert',lock||!!modal);$('#modal').toggleAttribute('inert',lock);}
+
+// Forma paginii, cât vin datele
+const schelet=()=>`<div class="top"><div class="sk" style="width:104px;height:38px"></div><div class="sk" style="width:40px;height:40px;margin-left:auto"></div></div><main aria-busy="true" aria-label="Se încarcă"><div class="sk" style="width:55%;height:32px;margin:8px 0 24px"></div><div class="bento"><div class="sk b-azi" style="min-height:280px"></div>${'<div class="sk" style="min-height:128px"></div>'.repeat(4)}</div></main>`;
+
+let ECRAN='';
 function renderApp(){
   if(!D)return;
+  const foc=cheieFocus(app),tabla=$('.board',app),scr=tabla?tabla.scrollLeft:0,schimbat=ECRAN!==view;ECRAN=view;
   if(view==='sq')view='tasks';
   const cnt={votes:D.kpi.inVote+(D.signerSlot==='VPI'?D.kpi.pendingProposals||0:0)};
-  app.innerHTML=`${D.impersonating?`<div class="imperbar">👁 Vezi ca <b>${esc(me().nume)}</b> (${esc(me().functie)}) — doar vizualizare <button class="btn sm ghost" data-act="stopImpersonate">Revino la contul tău</button></div>`:''}
-  ${(D.claims||[]).length?`<div class="imperbar">🔑 ${D.claims.length===1?'O cerere de acces așteaptă':D.claims.length+' cereri de acces așteaptă'} aprobarea ta <button class="btn sm ghost" data-act="openClaims">Vezi</button></div>`:''}
-  <header class="top"><img src="${LOGO_WIDE}" alt="USO"><div class="who"><b>${nameTag(me().nume)}</b><small>${esc(me().functie)}${me().dept?' · '+esc(me().dept):''}</small></div>
-  <button class="btn ghost sm bell pin" data-act="openNotif" title="Notificări">🔔${unread()?`<b class="bdg">${unread()}</b>`:''}</button>${D.canAdminUsers?'<button class="btn ghost sm pin" data-act="openAdmin" title="Panou admin">⚙️</button>':''}
-  <button class="btn ghost sm moreBtn" data-act="toggleMore" title="Meniu">⋯</button>
-  <div class="hact${MORE_OPEN?' show':''}"><button class="btn ghost sm" data-act="refresh" title="Reîncarcă">⟳<span class="lbl"> Reîncarcă</span></button>${D.canImpersonate&&!D.impersonating?'<button class="btn ghost sm" data-act="openImpersonate" title="Vezi ca altă funcție">👁 Vezi ca</button>':''}<button class="btn ghost sm" data-act="openAccount">Cont</button><button class="btn ghost sm" data-act="logout">Ieșire</button></div></header>
-  <nav class="toptabs">${TABS.map(([k,l])=>`<button class="${view===k?'on':''}" data-act="nav" data-v="${k}">${l}${cnt[k]?`<span class="cnt">${cnt[k]}</span>`:''}</button>`).join('')}</nav>
-  <nav class="botnav">${TABS.map(([k,l])=>`<button class="${view===k?'on':''}" data-act="nav" data-v="${k}"><span class="ic">${TAB_ICONS[k]}</span>${l}${cnt[k]?`<span class="cnt">${cnt[k]}</span>`:''}</button>`).join('')}</nav>
-  <main id="view">${VIEWS[view]()}</main><div class="foot"><span class="dot"></span>${D._dinCache?'Se actualizează…':'Sincronizat '+esc(D.serverTime)} · API v${esc(D.apiVersion)}</div>`;
-  blocheaza();
+  app.innerHTML=`${D.impersonating?`<div class="imperbar">${ic('eye')} Vezi ca <b>${esc(me().nume)}</b> (${esc(me().functie)}) — doar vizualizare <button class="btn sm ghost" data-act="stopImpersonate">Revino la contul tău</button></div>`:''}
+  ${(D.claims||[]).length?`<div class="imperbar">${ic('key-round')} ${D.claims.length===1?'O cerere de acces așteaptă':D.claims.length+' cereri de acces așteaptă'} aprobarea ta <button class="btn sm ghost" data-act="openClaims">Vezi</button></div>`:''}
+  <div class="offline" role="status">${ic('wifi-off')} Fără internet. Vezi ultimele date; nu se poate salva nimic acum.</div><header class="top"><img src="${logoLat()}" alt="USO"><div class="who"><b>${nameTag(me().nume)}</b><small>${esc(me().functie)}${me().dept?' · '+esc(me().dept):''}</small></div>
+  <button class="btn ghost sm bell pin" data-act="openNotif" title="Notificări" aria-label="Notificări">${ic('bell')}${unread()?`<b class="bdg">${unread()}</b>`:''}</button>${D.canAdminUsers?'<button class="btn ghost sm pin" data-act="openAdmin" title="Panou admin" aria-label="Panou admin">'+ic('settings')+'</button>':''}
+  <button class="btn ghost sm moreBtn" data-act="toggleMore" title="Meniu" aria-label="Meniu">${ic('ellipsis')}</button>
+  <div class="hact${MORE_OPEN?' show':''}"><button class="btn ghost sm" data-act="refresh" title="Reîncarcă" aria-label="Reîncarcă">${ic('refresh-cw')}<span class="lbl"> Reîncarcă</span></button>${D.canImpersonate&&!D.impersonating?'<button class="btn ghost sm" data-act="openImpersonate" title="Vezi ca altă funcție">'+ic('eye')+' Vezi ca</button>':''}<button class="btn ghost sm" data-act="openAccount">Cont</button><button class="btn ghost sm" data-act="logout">Ieșire</button></div></header>
+  <nav class="toptabs" aria-label="Pagini">${TABS.map(([k,l])=>`<button class="${view===k?'on':''}" ${view===k?'aria-current="page"':''} data-act="nav" data-v="${k}">${l}${cnt[k]?`<span class="cnt">${cnt[k]}</span>`:''}</button>`).join('')}</nav>
+  <nav class="botnav" aria-label="Pagini">${TABS.map(([k,l])=>`<button class="${view===k?'on':''}" ${view===k?'aria-current="page"':''} data-act="nav" data-v="${k}"><span class="ic">${TAB_ICONS[k]}</span>${l}${cnt[k]?`<span class="cnt">${cnt[k]}</span>`:''}</button>`).join('')}</nav>
+  <main id="view" class="${schimbat?'intra':''}">${VIEWS[view]()}</main><div class="foot"><span class="dot"></span>${D._dinCache?'Se actualizează…':'Sincronizat '+esc(D.serverTime)} · API v${esc(D.apiVersion)}</div>`;
+  const t2=$('.board',app);if(t2&&!schimbat)t2.scrollLeft=scr;
+  accesibil();puneFocus(app,foc);blocheaza();
 }
 
 function taskRow(t,showEv){
   const completable=canEditTask(t)&&!CLOSED.includes(t.status)&&!VOTABLE.includes(t.tip)&&!CER_DATE.includes(t.tip)&&t.status!=='Propunere';
-  return `<div class="trow" data-act="openTask" data-id="${esc(t.id)}">${completable?`<input type="checkbox" class="rowdone" data-act="quickDone" data-id="${esc(t.id)}" title="Bifează ca finalizat">`:'<span class="rowdone-sp"></span>'}<div class="tmain"><div class="ttl">${esc(t.titlu)}</div>
-  <div class="tmeta">${t.asteapta?`<span>⏳ așteaptă ${esc(t.asteapta)}</span>`:''}${showEv===false?'':`<span>${esc(evName(t.idEv))}</span>`}<span>${esc(t.dept)}</span><span>${t.respNume?esc(t.respNume):'<i>Nealocat</i>'}</span><span class="tag">${esc(TIP_LABEL[t.tip]||t.tip)}</span>${t.alocatLa&&t.respEmail?`<span>⏱ primit ${ago(t.alocatLa)}</span>`:''}</div></div>
+  return `<div class="trow" data-act="openTask" data-id="${esc(t.id)}">${completable?`<input type="checkbox" class="rowdone" aria-label="Bifează ca finalizat" data-act="quickDone" data-id="${esc(t.id)}" title="Bifează ca finalizat">`:'<span class="rowdone-sp"></span>'}<div class="tmain"><div class="ttl">${esc(t.titlu)}</div>
+  <div class="tmeta">${t.asteapta?`<span>${ic('hourglass')} așteaptă ${esc(t.asteapta)}</span>`:''}${showEv===false?'':`<span>${esc(evName(t.idEv))}</span>`}<span>${esc(t.dept)}</span><span>${t.respNume?esc(t.respNume):'<i>Nealocat</i>'}</span><span class="tag">${esc(TIP_LABEL[t.tip]||t.tip)}</span>${t.alocatLa&&t.respEmail?`<span>${ic('clock')} primit ${ago(t.alocatLa)}</span>`:''}</div></div>
   <div class="tside">${badge(t.status)}<span class="dl ${isOverdue(t)?'late':''}">${t.deadData?fmtD(t.deadData)+(t.deadOra?' '+esc(t.deadOra):''):'fără termen'}</span></div></div>`;
 }
 
-const list=(arr,showEv)=>arr.length?arr.map(t=>taskRow(t,showEv)).join(''):'<div class="empty">Nimic de afișat.</div>';
+const list=(arr,showEv)=>arr.length?arr.map(t=>taskRow(t,showEv)).join(''):'<div class="empty">'+ic('check')+'Niciun task aici. Totul e la zi.</div>';
 
 
 let DASH_EDIT=false;
@@ -268,20 +303,22 @@ const unread=()=>{const s=Number(localStorage.getItem(seenKey())||0);return myNe
 
 const hsh=s=>{let h=0;for(const c of String(s))h=(h*31+c.charCodeAt(0))>>>0;return h;};
 
-const rot=id=>((hsh(id)%7)-3)*0.6;
+const rot=id=>((hsh(id)%7)-3)*0.35;
 
 const pcls=s=>'c'+(1+hsh(s)%4);
 
 function closeModalAnimated(){
-  const m=$('.mdl');
+  const m=$('.mdl'),care=modal;
   if(!m){modal=null;renderModal();return;}
   m.classList.add('closing');
-  setTimeout(()=>{modal=null;renderModal();},150);
+  setTimeout(()=>{if(modal===care){modal=null;renderModal();}},150);
 }
 
+let FEREASTRA=null, FOC_INAPOI='';
 function renderModal(){
-  const el=$('#modal');
-  if(!modal){el.classList.add('hide');el.innerHTML='';return;}
+  const el=$('#modal'),noua=modal&&!FEREASTRA,foc=noua?'':cheieFocus(el),inauntru=el.contains(document.activeElement);
+  if(!modal){el.classList.add('hide');el.innerHTML='';if(FEREASTRA){FEREASTRA=null;starePagina();accesibil();puneFocus(app,FOC_INAPOI);}return;}
+  if(noua)FOC_INAPOI=cheieFocus(app);
   let h='';
   try{
     if(modal.type==='task'){const t=taskById(modal.id);if(!t){modal=null;return renderModal();}h=mTask(t);}
@@ -300,8 +337,11 @@ function renderModal(){
     else if(MODALS[modal.type]){h=MODALS[modal.type](modal);if(h==null){modal=null;return renderModal();}}
   }catch(err){console.error(err);h='<p class="err">Eroare la afișare.</p>';}
   const sc=el.scrollTop;
-  el.innerHTML=`<div class="mdl"><button class="x" data-act="closeModal">×</button>${h}</div>`;
-  el.classList.remove('hide');el.scrollTop=sc;
+  el.innerHTML=`<div class="mdl ${noua?'deschide':''}" role="dialog" aria-modal="true" tabindex="-1"><button class="x" data-act="closeModal" aria-label="Închide">${ic('x')}</button>${h}</div>`;
+  const tit=$('h1',el);if(tit)$('.mdl',el).setAttribute('aria-label',tit.textContent);
+  el.classList.remove('hide');el.scrollTop=sc;FEREASTRA=modal;starePagina();
+  accesibil();
+  if(noua)$('.mdl',el).focus({preventScroll:true});else{puneFocus(el,foc);if(inauntru&&!el.contains(document.activeElement))$('.mdl',el).focus({preventScroll:true});}
   const ch=$('.chat',el);if(ch)ch.scrollTop=ch.scrollHeight;
 }
 
@@ -321,7 +361,7 @@ function notifModal(){
   const fb=myFeedback();
   const vot=votePending(),rez=rezumatHtml();
   return `<h1>Notificări</h1>${vot.length?`<h3 style="margin-top:0">Votează</h3>${vot.map(x=>`<div class="nrow ${x.votPana&&x.votPana<Date.now()?'new':''}" data-act="openTask" data-id="${esc(x.id)}"><div><b>Votează: ${esc(x.titlu)}</b><div class="muted small">${esc(TIP_LABEL[x.tip]||x.tip)} ${eticheteVot(x)}</div></div><small>${votPanaHtml(x)}</small></div>`).join('')}`:''}${rez}${fb.length?`<h3>Mesaje și feedback</h3>${fb.map(x=>`<div class="nrow ${x.la>s?'new':''}" data-act="openTask" data-id="${esc(x.id)}"><div><b>${esc(taskById(x.id).titlu)}</b><div class="small">${esc(x.cine)}: ${esc(x.text)}</div></div><small>${ago(x.la-59000)}</small></div>`).join('')}<h3>Task-uri</h3>`:''}<p class="muted small">Task-urile primite de ${esc(me().functie)}, cele mai noi primele. Cele create automat la evenimente apar în rezumatul zilei.</p>
-  ${rows.length?rows.map(x=>`<div class="nrow ${x.alocatLa>s?'new':''}" data-act="openTask" data-id="${esc(x.id)}"><div><b>${esc(x.titlu)}</b><div class="muted small">${esc(evName(x.idEv))} · ${badge(x.status)}</div></div><small>⏱ primit ${ago(x.alocatLa)}</small></div>`).join(''):'<div class="empty">Nu ai task-uri noi.</div>'}
+  ${rows.length?rows.map(x=>`<div class="nrow ${x.alocatLa>s?'new':''}" data-act="openTask" data-id="${esc(x.id)}"><div><b>${esc(x.titlu)}</b><div class="muted small">${esc(evName(x.idEv))} · ${badge(x.status)}</div></div><small>${ic('clock')} primit ${ago(x.alocatLa)}</small></div>`).join(''):'<div class="empty">Nu ai task-uri noi.</div>'}
 `;
 }
 
@@ -357,7 +397,7 @@ document.addEventListener('change',e=>{
   if(t.id==='galImgFile'&&t.files&&t.files[0]){uploadGalleryImageFile(t.files[0]);t.value='';return;}
 });
 
-document.addEventListener('input',e=>{if(e.target.id==='who'){const h=$('#whoh');const q=e.target.value;if(!q){h.textContent='Alege o persoană sau o funcție — o completez pe cealaltă. Lasă gol = nealocat.';return;}const r=resolveWho(q);h.innerHTML=r.u?'✔ <b>'+esc(r.u.functie)+'</b> — '+esc(r.u.nume)+(r.u.dept?' · '+esc(r.u.dept):''):(r.n>1?r.n+' potriviri: '+r.list.slice(0,4).map(u=>esc(u.functie)).join(', ')+'…':'Nicio potrivire încă.');}
+document.addEventListener('input',e=>{if(e.target.id==='who'){const h=$('#whoh');const q=e.target.value;if(!q){h.textContent='Alege o persoană sau o funcție — o completez pe cealaltă. Lasă gol = nealocat.';return;}const r=resolveWho(q);h.innerHTML=r.u?''+ic('check')+' <b>'+esc(r.u.functie)+'</b> — '+esc(r.u.nume)+(r.u.dept?' · '+esc(r.u.dept):''):(r.n>1?r.n+' potriviri: '+r.list.slice(0,4).map(u=>esc(u.functie)).join(', ')+'…':'Nicio potrivire încă.');}
 if(e.target.id==='fq'){F.q=e.target.value;$('#tl').innerHTML=tasksList();}});
 document.addEventListener('submit',e=>{
   const f=e.target.closest('form[data-form]');if(!f)return;e.preventDefault();
@@ -395,16 +435,17 @@ document.addEventListener('pointermove',e=>{
   const like=vcDrag.card.querySelector('.vc-stamp.like'),nope=vcDrag.card.querySelector('.vc-stamp.nope');
   if(like)like.style.opacity=Math.max(0,Math.min(1,dx/90));
   if(nope)nope.style.opacity=Math.max(0,Math.min(1,-dx/90));
+  $$('.vc-val',vcDrag.card).forEach(v=>{v.style.opacity=Math.max(0,Math.min(1,(v.classList.contains('like')?dx:-dx)/160));});
 });
-document.addEventListener('pointercancel',()=>{if(vcDrag){vcDrag.card.style.transform='';$$('.vc-stamp',vcDrag.card).forEach(x=>x.style.opacity=0);vcDrag=null;}});
+document.addEventListener('pointercancel',()=>{if(vcDrag){vcDrag.card.style.transform='';$$('.vc-stamp,.vc-val',vcDrag.card).forEach(x=>x.style.opacity=0);vcDrag=null;}});
 document.addEventListener('pointerup',()=>{
   if(!vcDrag)return;
   const{card,dx}=vcDrag;vcDrag=null;
-  card.style.transition='transform .32s cubic-bezier(.34,1.56,.64,1)';
-  if(dx>120){card.style.transform='translate(700px,-60px) rotate(28deg)';setTimeout(()=>ACTIONS.voteLike(),180);}
-  else if(dx<-120){card.style.transform='translate(0,0) rotate(0)';ACTIONS.voteNope();}
+  if(dx>120){ACTIONS.voteLike();return;}
+  card.style.transition='transform var(--t3) var(--spring)';$$('.vc-stamp,.vc-val',card).forEach(x=>x.style.opacity=0);
+  if(dx<-120){card.style.transform='translate(0,0) rotate(0)';ACTIONS.voteNope();}
   else{card.style.transform='translate(0,0) rotate(0)';}
-  setTimeout(()=>{if(card&&card.style)card.style.transition='';},260);
+  setTimeout(()=>{if(card&&card.style)card.style.transition='';},330);
 });
 
 /* ---------- drag liber pentru post-it-urile de pe Panou (doar când e activat modul „Mută”) ---------- */

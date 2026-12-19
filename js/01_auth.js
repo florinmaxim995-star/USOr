@@ -7,7 +7,7 @@ async function showLogin(){
 }
 
 function drawLogin(){
-  const fsel=`<label class="f"><span>Funcția ta</span><select id="fsel" name="functie">${opts(L.functions,L.functie)}</select></label>`;
+  const fsel=!L.functions.length&&!L.err?'<div class="sk" style="height:44px;margin:0 0 16px" role="status" aria-label="Se încarcă funcțiile"></div>':`<label class="f"><span>Funcția ta</span><select id="fsel" name="functie">${opts(L.functions,L.functie)}</select></label>`;
   const isUnclaimed=L.unclaimed.includes(L.functie);
   let body, showSeg=true;
   if(isUnclaimed&&!L.sent){
@@ -19,19 +19,20 @@ function drawLogin(){
   } else if(!L.sent){
     body=`<form data-form="otpReq">${fsel}<button class="btn" style="width:100%">Trimite cod pe email</button></form>`;
   } else {
-    body=`<form data-form="otpVerify"><p class="muted small">Cod trimis la <b>${esc(L.masked)}</b>. Valabil 10 minute.</p>${field('Cod de 6 cifre','<input name="otp" inputmode="numeric" maxlength="6" autocomplete="one-time-code" autofocus required>')}<button class="btn" style="width:100%">Confirmă</button><div class="row" style="margin-top:10px"><button type="button" class="btn ghost sm" data-act="otpBack">Altă funcție</button></div></form>`;
+    body=`<form data-form="otpVerify"><p class="muted small">Cod trimis la <b>${esc(L.masked)}</b>. Valabil 10 minute.</p>${field('Cod de 6 cifre','<input class="pin" name="otp" inputmode="numeric" maxlength="6" autocomplete="one-time-code" autofocus required>')}<button class="btn" style="width:100%">Confirmă</button><div class="row" style="margin-top:10px"><button type="button" class="btn ghost sm" data-act="otpBack">Altă funcție</button></div></form>`;
   }
-  app.innerHTML=`<div class="login"><div class="box"><img src="${LOGO_ICON}" alt="USO"><h1>USO Management</h1><p class="s">Uniunea Studenților din Oradea</p>
+  const prima=!$('.login.gata');
+  app.innerHTML=`<div class="login gata ${prima?'intra':''}"><div class="box"><img src="${LOGO_ICON}" alt="USO"><h1>USO Management</h1><p class="s">Uniunea Studenților din Oradea</p>
   ${showSeg?`<div class="seg"><button class="${L.mode==='otp'?'on':''}" data-act="loginMode" data-m="otp">Cod pe email</button><button class="${L.mode==='pin'?'on':''}" data-act="loginMode" data-m="pin">PIN</button></div>`:''}
-  ${L.info?`<p class="note">${esc(L.info)}</p>`:''}${L.err?`<p class="err small">${esc(L.err)}</p>`:''}${body}</div></div>`;
+  ${L.info?`<p class="note">${esc(L.info)}</p>`:''}${L.err?`<p class="err small" role="alert">${esc(L.err)}</p>`:''}${body}</div></div>`;
 }
 
 async function afterLogin(r){
   token=r.token;localStorage.setItem('uso_token',token);localStorage.setItem('uso_fn',L.functie);L.err='';L.sent=false;
-  await refresh();
+  app.innerHTML=schelet();await refresh();if(!D&&token)ecranFaraDate();
 }
 
-function localLogout(){token='';localStorage.removeItem('uso_token');localStorage.removeItem('uso_cache');D=null;L.sent=false;blocheaza();showLogin();}
+function localLogout(){token='';localStorage.removeItem('uso_token');localStorage.removeItem('uso_cache');D=null;L.sent=false;ECRAN='';blocheaza();showLogin();}
 
 /* ---------- date ---------- */
 
@@ -47,7 +48,7 @@ function mAccount(){
   <h3>${D.hasPin?'Schimbă PIN-ul':'Setează PIN-ul'}</h3>
   ${!D.hasPin&&!D.pinFresh?'<div class="note">Pentru siguranță, PIN-ul se poate seta doar la maxim 15 minute după autentificarea cu cod pe email. Ieși din cont și intră cu cod.</div>':''}
   <form data-form="setPin">${need?field('PIN curent','<input class="pin" type="password" name="currentPin" inputmode="numeric" maxlength="6" autocomplete="current-password">'):''}${field('PIN nou (exact 6 cifre, fără modele simple)','<input class="pin" type="password" name="pin" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="new-password" required>')}<button class="btn">Salvează PIN-ul</button></form>
-  <p class="muted small">La schimbarea PIN-ului, celelalte sesiuni sunt închise. Dacă ai uitat PIN-ul, intră cu cod pe email și setează unul nou.</p>${typeof temaContHtml==='function'?temaContHtml():''}${typeof meteoContHtml==='function'?meteoContHtml():''}`;
+  <p class="muted small">La schimbarea PIN-ului, celelalte sesiuni sunt închise. Dacă ai uitat PIN-ul, intră cu cod pe email și setează unul nou.</p>${typeof temaContHtml==='function'?temaContHtml():''}${typeof meteoContHtml==='function'?meteoContHtml():''}${instalareContHtml()}`;
 }
 
 
