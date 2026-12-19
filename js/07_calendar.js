@@ -61,7 +61,7 @@ Object.assign(VIEWS,{
   for(let n=1;n<=zile;n++){const z=zi(n),xs=pe(z);if(!xs.length)continue;
     lista+=`<div class="cald ${z===D.todayStr?'azi':''}">${ZILE_LUNGI[new Date(z+'T12:00:00Z').getUTCDay()]}, ${n} ${LUNI[ln-1]}${z===D.todayStr?' · azi':''}</div>${xs.map(x=>calBtn(x,true)).join('')}`;}
   const potSed=(D.meetFor||[]).length>0;
-  return `<div class="calhd"><button class="btn ghost sm" data-act="calLuna" data-n="-1" aria-label="Luna anterioară">${ic('chevron-left')}</button><h2>${LUNI[ln-1][0].toUpperCase()+LUNI[ln-1].slice(1)} ${an}</h2><button class="btn ghost sm" data-act="calLuna" data-n="1" aria-label="Luna următoare">${ic('chevron-right')}</button>${m!==D.todayStr.slice(0,7)?'<button class="btn ghost sm" data-act="calLuna" data-n="0">Azi</button>':''}${potSed?'<button class="btn sm" data-act="newMeeting">+ Ședință</button>':''}</div>
+  return `<div class="calhd"><button class="btn ghost sm" data-act="calLuna" data-n="-1" aria-label="Luna anterioară">${ic('chevron-left')}</button><h2 class="tp">${LUNI[ln-1][0].toUpperCase()+LUNI[ln-1].slice(1)} ${an}</h2><button class="btn ghost sm" data-act="calLuna" data-n="1" aria-label="Luna următoare">${ic('chevron-right')}</button>${m!==D.todayStr.slice(0,7)?'<button class="btn ghost sm" data-act="calLuna" data-n="0">Azi</button>':''}${potSed?'<button class="btn sm" data-act="newMeeting">+ Ședință</button>':''}</div>
   <div class="calf">${Object.entries(CAL_T).filter(([k])=>k!=='sed'||D.meetings).map(([k,c])=>`<button class="${CAL_OFF.has(k)?'off':''}" style="background:${c[1]};color:${c[2]}" data-act="calFiltru" data-k="${k}">${c[0]}</button>`).join('')}</div>
   <div class="calg">${grid}</div><div class="call">${lista||'<div class="empty">Nimic în luna asta.</div>'}</div>`;
  },

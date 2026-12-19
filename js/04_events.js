@@ -150,7 +150,7 @@ function mNewEvent(){
 Object.assign(VIEWS, {
  events(){
   const evs=D.events.filter(e=>showArch||e.status!=='Arhivat').sort((a,b)=>(a.data||'9999').localeCompare(b.data||'9999'));
-  return `<div class="row sec"><h2 class="grow" style="margin:0">Evenimente</h2><label class="small muted"><input type="checkbox" data-act="toggleArch" ${showArch?'checked':''}> arată arhivate</label>${isMgr()?'<button class="btn" data-act="newEvent">+ Eveniment nou</button>':''}</div>
+  return `<div class="row sec"><h2 class="grow tp" style="margin:0">Evenimente</h2><label class="small muted"><input type="checkbox" data-act="toggleArch" ${showArch?'checked':''}> arată arhivate</label>${isMgr()?'<button class="btn" data-act="newEvent">+ Eveniment nou</button>':''}</div>
   ${evs.length?evs.map(evCard).join(''):'<div class="empty">'+ic('calendar-days')+'Niciun eveniment activ.'+(isMgr()?' Creează primul cu „Eveniment nou”.':'')+'</div>'}`;
  },
 });
