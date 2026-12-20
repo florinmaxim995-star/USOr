@@ -1,8 +1,10 @@
 // 02_dashboard.js — Panou (dashboard): post-it-uri pe funcții, feedback la grafici, echipă/team.
 
-function dashPos(){try{return JSON.parse(localStorage.getItem('uso_dashpos')||'{}');}catch(e){return{};}}
+// Telefonul și calculatorul au fiecare așezarea lui: ce e aranjat pe ecran lat nu încape pe unul îngust
+const dashCheie=()=>innerWidth<700?'uso_dashpos_tel':'uso_dashpos';
+function dashPos(){try{return JSON.parse(localStorage.getItem(dashCheie())||'{}');}catch(e){return{};}}
 
-function saveDashPos(p){try{localStorage.setItem('uso_dashpos',JSON.stringify(p));}catch(e){}}
+function saveDashPos(p){try{localStorage.setItem(dashCheie(),JSON.stringify(p));}catch(e){}}
 
 function dashPostits(){
   const rows=D.coordStats||[];
@@ -10,11 +12,15 @@ function dashPostits(){
   const tier=c=>c.count>=6?{cls:'t-red',anim:'an-shake',lbl:'Ești mâncat'}:c.count>=4?{cls:'t-orange',anim:'an-wobble',lbl:'E grele'}:{cls:'t-green',anim:'an-float',lbl:'E bile'};
   const pos=dashPos();
   const lat=Math.min(1140,app.clientWidth-32),cols=Math.max(1,Math.floor(Math.min(840,lat)/168));
-  return `<div class="sec"><div class="hd"><h2>Încărcare pe funcții</h2><button class="btn ${DASH_EDIT?'':'ghost'} sm" data-act="toggleDashEdit">${DASH_EDIT?''+ic('lock-open')+' Gata, blochează':''+ic('hand')+' Mută post-it-urile'}</button></div>
-  <div class="dpgrid" id="dpgrid" style="position:relative;min-height:${Math.ceil(rows.length/cols)*190+40}px">${rows.map((c,i)=>{const tr=tier(c);
-    const p=pos[c.functie]||{x:(i%cols)*172+(hsh(c.email)%23-11),y:Math.floor(i/cols)*178+(hsh(c.functie)%17-8)};
-    const x=Math.max(0,Math.min(p.x,lat-150)); // o poziție aleasă pe calculator rămâne în ecran și pe telefon
-    return `<div class="dpost ${tr.cls} ${tr.anim} ${DASH_EDIT?'editing':''}" style="--rot:${rot(c.email)}deg;position:absolute;left:${x}px;top:${p.y}px;width:150px" ${DASH_EDIT?'':`data-act="teamFilter" data-f="${esc(c.functie)}"`} data-functie="${esc(c.functie)}" title="${esc(c.nume)}${DASH_EDIT?' — trage să-l muți':' — click pentru task-urile acestei funcții'}"><b>${esc(c.functie)}</b><div class="dsub">${esc(c.nume)}</div><div class="dcount">${c.count}</div><div class="dlbl">${tr.lbl}</div></div>`;
+  const loc=rows.map((c,i)=>{
+    const p=pos[c.functie];if(!p)return{x:Math.max(0,Math.min((i%cols)*172+(hsh(c.email)%23-11),lat-DP_LAT)),y:Math.max(0,Math.floor(i/cols)*178+(hsh(c.functie)%17-8))};
+    // Dacă fereastra s-a îngustat între timp, distanțele se micșorează la fel
+    const x=p.lat>DP_LAT+20&&p.lat>lat?p.x*(lat-DP_LAT)/(p.lat-DP_LAT):p.x;
+    return{x:Math.max(0,Math.min(x,lat-DP_LAT)),y:Math.max(0,p.y)};
+  }),inalt=Math.max(Math.ceil(rows.length/cols)*190+40,...loc.map(p=>p.y+190));
+  return `<div class="sec"><div class="hd"><h2>Încărcare pe funcții</h2>${DASH_EDIT&&Object.keys(pos).length?'<button class="btn ghost sm" data-act="dashLaLoc">Așază la loc</button>':''}<button class="btn ${DASH_EDIT?'':'ghost'} sm" data-act="toggleDashEdit">${DASH_EDIT?ic('lock-open')+' Gata, blochează':ic('hand')+' Mută post-it-urile'}</button></div>
+  <div class="dpgrid" id="dpgrid" style="position:relative;min-height:${Math.round(inalt)}px">${rows.map((c,i)=>{const tr=tier(c);
+    return `<div class="dpost ${tr.cls} ${tr.anim} ${DASH_EDIT?'editing':''}" style="--rot:${rot(c.email)}deg;position:absolute;left:${Math.round(loc[i].x)}px;top:${Math.round(loc[i].y)}px;width:${DP_LAT}px" ${DASH_EDIT?'':`data-act="teamFilter" data-f="${esc(c.functie)}"`} data-functie="${esc(c.functie)}" title="${esc(c.nume)}${DASH_EDIT?' — trage să-l muți':' — click pentru task-urile acestei funcții'}"><b>${esc(c.functie)}</b><div class="dsub">${esc(c.nume)}</div><div class="dcount">${c.count}</div><div class="dlbl">${tr.lbl}</div></div>`;
   }).join('')}</div></div>`;
 }
 // Cele mai recente 3 motive de respingere (categorie + observații) de la voturile „Nu e bine” pe
@@ -62,7 +68,9 @@ Object.assign(VIEWS, {
   const stare=[tarzii?`<b>${tarzii===1?'un task întârziat':tarzii+' întârziate'}</b>`:'',azi?`<b>${azi===1?'un task':azi+' task-uri'}</b> cu termen azi`:'',toVote.length?`<b>${toVote.length===1?'un vot':toVote.length+' voturi'}</b> te așteaptă`:''].filter(Boolean).join(' · ');
   const urm=calItems().filter(x=>x.zi>=D.todayStr&&!x.anul).sort((a,b)=>(a.zi+a.ora).localeCompare(b.zi+b.ora)).slice(0,3),ev=evActive().filter(e=>e.data>=D.todayStr)[0];
   const card=(v,ico,cap,nr,rand,cls)=>`<div class="card b-c ${cls||''}" data-act="nav" data-v="${v}"><span class="cap">${ic(ico)} ${cap}</span><b>${nr}</b>${rand}</div>`;
-  return `<div class="salut"><h1>${h>=5&&h<11?'Bună dimineața':h>=18||h<5?'Bună seara':'Bună ziua'}, ${esc(String(eu.nume||'').split(' ')[0])}</h1><p>${ZILE_LUNGI[new Date(D.todayStr+'T12:00:00Z').getUTCDay()]}, ${Number(D.todayStr.slice(8))} ${LUNI[Number(D.todayStr.slice(5,7))-1]}</p></div>
+  const salut=`<div class="salut"><h1>${h>=5&&h<11?'Bună dimineața':h>=18||h<5?'Bună seara':'Bună ziua'}, ${esc(String(eu.nume||'').split(' ')[0])}</h1><p>${ZILE_LUNGI[new Date(D.todayStr+'T12:00:00Z').getUTCDay()]}, ${Number(D.todayStr.slice(8))} ${LUNI[Number(D.todayStr.slice(5,7))-1]}${vremeHtml()}</p></div>`;
+  if(simplu())return dashSimplu(salut);
+  return `${salut}${ajutorHtml('dash')}
   ${!D.hasPin?`<div class="note">Nu ai PIN setat. Poți intra mai rapid cu PIN în loc de cod pe email. <button class="btn sm" data-act="openAccount" style="margin-left:8px">Setează PIN</button></div>`:''}${instalareAcasaHtml()}
   <div class="bento">
    <section class="card b-azi"><h2>Azi</h2><p class="stare">${stare||'Nimic urgent azi.'}</p><h3 style="margin:0 0 4px">Task-urile mele</h3>${list(mine.slice(0,6))}${mine.length>6?`<button class="btn ghost sm" style="margin-top:8px" data-act="taskMele">Vezi toate cele ${mine.length}</button>`:''}</section>
@@ -77,12 +85,13 @@ Object.assign(VIEWS, {
  },
  team(){
   const grup={};D.coordStats.forEach(c=>{(grup[c.dept||'Conducere']=grup[c.dept||'Conducere']||[]).push(c);});
-  return '<h2 class="tp" style="margin:0 0 16px">Echipa</h2>'+Object.keys(grup).sort((a,b)=>(b==='Conducere')-(a==='Conducere')||a.localeCompare(b,'ro')).map(g=>`<div class="sec"><div class="hd"><h2>${esc(g)}</h2><span class="muted small">${grup[g].length}</span></div><div class="grid">${grup[g].map(c=>`<div class="card team-card" data-act="teamFilter" data-f="${esc(c.functie)}"><div style="display:flex;gap:12px;align-items:center"><span class="av" style="background:${culoareDept(g)}" aria-hidden="true">${esc(initiale(c.nume))}</span><div style="min-width:0"><b>${esc(c.nume)}</b><div><span class="pas" style="background:${culoareDept(g)}">${esc(c.functie)}</span></div></div></div>
+  return '<h2 class="tp" style="margin:0 0 16px">Echipa</h2>'+locEchipaHtml()+Object.keys(grup).sort((a,b)=>(b==='Conducere')-(a==='Conducere')||a.localeCompare(b,'ro')).map(g=>`<div class="sec"><div class="hd"><h2>${esc(g)}</h2><span class="muted small">${grup[g].length}</span></div><div class="grid">${grup[g].map(c=>`<div class="card team-card" data-act="teamFilter" data-f="${esc(c.functie)}"><div style="display:flex;gap:12px;align-items:center"><span class="av" style="background:${culoareDept(g)}" aria-hidden="true">${esc(initiale(c.nume))}</span><div style="min-width:0"><b>${esc(c.nume)}</b><div><span class="pas" style="background:${culoareDept(g)}">${esc(c.functie)}</span></div></div></div>
   <div class="row" style="margin:12px 0 8px"><span class="badge s-prog">${c.count} active</span><span class="badge s-ok">${c.doneCount} finalizate</span></div>${c.journalUrl?linkA(c.journalUrl,'Jurnal activitate'):'<span class="muted small">Fără jurnal încă</span>'}</div>`).join('')}</div></div>`).join('');
  }
 });
 
 Object.assign(ACTIONS, {
+ dashLaLoc(){localStorage.removeItem(dashCheie());renderApp();},
  toggleDashEdit(){DASH_EDIT=!DASH_EDIT;renderApp();},
  taskMele(){F.mine=true;F.scope=F.functie=F.dept=F.ev=F.status='';TM='list';view='tasks';localStorage.setItem('uso_view',view);renderApp();},
  teamFilter(el){F.functie=el.dataset.f;F.scope='';F.dept='';F.ev='';F.mine=false;view='tasks';localStorage.setItem('uso_view',view);renderApp();},
