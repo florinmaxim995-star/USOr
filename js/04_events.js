@@ -37,7 +37,7 @@ function evCard(e){
 // Secțiuni pliabile pe pagina evenimentului; ce deschide omul rămâne deschis
 const SECT={};
 document.addEventListener('toggle',e=>{const k=e.target.dataset&&e.target.dataset.sect;if(k)SECT[k]=e.target.open;},true);
-const sect=(k,titlu,html,deschis)=>html.trim()?`<details class="sect" data-sect="${k}" ${(SECT[k]===undefined?deschis:SECT[k])?'open':''}><summary>${titlu}${ic('chevron-down')}</summary><div>${html}</div></details>`:'';
+const sect=(k,titlu,html,deschis)=>html.trim()?`<details class="sect" data-sect="${k}" ${(SECT[k]===undefined?(simplu()?k==='taskuri':deschis):SECT[k])?'open':''}><summary>${titlu}${ic('chevron-down')}</summary><div>${html}</div></details>`:'';
 const faraTitlu=h=>h.replace(/^\s*<h3>.*?<\/h3>/,'');
 
 /* ---------- MODALE ---------- */
@@ -104,7 +104,7 @@ function mEvent(e){
    <input type="file" id="upf" aria-label="Fișier" style="max-width:260px"><button class="btn ghost sm" data-act="upload" data-id="${esc(e.id)}">Încarcă fișier</button></div><div class="muted small">PDF, PNG, JPG, DOCX, PPTX, XLSX · max 10 MB</div></div>`:''}`,dep.includes('proiecte'))}
   ${sect('fr','Sponsori (FR)',faraTitlu(sponsoriBox(e)),dep==='fr')}
   ${sect('hr','HR și Promoting',`<div class="small muted">Formular voluntari: ${e.hrFormLink?linkA(e.hrFormLink,'deschide'):'—'} · deschis până la <b>${esc(fmtLimita(e.hrFormLimita))}</b> · voluntari înscriși: <b>${e.hrNrVoluntari==null?'—':e.hrNrVoluntari}</b><br>Promo: <b>${esc(e.promoStatus)}</b>${e.promoData?' · '+fmtD(e.promoData)+' ora '+esc(e.promoOra):''}</div>`,['hr','promoting'].includes(dep))}
-  ${sect('taskuri',`Task-uri (${ts.length})`,`<div class="row" style="margin-bottom:12px"><div class="vtog">${[['board','Tablou'],['list','Listă']].map(([k,l])=>`<button class="${EVB===k?'on':''}" data-act="evbMode" data-m="${k}">${l}</button>`).join('')}</div>${isMgr()&&!arch?`<button class="btn ghost sm" data-act="newTask" data-ev="${esc(e.id)}">+ Task</button>`:''}</div>${EVB==='board'?boardView(ts):list(ts,false)}`,true)}
+  ${sect('taskuri',`Task-uri (${ts.length})`,`<div class="row" style="margin-bottom:12px">${simplu()?'':`<div class="vtog">${[['board','Tablou'],['list','Listă']].map(([k,l])=>`<button class="${EVB===k?'on':''}" data-act="evbMode" data-m="${k}">${l}</button>`).join('')}</div>`}${isMgr()&&!arch?`<button class="btn ghost sm" data-act="newTask" data-ev="${esc(e.id)}">+ Task</button>`:''}</div>${EVB==='board'&&!simplu()?boardView(ts):list(ts,false)}`,true)}
   ${e.anulat?'':sect('arhiva','Închiderea evenimentului',`<p class="muted small" style="margin-top:0">Sunt necesare toate cele trei confirmări.</p>${SLOTS.map(s=>`<span class="chip ${e.confirmari.includes(s)?'on':''}">${e.confirmari.includes(s)?ic('check')+' ':''}${SLOT_LABEL[s]}</span>`).join('')}
   ${!arch&&hasSlot?`<div><button class="btn ${mine?'ghost':''}" style="margin-top:12px" data-act="toggleConfirm" data-id="${esc(e.id)}">${mine?'Retrage confirmarea mea':'Confirm închiderea evenimentului'}</button></div>`:''}
   ${e.linkRaport?`<p>${linkA(e.linkRaport,'Raport final (Google Doc)')}</p>`:''}`,hasSlot||arch)}`;

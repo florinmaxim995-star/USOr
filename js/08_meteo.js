@@ -3,14 +3,14 @@
 // Coordonatele se rotunjesc la ~1 km și nu ajung pe serverul USO.
 
 let METEO=null; // {acum:{cod,zi,vant}, zile:{'AAAA-LL-ZZ':{cod,ploaie,max,min}}, loc}
-const meteoOprit=()=>localStorage.getItem('uso_meteo_off')==='1'||matchMedia('(prefers-reduced-motion: reduce)').matches;
+const meteoOprit=()=>pref('meteo')==='nu';
 
 // Fundalul paginii trece pe <html>, ca animația să se vadă între carduri, sub conținut
 (function(){const s=document.createElement('style');s.textContent='html{background:radial-gradient(1200px 500px at 80% -10%,var(--glow,#2a1f0f) 0%,transparent 60%),var(--bg)}body{background:transparent}';document.head.appendChild(s);})();
 
 async function meteoLoc(){
   const dinOras=async()=>{
-    const oras=(D&&D.orasMeteo)||'';if(!oras)return null;
+    const oras=(D&&D.orasMeteo)||'Oradea'; // fără oraș ales de VPI: orașul asociației
     const k='uso_geo_'+oras.toLowerCase();let c=JSON.parse(localStorage.getItem(k)||'null');
     if(!c){const r=await (await fetch('https://geocoding-api.open-meteo.com/v1/search?count=1&language=ro&name='+encodeURIComponent(oras))).json();
       const x=r&&r.results&&r.results[0];if(!x)return null;c={lat:x.latitude,lon:x.longitude,nume:x.name};localStorage.setItem(k,JSON.stringify(c));}
@@ -32,11 +32,11 @@ async function meteoIa(){
   const loc=await meteoLoc();if(!loc)return;
   const lat=Math.round(loc.lat*100)/100,lon=Math.round(loc.lon*100)/100,key=lat+','+lon;
   const c=JSON.parse(localStorage.getItem('uso_meteo')||'null');
-  if(c&&c.key===key&&Date.now()-c.t<3600000){METEO=c.m;return;}
-  const j=await (await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=weather_code,is_day,wind_speed_10m&daily=weather_code,precipitation_probability_max,temperature_2m_max,temperature_2m_min&timezone=auto&forecast_days=8`)).json();
+  if(c&&c.key===key&&Date.now()-c.t<3600000&&c.m.acum.temp!==undefined){METEO=c.m;return;}
+  const j=await (await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=weather_code,is_day,wind_speed_10m,temperature_2m&daily=weather_code,precipitation_probability_max,temperature_2m_max,temperature_2m_min&timezone=auto&forecast_days=8`)).json();
   if(!j||!j.current||!j.daily)return;
   const zile={};j.daily.time.forEach((z,i)=>{zile[z]={cod:j.daily.weather_code[i],ploaie:j.daily.precipitation_probability_max[i]||0,max:j.daily.temperature_2m_max[i],min:j.daily.temperature_2m_min[i]};});
-  METEO={acum:{cod:j.current.weather_code,zi:j.current.is_day===1,vant:j.current.wind_speed_10m||0},zile,loc:loc.nume};
+  METEO={acum:{cod:j.current.weather_code,zi:j.current.is_day===1,vant:j.current.wind_speed_10m||0,temp:j.current.temperature_2m===undefined?null:j.current.temperature_2m},zile,loc:loc.nume};
   localStorage.setItem('uso_meteo',JSON.stringify({key,t:Date.now(),m:METEO}));
 }
 
@@ -61,11 +61,18 @@ function meteoEvHtml(e){
   return ` · <span title="Prognoza pentru ziua evenimentului (${esc(METEO.loc)})">${METEO_IC[ef]} ${Math.round(z.max)}°${z.ploaie>=30?` · ${z.ploaie}% ${ef==='zapada'?'ninsoare':'ploaie'}`:''}</span>`;
 }
 
+// Vremea de acum, lângă dată, pe Acasă
+const METEO_NUME={soare:'senin',nori:'nori',ploaie:'ploaie',furtuna:'furtună',zapada:'ninsoare',ceata:'ceață',vant:'vânt',stele:'senin'};
+function vremeHtml(){
+  const a=METEO&&METEO.acum;if(!a||meteoOprit()||a.temp==null)return'';const ef=meteoEfect(a);
+  return `<span class="vreme">${ef==='stele'?ic('moon'):METEO_IC[ef]} ${Math.round(a.temp)}°, ${METEO_NUME[ef]}${METEO.loc==='locația ta'?'':' în '+esc(METEO.loc)}</span>`;
+}
+
 /* --- animația: un singur canvas fix, sub tot conținutul --- */
 let MC=null,MX=null,MEF='',MP=[],MRAF=0,MFL=0,MFLT=0;
 const rnd=(a,b)=>a+Math.random()*(b-a);
 function meteoMarime(){if(!MC)return;const r=Math.min(devicePixelRatio||1,1.5);MC.width=innerWidth*r;MC.height=innerHeight*r;MX.setTransform(r,0,0,r,0,0);}
-addEventListener('resize',meteoMarime);
+addEventListener('resize',()=>{meteoMarime();if(MC&&faraMiscare())meteoDeseneaza(MEF,0);});
 
 function meteoAnim(ef){
   if(meteoOprit())ef='';
@@ -79,6 +86,7 @@ function meteoAnim(ef){
   const n={ploaie:Math.min(110,W/9),furtuna:Math.min(130,W/8),zapada:Math.min(140,W/5),nori:5,ceata:3,vant:7,stele:Math.min(80,W/10),soare:0}[ef]|0;
   MP=Array.from({length:n},()=>({x:rnd(0,W),y:rnd(0,H),v:rnd(.5,1),r:rnd(0,1),f:rnd(0,6.28)}));
   MFLT=performance.now()+rnd(5000,12000);
+  if(faraMiscare()){meteoDeseneaza(ef,0);return;} // dispozitivul cere mai puțină mișcare: vremea rămâne, ca imagine fixă
   const pas=t=>{meteoDeseneaza(ef,t);MRAF=requestAnimationFrame(pas);};
   MRAF=requestAnimationFrame(pas);
 }
@@ -121,22 +129,29 @@ function meteoDeseneaza(ef,t){
   }
 }
 
+let METEO_LA=0;
 async function meteoPorneste(){
-  try{await meteoIa();}catch(e){console.warn('Vremea nu s-a putut încărca',e);}
-  meteoAnim(meteoEfect(METEO&&METEO.acum));
-  if(METEO&&D){if(view==='events')renderApp();if(modal&&modal.type==='event')renderModal();}
+  // Ultima vreme cunoscută apare imediat și rămâne dacă serviciul nu răspunde; se reîncearcă după 2 minute
+  if(!METEO){try{const c=JSON.parse(localStorage.getItem('uso_meteo')||'null');if(c&&Date.now()-c.t<43200000)METEO=c.m;}catch(e){}if(METEO)meteoArata();}
+  METEO_LA=Date.now();
+  try{await meteoIa();}catch(e){METEO_LA=Date.now()-3480000;console.warn('Vremea nu s-a putut încărca',e);}
+  meteoArata();
 }
-(function(){const t=setInterval(()=>{if(D){clearInterval(t);meteoPorneste();setInterval(meteoPorneste,3600000);}},700);})();
+function meteoArata(){
+  meteoAnim(meteoEfect(METEO&&METEO.acum));
+  if(METEO&&D){if(view==='events'||view==='dash')renderApp();if(modal&&modal.type==='event')renderModal();}
+}
+const meteoVerifica=()=>{if(D&&!document.hidden&&Date.now()-METEO_LA>3600000)meteoPorneste();};
+setInterval(meteoVerifica,30000);document.addEventListener('visibilitychange',meteoVerifica);
+(function(){const t=setInterval(()=>{if(D){clearInterval(t);meteoPorneste();}},300);})();
 
 // Setarea din Cont
 function meteoContHtml(){
-  const telefon=matchMedia('(prefers-reduced-motion: reduce)').matches;
-  return `<h3>Animații după vreme</h3><label class="citem"><input type="checkbox" id="meteoToggle" ${localStorage.getItem('uso_meteo_off')==='1'?'':'checked'}> Arată vremea în fundal${METEO?` (${esc(METEO.loc)})`:''}</label>
-  ${telefon?'<p class="muted small">Telefonul tău cere mai puțină mișcare, așa că animațiile rămân oprite.</p>':''}
-  <p class="muted small">Vremea vine de la Open-Meteo. Locația ta se folosește doar pe acest dispozitiv${D.orasMeteo?`; dacă nu o dai, se folosește ${esc(D.orasMeteo)}`:''}.</p>`;
+  return `<h3>Vremea</h3><label class="citem"><input type="checkbox" id="meteoToggle" ${pref('meteo')==='nu'?'':'checked'}> Arată vremea, mereu${METEO?` (${esc(METEO.loc)})`:''}</label>
+  ${faraMiscare()?'<p class="muted small">Dispozitivul tău cere mai puțină mișcare, așa că fundalul stă pe loc.</p>':''}
+  <p class="muted small">Vremea vine de la Open-Meteo. Pentru vreme, locația ta se folosește doar pe acest dispozitiv; dacă nu o dai, se folosește ${esc(D.orasMeteo||'Oradea')}.</p>`;
 }
 document.addEventListener('change',e=>{
   if(e.target.id!=='meteoToggle')return;
-  if(e.target.checked)localStorage.removeItem('uso_meteo_off');else localStorage.setItem('uso_meteo_off','1');
-  MEF='-';meteoAnim(meteoEfect(METEO&&METEO.acum));
+  setPref('meteo',e.target.checked?'da':'nu');
 });

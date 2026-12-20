@@ -125,7 +125,7 @@ function boardView(t){
   t=t.filter(x=>showArch||x.status!=='Arhivat').sort(byDead);
   return `<div class="board">${COLS.map(c=>{const items=t.filter(x=>c.st.includes(x.status));
     return `<div class="col" data-col="${c.k}"><h4>${c.t}<i>${items.length}</i></h4>${items.map(postit).join('')||'<div class="muted small" style="padding:16px;text-align:center">Nimic aici.</div>'}</div>`;}).join('')}</div>
-  <p class="muted small" style="margin-top:10px">Trage un post-it între coloane ca să schimbi statusul („Finalizat” închide task-ul). Doar task-urile pe care le poți edita sunt mobile.</p>`;
+  <p class="muted small" style="margin-top:10px">Trage un post-it între coloane ca să schimbi statusul (pe telefon, ține-l apăsat puțin) („Finalizat” închide task-ul). Doar task-urile pe care le poți edita sunt mobile.</p>`;
 }
 
 function funcView(t){
@@ -226,7 +226,7 @@ function mTask(t){
       :t.tip==='Promo_Executie'?`<div data-scope="post">${field('Linkul postării','<input type="url" name="link" value="'+esc(t.link)+'" placeholder="https://instagram.com/…">')}${field('Sau scrie ce s-a făcut','<input name="copy" maxlength="500" value="'+esc(t.copy)+'" placeholder="ex. Am prezentat în 4 amfiteatre">')}<button class="btn" data-act="completeTask">${ic('check')} Promo realizat</button></div>`
       :t.tip==='HR_Formular'||t.tip==='Promo_Planificare'||t.tip==='HR_Nr_Voluntari'?'<button class="btn" data-act="editTask">Completează datele</button>':'';
     const aratCopy=t.copy&&!(pasBox&&(textDeVotat||['Intl_Traducere','Promo_Executie'].includes(t.tip)));
-    edit=`<div class="row" style="justify-content:space-between;align-items:flex-start"><h3 style="margin-top:0">Detalii</h3><div class="row">${quickDoneBtn}${editBtn}</div></div>${extra}${quickLinkBox}${mediaBox}${addMoreBox}${aratCopy?`<p style="white-space:pre-wrap">${esc(t.copy)}</p>`:(extra||pasBox?'':'<p class="muted small">Fără text.</p>')}${pasBox}`;
+    edit=`<div class="row" style="justify-content:space-between;align-items:flex-start"><h3 style="margin-top:0">Detalii</h3><div class="row">${quickDoneBtn}${editBtn}</div></div>${extra}${simplu()&&t.tip==='General'&&quickLinkBox?sect('tlink','Are un link sau o poză de pus la vot?',quickLinkBox,false):quickLinkBox}${mediaBox}${addMoreBox}${aratCopy?`<p style="white-space:pre-wrap">${esc(t.copy)}</p>`:(extra||pasBox?'':'<p class="muted small">Fără text.</p>')}${pasBox}`;
   }
   const eVar=t.tip==='Vot_Varianta';if(eVar)edit=variantaBox(t);
   const mv=myVote(t.id)||{};
@@ -248,11 +248,10 @@ function mTask(t){
   ${t.asteapta?`<div class="note">${ic('hourglass')} Așteaptă ${esc(t.asteapta)}. Te poți pregăti între timp; vezi aici când e gata.</div>`:''}
   <div data-scope="te">${edit}</div>
   ${editing?'':contextBox(t)}
-  ${t.tip==='General'?checklistBox(t,can):''}
-  ${t.tip==='General'?labelsBox(t,can):''}
-  ${t.tip==='General'?membersBox(t,can):''}
+  ${simplu()?`${t.tip==='General'&&(t.checklist||[]).length?checklistBox(t,can):''}${voteBox}${sq}${rej}${chatBox}${sect('tmai','Mai multe',(t.tip==='General'?((t.checklist||[]).length?'':checklistBox(t,can))+labelsBox(t,can)+membersBox(t,can):'')+votesBox,false)}`
+   :`${t.tip==='General'?checklistBox(t,can)+labelsBox(t,can)+membersBox(t,can):''}
   ${(t.tip==='Grafica_PR'&&(D.isPrMgr||isMgr()))?feedbackPostitsHtml(graficaFeedback(t.idEv),'Feedback recent la graficile acestui eveniment'):''}
-  ${voteBox}${votesBox}${sq}${rej}${chatBox}`;
+  ${voteBox}${votesBox}${sq}${rej}${chatBox}`}`;
 }
 
 
@@ -333,73 +332,91 @@ function applyTemplate(id){
   $$('input[name=etichete]').forEach(c=>{c.checked=(tpl.etichete||[]).includes(c.value);});
 }
 
+// De ce nu poate ajunge un task într-o coloană ('' = poate)
+function oprestiMutarea(t,to){
+  if(!canEditTask(t)||CLOSED.includes(t.status))return'Nu poți muta acest task.';
+  if(to.k==='done'&&VOTABLE.includes(t.tip))return'Acest task se finalizează prin vot.';
+  if(to.k==='done'&&CER_DATE.includes(t.tip))return'Deschide task-ul și completează datele cerute.';
+  if(to.k==='vote'&&!VOTABLE.includes(t.tip))return'Doar task-urile cu vot pot ajunge în „La vot”.';
+  if(to.k!=='done'&&to.k!=='vote'&&['HR_Formular','Promo_Planificare','HR_Nr_Voluntari'].includes(t.tip))return'Deschide task-ul pentru a-l modifica.';
+  return'';
+}
 async function kbCommit(id,colKey){
   const t=taskById(id);if(!t)return;const to=COLS.find(x=>x.k===colKey);if(!to)return;
   if(colOf(t.status)===to.k)return;
-  try{
-    if(!canEditTask(t)||CLOSED.includes(t.status))throw new Error('Nu poți muta acest task.');
-    if(to.k==='done'&&VOTABLE.includes(t.tip))throw new Error('Acest task se finalizează prin vot.');
-    if(to.k==='done'&&CER_DATE.includes(t.tip))throw new Error('Deschide task-ul și completează datele cerute.');
-    if(to.k==='vote'&&!VOTABLE.includes(t.tip))throw new Error('Doar task-urile cu vot pot ajunge în „La vot”.');
-    if(to.k!=='done'&&to.k!=='vote'&&['HR_Formular','Promo_Planificare','HR_Nr_Voluntari'].includes(t.tip))throw new Error('Deschide task-ul pentru a-l modifica.');
-  }catch(err){toast(err.message||'Eroare','err');return;}
+  const nu=oprestiMutarea(t,to);if(nu){toast(nu,'err');return;}
   // Post-it-ul rămâne pe loc în coloana nouă; serverul confirmă în fundal, iar la eroare se întoarce
   const status=to.k==='done'?'Finalizat':to.k==='vote'?'La vot':to.set, muta=()=>patchTask(id,x=>{x.status=status;}), snap=muta(), inapoi=()=>patchTask(id,x=>Object.assign(x,snap));
   return cuAnulare(to.k==='done'?'Task finalizat':to.k==='vote'?'Trimis la vot':'Mutat în „'+to.t+'”',
     ()=>bgSync(()=>to.k==='done'?api('completeTask',{idTask:id,link:t.link||'',copy:t.copy||''}):api('updateTask',{idTask:id,status}),inapoi),inapoi,muta);
 }
+// Cu mouse-ul, mutarea începe când tragi; cu degetul, după ce ții apăsat puțin, ca derularea paginii să meargă normal.
+// Se mișcă o copie a post-it-ului, peste pagină: nu o taie marginea tabloului și nu o încurcă derularea.
+const KB_TINE=230;
+let KB_CLICK=0;
 document.addEventListener('pointerdown',e=>{
   const card=e.target.closest('.pi[data-drag="1"]');
-  if(!card||e.target.closest('.pidone'))return;
-  kbDrag={card,board:card.closest('.board'),x0:e.clientX,y0:e.clientY,active:false,pid:e.pointerId,w:card.offsetWidth};
+  if(!card||e.button||e.target.closest('.pidone')||kbDrag&&kbDrag.active)return;
+  if(kbDrag)clearTimeout(kbDrag.ceas);
+  kbDrag={id:card.dataset.id,card,x0:e.clientX,y0:e.clientY,x:e.clientX,y:e.clientY,pid:e.pointerId,deget:e.pointerType!=='mouse',active:false};
+  if(kbDrag.deget)kbDrag.ceas=setTimeout(kbIncepe,KB_TINE);
 });
+function kbIncepe(){
+  const k=kbDrag;if(!k||k.active)return;
+  if(!k.card.isConnected)k.card=$('.pi[data-drag="1"][data-id="'+CSS.escape(k.id)+'"]'); // pagina s-a redesenat între timp
+  const t=k.card&&taskById(k.id);if(!t){kbDrag=null;return;}
+  k.active=true;k.board=k.card.closest('.board');k.fereastra=k.card.closest('#modal');
+  const r=k.card.getBoundingClientRect(),w=k.card.offsetWidth,g=k.card.cloneNode(true);
+  k.ox=Math.min(w-10,Math.max(10,k.x0-r.left));k.oy=k.y0-r.top;
+  g.className+=' kb-copie';g.setAttribute('aria-hidden','true');['data-act','data-id','data-drag','tabindex','role'].forEach(a=>g.removeAttribute(a));$$('.pidone',g).forEach(x=>x.remove());
+  g.style.cssText=`width:${w}px`;document.body.append(g);k.copie=g;
+  k.card.classList.add('kb-loc');document.body.classList.add('kb-trage');
+  $$('.col',k.board).forEach(c=>{const to=COLS.find(x=>x.k===c.dataset.col);c.classList.toggle('nu',colOf(t.status)!==to.k&&!!oprestiMutarea(t,to));});
+  try{k.card.setPointerCapture(k.pid);}catch(_){}
+  if(k.deget&&navigator.vibrate)navigator.vibrate(15);
+  kbMuta();k.raf=requestAnimationFrame(kbPas);
+}
+const kbColoana=k=>{const u=document.elementFromPoint(k.x,k.y),c=u&&u.closest('.col');return c&&k.board.contains(c)?c:null;};
+function kbMuta(){
+  const k=kbDrag;k.copie.style.transform=`translate(${k.x-k.ox}px,${k.y-k.oy}px) rotate(${Math.max(-5,Math.min(5,(k.x-k.x0)/40))}deg)`;
+  const c=kbColoana(k);$$('.col.over').forEach(x=>x!==c&&x.classList.remove('over'));if(c)c.classList.add('over');
+}
+function kbPas(){
+  const k=kbDrag;if(!k||!k.active)return;
+  const b=k.board.getBoundingClientRect();
+  if(k.x>Math.min(b.right,innerWidth)-45)k.board.scrollLeft+=10;else if(k.x<Math.max(b.left,0)+45)k.board.scrollLeft-=10;
+  deruleaza(k.y,k.fereastra);kbMuta();k.raf=requestAnimationFrame(kbPas);
+}
+function kbGata(){
+  const k=kbDrag;if(!k)return;kbDrag=null;clearTimeout(k.ceas);cancelAnimationFrame(k.raf);
+  if(k.copie)k.copie.remove();if(k.card)k.card.classList.remove('kb-loc');
+  document.body.classList.remove('kb-trage');$$('.col.over,.col.nu').forEach(x=>x.classList.remove('over','nu'));
+}
 document.addEventListener('pointermove',e=>{
-  if(!kbDrag)return;
-  const dx=e.clientX-kbDrag.x0, dy=e.clientY-kbDrag.y0;
-  if(!kbDrag.active){
-    if(Math.hypot(dx,dy)<10)return;
-    kbDrag.active=true;
-    kbDrag.card.classList.add('kb-dragging');
-    kbDrag.card.style.width=kbDrag.w+'px';
-    try{kbDrag.card.setPointerCapture(kbDrag.pid);}catch(_){}
-  }
-  kbDrag.card.style.transform=`translate(${dx}px,${dy}px) rotate(${Math.max(-6,Math.min(6,dx/40))}deg)`;
-  const under=document.elementFromPoint(e.clientX,e.clientY);
-  const col=under&&under.closest('.col');
-  $$('.col.over').forEach(x=>x!==col&&x.classList.remove('over'));
-  if(col)col.classList.add('over');
-  if(kbDrag.board){
-    const br=kbDrag.board.getBoundingClientRect(),edge=40;
-    if(e.clientX>br.right-edge)kbDrag.board.scrollLeft+=14;
-    else if(e.clientX<br.left+edge)kbDrag.board.scrollLeft-=14;
-  }
-  if(e.clientY>window.innerHeight-60)window.scrollBy(0,12);
-  else if(e.clientY<60)window.scrollBy(0,-12);
+  const k=kbDrag;if(!k||e.pointerId!==k.pid)return;
+  k.x=e.clientX;k.y=e.clientY;
+  if(k.active){kbMuta();return;}
+  if(!k.deget&&!(e.buttons&1)&&e.isTrusted){kbGata();return;} // butonul a fost ridicat în afara ferestrei
+  if(Math.hypot(k.x-k.x0,k.y-k.y0)<(k.deget?10:6))return;
+  if(k.deget)kbGata();else kbIncepe(); // degetul s-a mișcat înainte de a ține apăsat: e derulare
 });
 document.addEventListener('pointerup',e=>{
-  if(!kbDrag)return;
-  const {card,active}=kbDrag;
-  const under=active?document.elementFromPoint(e.clientX,e.clientY):null;
-  const col=under&&under.closest('.col');
-  kbDrag=null;
-  $$('.col.over').forEach(x=>x.classList.remove('over'));
-  if(!active)return;
-  card.classList.remove('kb-dragging');card.style.transform='';card.style.width='';
-  if(col){
-    const suppress=ev=>{ev.preventDefault();ev.stopPropagation();};
-    card.addEventListener('click',suppress,{capture:true,once:true});
-    kbCommit(card.dataset.id,col.dataset.col);
-  }
+  const k=kbDrag;if(!k||e.pointerId!==k.pid)return;
+  if(!k.active){kbGata();return;}
+  k.x=e.clientX;k.y=e.clientY;const c=kbColoana(k),col=c&&c.dataset.col;
+  KB_CLICK=Date.now();kbGata();deseneazaAmanat();
+  if(col)kbCommit(k.id,col);
 });
-document.addEventListener('pointercancel',()=>{
-  if(!kbDrag)return;
-  kbDrag.card.classList.remove('kb-dragging');kbDrag.card.style.transform='';kbDrag.card.style.width='';
-  $$('.col.over').forEach(x=>x.classList.remove('over'));
-  kbDrag=null;
-});
+document.addEventListener('pointercancel',e=>{if(kbDrag&&e.pointerId===kbDrag.pid){kbGata();deseneazaAmanat();}});
+// Cât ții post-it-ul, pagina nu fuge sub deget
+document.addEventListener('touchmove',e=>{if(kbDrag&&kbDrag.active)e.preventDefault();},{passive:false});
+document.addEventListener('contextmenu',e=>{if(kbDrag&&kbDrag.deget)e.preventDefault();});
+// Clickul de la sfârșitul mutării nu deschide task-ul
+document.addEventListener('click',e=>{if(Date.now()-KB_CLICK<350&&e.target.closest&&e.target.closest('.board')){e.stopPropagation();e.preventDefault();}KB_CLICK=0;},true);
 
 Object.assign(VIEWS, {
  tasks(){
+  if(simplu())return tasksSimplu();
   return `<div class="row sec"><h2 class="grow tp" style="margin:0">Task-uri</h2><div class="vtog">${[['board','Tablou'],['func','Funcții'],['list','Listă']].map(([k,l])=>`<button class="${TM===k?'on':''}" data-act="tmode" data-m="${k}">${l}</button>`).join('')}</div><div class="scope">${[['','Toate'],['general','Generale'],['event','Evenimente']].map(([k,l])=>`<button class="${F.scope===k?'on':''}" data-act="scope" data-s="${k}">${l}</button>`).join('')}</div><button class="btn" data-act="newTask" data-ev="GENERAL">+ Task nou</button></div>
   ${D.canSeeAll?funcChips():''}
   <div class="filters"><input id="fq" aria-label="Caută" placeholder="Caută…" value="${esc(F.q)}"><select id="fst" aria-label="Status"><option value="">Toate statusurile</option>${opts([...new Set(tasksWithArchived().map(t=>t.status))],F.status)}</select>

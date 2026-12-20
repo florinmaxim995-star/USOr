@@ -32,23 +32,24 @@ async function afterLogin(r){
   app.innerHTML=schelet();await refresh();if(!D&&token)ecranFaraDate();
 }
 
-function localLogout(){token='';localStorage.removeItem('uso_token');localStorage.removeItem('uso_cache');D=null;L.sent=false;ECRAN='';blocheaza();showLogin();}
+function localLogout(){token='';localStorage.removeItem('uso_token');localStorage.removeItem('uso_cache');localStorage.setItem('uso_pref_strain','1');D=null;PREF_URCAT='';L.sent=false;ECRAN='';blocheaza();showLogin();}
 
 /* ---------- date ---------- */
 
 function mImpersonate(){
   const opts2=D.allUsers.filter(u=>u.email!==me().email).map(u=>`<option value="${esc(u.nume+' — '+u.functie)}"></option>`).join('');
-  return `<h1>Vezi ca altă funcție</h1><p class="muted small">Doar tu, ca VPI, poți face asta. Rămâne consemnat în jurnalul de activitate, iar celălalt cont vede un banner cât timp ești autentificat ca el.</p>
+  return `<h1>Vezi ca altă funcție</h1><p class="muted small">Doar tu, ca VPI, poți face asta. Aplicația apare cu setările persoanei: mod, temă, vreme. Rămâne consemnat în jurnalul de activitate, iar celălalt cont vede un banner cât timp ești autentificat ca el.</p>
   <form data-form="impersonate">${field('Funcție / persoană','<input name="who" list="wimp" autocomplete="off" required placeholder="ex. Manager HR sau Ana Pop"><datalist id="wimp">'+opts2+'</datalist>')}<button class="btn">Vezi ca el/ea</button></form>`;
 }
 
 function mAccount(){
   const need=D.hasPin&&!D.pinFresh;
-  return `<h1>Cont</h1><p class="muted small">${nameTag(me().nume)} · ${esc(me().functie)} · ${esc(me().email)}</p>
+  return `<h1>Setări</h1><p class="muted small">${nameTag(me().nume)} · ${esc(me().functie)} · ${esc(me().email)}</p>
+  ${setariHtml()}${instalareContHtml()}
   <h3>${D.hasPin?'Schimbă PIN-ul':'Setează PIN-ul'}</h3>
   ${!D.hasPin&&!D.pinFresh?'<div class="note">Pentru siguranță, PIN-ul se poate seta doar la maxim 15 minute după autentificarea cu cod pe email. Ieși din cont și intră cu cod.</div>':''}
   <form data-form="setPin">${need?field('PIN curent','<input class="pin" type="password" name="currentPin" inputmode="numeric" maxlength="6" autocomplete="current-password">'):''}${field('PIN nou (exact 6 cifre, fără modele simple)','<input class="pin" type="password" name="pin" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="new-password" required>')}<button class="btn">Salvează PIN-ul</button></form>
-  <p class="muted small">La schimbarea PIN-ului, celelalte sesiuni sunt închise. Dacă ai uitat PIN-ul, intră cu cod pe email și setează unul nou.</p>${typeof temaContHtml==='function'?temaContHtml():''}${typeof meteoContHtml==='function'?meteoContHtml():''}${instalareContHtml()}`;
+  <p class="muted small">La schimbarea PIN-ului, celelalte sesiuni sunt închise. Dacă ai uitat PIN-ul, intră cu cod pe email și setează unul nou.</p>`;
 }
 
 
@@ -67,7 +68,7 @@ Object.assign(FORMS, {
  async otpVerify(f){const v=vals(f);let r;
   try{r=await api(L.claiming?'claimVerify':'verifyOtp',{functie:L.functie,otp:v.otp});}
   catch(e){if(!(e.extra&&e.extra.pending))throw e;L.sent=false;L.claiming=false;L.err='';L.info=e.message;drawLogin();return;}
-  await afterLogin(r);if(!r.hasPin)toast('Poți seta un PIN din „Cont”.');},
+  await afterLogin(r);if(!r.hasPin)toast('Poți seta un PIN din „Setări”.');},
  async loginPin(f){const v=vals(f);L.functie=v.functie;const r=await api('loginPin',{functie:v.functie,pin:v.pin});await afterLogin(r);},
  async impersonate(f){const v=vals(f);const r=resolveWho(v.who);if(!r.u)throw new Error(r.n>1?'Mai multe potriviri — fii mai specific.':'Nu găsesc persoana/funcția „'+v.who+'”.');
   const res=await api('impersonate',{email:r.u.email});localStorage.setItem('uso_prev_token',token);token=res.token;localStorage.setItem('uso_token',token);modal=null;L.err='';await refresh();toast('Ai intrat ca '+r.u.functie);},

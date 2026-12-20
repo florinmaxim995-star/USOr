@@ -1,9 +1,9 @@
 /* ---------- TEMA: întunecat (cum a fost mereu), luminos sau automat după telefon ---------- */
-// Alegerea rămâne pe dispozitiv (uso_tema). Modul luminos e o suprapunere peste app.css, fără să-l modifice.
+// Alegerea ține de cont (vezi pref în 00_core.js). Modul luminos e o suprapunere peste app.css, fără să-l modifice.
 
 (function(){const s=document.createElement('style');s.textContent=`
 :root{--glow:#2a1f0f}
-html[data-tema=luminos]{color-scheme:light;--bg:#f7f3ea;--panel:#ffffff;--panel2:#f4eee1;--panel3:#efe7d6;--bd:#e3d9c4;--gold2:#8a6100;--tx:#1d1a14;--mu:#6b6250;--ok:#15803d;--bad:#c62828;--blue:#1d5fbf;--vio:#6d3fc9;--glow:#fff0c2;--bd-soft:rgba(60,45,10,.10);--field:#fff;--field-bd:#968868;--gold-bg:rgba(255,200,40,.24);--focus:#8a6100;--licar:rgba(255,255,255,.7);--ok:#12713a;--ok-bg:#e6f4ea;--ok-bd:#9fd1ae;--bad-bg:#fbe9e9;--bad-bd:#efb0b0;--warn-bg:#fdf0e1;--sh1:var(--sh1);--sh2:var(--sh2);--sh3:var(--sh3)}
+html[data-tema=luminos]{color-scheme:light;--bg:#f7f3ea;--panel:#ffffff;--panel2:#f4eee1;--panel3:#efe7d6;--bd:#e3d9c4;--gold2:#8a6100;--tx:#1d1a14;--mu:#6b6250;--ok:#15803d;--bad:#c62828;--blue:#1d5fbf;--vio:#6d3fc9;--glow:#fff0c2;--bd-soft:rgba(60,45,10,.10);--field:#fff;--field-bd:#968868;--gold-bg:rgba(255,200,40,.24);--focus:#8a6100;--licar:rgba(255,255,255,.7);--ok:#12713a;--ok-bg:#e6f4ea;--ok-bd:#9fd1ae;--bad-bg:#fbe9e9;--bad-bd:#efb0b0;--warn-bg:#fdf0e1;--sh1:0 2px 6px rgba(60,45,10,.12);--sh2:0 6px 16px rgba(60,45,10,.14);--sh3:0 16px 40px rgba(60,45,10,.18)}
 html[data-tema=luminos] body{color:var(--tx)}
 html[data-tema=luminos] input,html[data-tema=luminos] select,html[data-tema=luminos] textarea,html[data-tema=luminos] .seg{background:#fff}
 html[data-tema=luminos] .btn:hover{background:#ffe48a}
@@ -37,7 +37,7 @@ html[data-tema=luminos] .calc.gol{border-color:transparent}
 `;document.head.appendChild(s);})();
 
 const TEME=[['intunecat',''+ic('moon')+' Întunecat'],['luminos',''+ic('sun')+' Luminos'],['auto','Automat (ca telefonul)']];
-const temaAleasa=()=>{const t=localStorage.getItem('uso_tema');return TEME.some(x=>x[0]===t)?t:'intunecat';};
+const temaAleasa=()=>pref('tema');
 const temaLuminoasa=()=>document.documentElement.dataset.tema==='luminos';
 const MQ_LUMINOS=matchMedia('(prefers-color-scheme: light)');
 
@@ -61,10 +61,9 @@ aplicaTema();
 
 function temaContHtml(){
   const t=temaAleasa();
-  return `<h3>Aspect</h3><div class="vtog" style="flex-wrap:wrap">${TEME.map(([k,l])=>`<button type="button" class="${t===k?'on':''}" data-act="setTema" data-t="${k}">${l}</button>`).join('')}</div>
-  <p class="muted small">Se păstrează doar pe acest dispozitiv.</p>`;
+  return `<h3>Aspect</h3><div class="vtog" style="flex-wrap:wrap">${TEME.map(([k,l])=>`<button type="button" class="${t===k?'on':''}" aria-pressed="${t===k}" data-act="setTema" data-t="${k}">${l}</button>`).join('')}</div>`;
 }
 
 Object.assign(ACTIONS,{
- setTema(el){localStorage.setItem('uso_tema',el.dataset.t);aplicaTema();renderApp();if(modal)renderModal();},
+ setTema(el){setPref('tema',el.dataset.t);},
 });

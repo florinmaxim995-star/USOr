@@ -41,6 +41,44 @@ const fmtD=d=>d?String(d).split('-').reverse().join('.'):'—';
 
 const app=$('#app');
 
+/* ---------- preferințele contului ---------- */
+// Serverul le ține pe cont (7.2); copia locală le aplică imediat, înainte să vină datele. În „Vezi ca” se folosesc ale persoanei respective.
+const PREF={tema:['intunecat','luminos','auto'],mod:['detaliat','simplu'],meteo:['da','nu'],exemple:['da','nu']};
+const prefLocal=k=>k==='meteo'?(localStorage.getItem('uso_meteo_off')==='1'?'nu':'da'):localStorage.getItem('uso_'+k);
+function scriePrefLocal(k,v){if(k==='meteo'){v==='nu'?localStorage.setItem('uso_meteo_off','1'):localStorage.removeItem('uso_meteo_off');}else localStorage.setItem('uso_'+k,v);}
+function pref(k){const v=D&&D.impersonating?(D.prefs||{})[k]:prefLocal(k);return PREF[k].includes(v)?v:PREF[k][0];}
+const simplu=()=>pref('mod')==='simplu';
+const PREF_DRUM={}; // schimbări încă neconfirmate: un răspuns mai vechi al serverului nu le întoarce
+let PREF_URCAT='', PREF_SEMN='';
+function prefDinDate(){
+  if(D.prefs&&!D.impersonating){
+    const strain=localStorage.getItem('uso_pref_strain')==='1',sus={};
+    Object.keys(PREF).forEach(k=>{
+      const v=PREF_DRUM[k]||D.prefs[k];
+      if(v){if(v!==prefLocal(k))scriePrefLocal(k,v);}
+      else if(strain)scriePrefLocal(k,PREF[k][0]);         // rămase de la contul dinainte
+      else if(pref(k)!==PREF[k][0])sus[k]=pref(k);          // alese înainte să existe pe cont
+    });
+    localStorage.removeItem('uso_pref_strain');
+    if(Object.keys(sus).length&&PREF_URCAT!==me().email&&!D._dinCache){PREF_URCAT=me().email;urcaPref(sus);}
+  }
+  aplicaPref();
+}
+function aplicaPref(){
+  const s=Object.keys(PREF).map(pref).join();if(s===PREF_SEMN)return;PREF_SEMN=s;
+  document.body.classList.toggle('simplu',simplu());aplicaTema();MEF='-';meteoAnim(meteoEfect(METEO&&METEO.acum));
+}
+function urcaPref(p){
+  if(!serverMin('7.2.0'))return;
+  Object.assign(PREF_DRUM,p);
+  return api('setPrefs',{prefs:p}).then(r=>{if(D&&!D.impersonating)D.prefs=r.prefs;}).catch(e=>toast(e.message,'err')).finally(()=>Object.keys(p).forEach(k=>{if(PREF_DRUM[k]===p[k])delete PREF_DRUM[k];}));
+}
+function setPref(k,v){
+  if(D&&D.impersonating){toast('Vezi setările altcuiva. Revino la contul tău ca să le schimbi pe ale tale.','err');renderModal();return;}
+  scriePrefLocal(k,v);if(D&&D.prefs)D.prefs[k]=v;const p=D?urcaPref({[k]:v}):0;
+  aplicaPref();renderApp();if(modal)renderModal();return p;
+}
+
 
 let token=localStorage.getItem('uso_token')||'';
 
@@ -117,7 +155,7 @@ async function api(action,payload){
   _dataFresh=false;
   if(D&&D.impersonating&&!['getData','getArchivedTasks','markOpened','logout'].includes(action))throw new Error('Ești în „Vezi ca”, unde poți doar să te uiți. Revino la contul tău sau intră direct în contul acela.');
   // O mutare care încă se poate anula pleacă înaintea oricărei alte salvări
-  if(ASTEPT&&!['getData','getArchivedTasks','markOpened'].includes(action)){await ASTEPT.trimite();_dataFresh=false;}
+  if(ASTEPT&&!['getData','getArchivedTasks','markOpened','setPrefs','setLocatie'].includes(action)){await ASTEPT.trimite();_dataFresh=false;}
   const body=JSON.stringify(Object.assign({action,token},payload||{}));let res;
   try{res=await fetch(API,{method:'POST',redirect:'follow',body,keepalive:document.hidden&&body.length<60000});}
   catch(e){throw new Error('Nu am putut ajunge la server. Verifică internetul și încearcă din nou.');}
@@ -153,10 +191,11 @@ function toast(msg,type,act){
 
 // Schimbarea se vede pe loc; pleacă spre server după câteva secunde, timp în care se poate anula
 let UNDO_MS=5000, ASTEPT=null;
+const IN_DRUM=new Set(); // schimbări trimise, dar neconfirmate: o actualizare pornită înainte nu le întoarce pe ecran
 function cuAnulare(text,trimite,anuleaza,reaplica){
   if(!UNDO_MS)return trimite().then(r=>{if(r)toast(text);return r;});
   if(ASTEPT)ASTEPT.trimite();
-  const a={reaplica,trimite(){clearTimeout(a.t);if(ASTEPT===a)ASTEPT=null;a.el.remove();return a.p||(a.p=trimite());}};
+  const a={reaplica,trimite(){clearTimeout(a.t);if(ASTEPT===a)ASTEPT=null;a.el.remove();if(!a.p){IN_DRUM.add(reaplica);a.p=trimite().finally(()=>IN_DRUM.delete(reaplica));}return a.p;}};
   a.el=toast(text,'',{label:'Anulează',ms:UNDO_MS+1000,fn(){if(a.p)return;clearTimeout(a.t);if(ASTEPT===a)ASTEPT=null;anuleaza();}});
   a.t=setTimeout(a.trimite,UNDO_MS);ASTEPT=a;
 }
@@ -226,7 +265,7 @@ const linkA=(u,l)=>u?`<a href="${safeUrl(u)}" target="_blank" rel="noopener nore
 /* ---------- LOGIN ---------- */
 
 async function refresh(silent){
-  try{const r=await api('getData');if(!_dataFresh){D=r;if(ASTEPT)ASTEPT.reaplica();salveazaCache();}renderApp();renderModal();}
+  try{const r=await api('getData');if(!_dataFresh){D=r;IN_DRUM.forEach(f=>f());if(ASTEPT)ASTEPT.reaplica();salveazaCache();}renderApp();renderModal();}
   catch(e){if(!silent)toast(e.message,'err');}
 }
 
@@ -245,27 +284,36 @@ function starePagina(){const lock=!!$('#votlock');$('#app').toggleAttribute('ine
 // Forma paginii, cât vin datele
 const schelet=()=>`<div class="top"><div class="sk" style="width:104px;height:38px"></div><div class="sk" style="width:40px;height:40px;margin-left:auto"></div></div><main aria-busy="true" aria-label="Se încarcă"><div class="sk" style="width:55%;height:32px;margin:8px 0 24px"></div><div class="bento"><div class="sk b-azi" style="min-height:280px"></div>${'<div class="sk" style="min-height:128px"></div>'.repeat(4)}</div></main>`;
 
+// Cât ții un post-it sau un card, pagina nu se redesenează sub el; schimbările apar când îi dai drumul
+let AMANAT=false;
+const inMiscare=()=>!!(dpDrag||vcDrag||kbDrag&&kbDrag.active);
+function deseneazaAmanat(){if(!AMANAT||inMiscare())return;AMANAT=false;renderApp();if(modal)renderModal();}
+
 let ECRAN='';
 function renderApp(){
   if(!D)return;
+  if(inMiscare()){AMANAT=true;return;}
+  prefDinDate();
   const foc=cheieFocus(app),tabla=$('.board',app),scr=tabla?tabla.scrollLeft:0,schimbat=ECRAN!==view;ECRAN=view;
   if(view==='sq')view='tasks';
+  const TB=TABS.filter(([k])=>!simplu()||TAB_SIMPLU.includes(k));
   const cnt={votes:D.kpi.inVote+(D.signerSlot==='VPI'?D.kpi.pendingProposals||0:0)};
   app.innerHTML=`${D.impersonating?`<div class="imperbar">${ic('eye')} Vezi ca <b>${esc(me().nume)}</b> (${esc(me().functie)}) — doar vizualizare <button class="btn sm ghost" data-act="stopImpersonate">Revino la contul tău</button></div>`:''}
   ${(D.claims||[]).length?`<div class="imperbar">${ic('key-round')} ${D.claims.length===1?'O cerere de acces așteaptă':D.claims.length+' cereri de acces așteaptă'} aprobarea ta <button class="btn sm ghost" data-act="openClaims">Vezi</button></div>`:''}
   <div class="offline" role="status">${ic('wifi-off')} Fără internet. Vezi ultimele date; nu se poate salva nimic acum.</div><header class="top"><img src="${logoLat()}" alt="USO"><div class="who"><b>${nameTag(me().nume)}</b><small>${esc(me().functie)}${me().dept?' · '+esc(me().dept):''}</small></div>
   <button class="btn ghost sm bell pin" data-act="openNotif" title="Notificări" aria-label="Notificări">${ic('bell')}${unread()?`<b class="bdg">${unread()}</b>`:''}</button>${D.canAdminUsers?'<button class="btn ghost sm pin" data-act="openAdmin" title="Panou admin" aria-label="Panou admin">'+ic('settings')+'</button>':''}
   <button class="btn ghost sm moreBtn" data-act="toggleMore" title="Meniu" aria-label="Meniu">${ic('ellipsis')}</button>
-  <div class="hact${MORE_OPEN?' show':''}"><button class="btn ghost sm" data-act="refresh" title="Reîncarcă" aria-label="Reîncarcă">${ic('refresh-cw')}<span class="lbl"> Reîncarcă</span></button>${D.canImpersonate&&!D.impersonating?'<button class="btn ghost sm" data-act="openImpersonate" title="Vezi ca altă funcție">'+ic('eye')+' Vezi ca</button>':''}<button class="btn ghost sm" data-act="openAccount">Cont</button><button class="btn ghost sm" data-act="logout">Ieșire</button></div></header>
-  <nav class="toptabs" aria-label="Pagini">${TABS.map(([k,l])=>`<button class="${view===k?'on':''}" ${view===k?'aria-current="page"':''} data-act="nav" data-v="${k}">${l}${cnt[k]?`<span class="cnt">${cnt[k]}</span>`:''}</button>`).join('')}</nav>
-  <nav class="botnav" aria-label="Pagini">${TABS.map(([k,l])=>`<button class="${view===k?'on':''}" ${view===k?'aria-current="page"':''} data-act="nav" data-v="${k}"><span class="ic">${TAB_ICONS[k]}</span>${l}${cnt[k]?`<span class="cnt">${cnt[k]}</span>`:''}</button>`).join('')}</nav>
-  <main id="view" class="${schimbat?'intra':''}">${VIEWS[view]()}</main><div class="foot"><span class="dot"></span>${D._dinCache?'Se actualizează…':'Sincronizat '+esc(D.serverTime)} · API v${esc(D.apiVersion)}</div>`;
+  <div class="hact${MORE_OPEN?' show':''}"><button class="btn ghost sm" data-act="refresh" title="Reîncarcă" aria-label="Reîncarcă">${ic('refresh-cw')}<span class="lbl"> Reîncarcă</span></button>${D.canImpersonate&&!D.impersonating?'<button class="btn ghost sm" data-act="openImpersonate" title="Vezi ca altă funcție">'+ic('eye')+' Vezi ca</button>':''}<button class="btn ghost sm" data-act="openAccount">Setări</button><button class="btn ghost sm" data-act="logout">Ieșire</button></div></header>
+  <nav class="toptabs" aria-label="Pagini">${TB.map(([k,l])=>`<button class="${view===k?'on':''}" ${view===k?'aria-current="page"':''} data-act="nav" data-v="${k}">${l}${cnt[k]?`<span class="cnt">${cnt[k]}</span>`:''}</button>`).join('')}</nav>
+  <nav class="botnav" aria-label="Pagini">${TB.map(([k,l])=>`<button class="${view===k?'on':''}" ${view===k?'aria-current="page"':''} data-act="nav" data-v="${k}"><span class="ic">${TAB_ICONS[k]}</span>${l}${cnt[k]?`<span class="cnt">${cnt[k]}</span>`:''}</button>`).join('')}</nav>
+  <main id="view" class="${schimbat?'intra':''}">${view==='dash'?'':ajutorHtml(view)}${VIEWS[view]()}</main><div class="foot"><span class="dot"></span>${D._dinCache?'Se actualizează…':'Sincronizat '+esc(D.serverTime)} · API v${esc(D.apiVersion)}</div>`;
   const t2=$('.board',app);if(t2&&!schimbat)t2.scrollLeft=scr;
   accesibil();puneFocus(app,foc);blocheaza();
 }
 
 function taskRow(t,showEv){
   const completable=canEditTask(t)&&!CLOSED.includes(t.status)&&!VOTABLE.includes(t.tip)&&!CER_DATE.includes(t.tip)&&t.status!=='Propunere';
+  if(simplu())return taskRowSimplu(t,completable);
   return `<div class="trow" data-act="openTask" data-id="${esc(t.id)}">${completable?`<input type="checkbox" class="rowdone" aria-label="Bifează ca finalizat" data-act="quickDone" data-id="${esc(t.id)}" title="Bifează ca finalizat">`:'<span class="rowdone-sp"></span>'}<div class="tmain"><div class="ttl">${esc(t.titlu)}</div>
   <div class="tmeta">${t.asteapta?`<span>${ic('hourglass')} așteaptă ${esc(t.asteapta)}</span>`:''}${showEv===false?'':`<span>${esc(evName(t.idEv))}</span>`}<span>${esc(t.dept)}</span><span>${t.respNume?esc(t.respNume):'<i>Nealocat</i>'}</span><span class="tag">${esc(TIP_LABEL[t.tip]||t.tip)}</span>${t.alocatLa&&t.respEmail?`<span>${ic('clock')} primit ${ago(t.alocatLa)}</span>`:''}</div></div>
   <div class="tside">${badge(t.status)}<span class="dl ${isOverdue(t)?'late':''}">${t.deadData?fmtD(t.deadData)+(t.deadOra?' '+esc(t.deadOra):''):'fără termen'}</span></div></div>`;
@@ -316,6 +364,7 @@ function closeModalAnimated(){
 
 let FEREASTRA=null, FOC_INAPOI='';
 function renderModal(){
+  if(modal&&inMiscare()){AMANAT=true;return;}
   const el=$('#modal'),noua=modal&&!FEREASTRA,foc=noua?'':cheieFocus(el),inauntru=el.contains(document.activeElement);
   if(!modal){el.classList.add('hide');el.innerHTML='';if(FEREASTRA){FEREASTRA=null;starePagina();accesibil();puneFocus(app,FOC_INAPOI);}return;}
   if(noua)FOC_INAPOI=cheieFocus(app);
@@ -415,7 +464,7 @@ let kbDrag=null;
 setInterval(()=>{
   if(!token||!D||modal||document.hidden||DICT)return;
   const a=document.activeElement;if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))return;
-  refresh(true);
+  if(!inMiscare())refresh(true);
 },30000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&token&&D&&!modal)refresh(true);});
 
@@ -425,11 +474,12 @@ let vcDrag=null;
 document.addEventListener('pointerdown',e=>{
   const card=e.target.closest('.votecard');
   if(!card||e.target.closest('a,button,iframe,video,.vc-tap,.vc-dots'))return;
-  vcDrag={card,x0:e.clientX,y0:e.clientY,dx:0};
+  if(e.button||vcDrag)return;
+  vcDrag={card,pid:e.pointerId,x0:e.clientX,y0:e.clientY,dx:0};
   card.setPointerCapture(e.pointerId);
 });
 document.addEventListener('pointermove',e=>{
-  if(!vcDrag)return;
+  if(!vcDrag||e.pointerId!==vcDrag.pid)return;
   const dx=e.clientX-vcDrag.x0,dy=e.clientY-vcDrag.y0;vcDrag.dx=dx;
   vcDrag.card.style.transform=`translate(${dx}px,${dy*0.15}px) rotate(${dx/18}deg)`;
   const like=vcDrag.card.querySelector('.vc-stamp.like'),nope=vcDrag.card.querySelector('.vc-stamp.nope');
@@ -437,38 +487,57 @@ document.addEventListener('pointermove',e=>{
   if(nope)nope.style.opacity=Math.max(0,Math.min(1,-dx/90));
   $$('.vc-val',vcDrag.card).forEach(v=>{v.style.opacity=Math.max(0,Math.min(1,(v.classList.contains('like')?dx:-dx)/160));});
 });
-document.addEventListener('pointercancel',()=>{if(vcDrag){vcDrag.card.style.transform='';$$('.vc-stamp,.vc-val',vcDrag.card).forEach(x=>x.style.opacity=0);vcDrag=null;}});
-document.addEventListener('pointerup',()=>{
-  if(!vcDrag)return;
+document.addEventListener('pointercancel',()=>{if(vcDrag){vcDrag.card.style.transform='';$$('.vc-stamp,.vc-val',vcDrag.card).forEach(x=>x.style.opacity=0);vcDrag=null;deseneazaAmanat();}});
+document.addEventListener('pointerup',e=>{
+  if(!vcDrag||e.pointerId!==vcDrag.pid)return;
   const{card,dx}=vcDrag;vcDrag=null;
   if(dx>120){ACTIONS.voteLike();return;}
   card.style.transition='transform var(--t3) var(--spring)';$$('.vc-stamp,.vc-val',card).forEach(x=>x.style.opacity=0);
   if(dx<-120){card.style.transform='translate(0,0) rotate(0)';ACTIONS.voteNope();}
   else{card.style.transform='translate(0,0) rotate(0)';}
-  setTimeout(()=>{if(card&&card.style)card.style.transition='';},330);
+  setTimeout(()=>{if(card&&card.style)card.style.transition='';deseneazaAmanat();},330);
 });
 
 /* ---------- drag liber pentru post-it-urile de pe Panou (doar când e activat modul „Mută”) ---------- */
 
 let dpDrag=null;
+const DP_LAT=150;
 document.addEventListener('pointerdown',e=>{
-  const card=e.target.closest('.dpost.editing');
-  if(!card)return;
-  const grid=card.closest('#dpgrid'); if(!grid)return;
-  const gr=grid.getBoundingClientRect();
-  dpDrag={card,functie:card.dataset.functie,offX:e.clientX-gr.left-parseFloat(card.style.left||0),offY:e.clientY-gr.top-parseFloat(card.style.top||0),gr};
-  card.classList.add('dragging');card.setPointerCapture(e.pointerId);
+  const card=e.target.closest('.dpost.editing'),grid=card&&card.closest('#dpgrid');
+  if(!grid||e.button||dpDrag)return;
+  const gr=grid.getBoundingClientRect(),l=parseFloat(card.style.left)||0,t=parseFloat(card.style.top)||0;
+  dpDrag={card,grid,pid:e.pointerId,l,t,h:grid.style.minHeight,x:e.clientX,y:e.clientY,ox:e.clientX-gr.left-l,oy:e.clientY-gr.top-t};
+  card.classList.add('dragging');try{card.setPointerCapture(e.pointerId);}catch(_){}
+  dpDrag.raf=requestAnimationFrame(dpPas);
 });
-document.addEventListener('pointermove',e=>{
-  if(!dpDrag)return;
-  const x=e.clientX-dpDrag.gr.left-dpDrag.offX, y=e.clientY-dpDrag.gr.top-dpDrag.offY;
-  dpDrag.card.style.left=x+'px';dpDrag.card.style.top=y+'px';
-});
-document.addEventListener('pointerup',()=>{
-  if(!dpDrag)return;
-  const {card,functie}=dpDrag;dpDrag=null;card.classList.remove('dragging');
-  const p=dashPos();p[functie]={x:Math.round(parseFloat(card.style.left)),y:Math.round(parseFloat(card.style.top))};saveDashPos(p);
-});
+// Poziția se ia față de tabla de acum, deci derularea paginii nu o strică; post-it-ul nu iese din ecran
+function dpPune(){
+  const k=dpDrag,gr=k.grid.getBoundingClientRect(),x=Math.max(0,Math.min(gr.width-DP_LAT,k.x-gr.left-k.ox)),y=Math.max(0,Math.min(3000,k.y-gr.top-k.oy));
+  k.card.style.left=x+'px';k.card.style.top=y+'px';
+  if(y+190>gr.height)k.grid.style.minHeight=y+190+'px';
+}
+function dpPas(){if(!dpDrag)return;deruleaza(dpDrag.y,null);dpPune();dpDrag.raf=requestAnimationFrame(dpPas);}
+function dpGata(pastreaza){
+  const k=dpDrag;if(!k)return;if(pastreaza)dpPune();
+  dpDrag=null;cancelAnimationFrame(k.raf);k.card.classList.remove('dragging');
+  if(pastreaza){const p=dashPos();p[k.card.dataset.functie]={x:Math.round(parseFloat(k.card.style.left)),y:Math.round(parseFloat(k.card.style.top)),lat:Math.round(k.grid.clientWidth)};saveDashPos(p);}
+  else{k.card.style.left=k.l+'px';k.card.style.top=k.t+'px';k.grid.style.minHeight=k.h;}
+  deseneazaAmanat();
+}
+document.addEventListener('pointermove',e=>{if(dpDrag&&e.pointerId===dpDrag.pid){dpDrag.x=e.clientX;dpDrag.y=e.clientY;dpPune();}});
+document.addEventListener('pointerup',e=>{if(dpDrag&&e.pointerId===dpDrag.pid){dpDrag.x=e.clientX;dpDrag.y=e.clientY;dpGata(true);}});
+document.addEventListener('pointercancel',e=>{if(dpDrag&&e.pointerId===dpDrag.pid)dpGata(false);});
+
+// Lângă marginea de sus sau de jos, pagina (sau fereastra deschisă) derulează singură
+function deruleaza(y,fereastra){
+  const p=y>innerHeight-70?10:y<70?-10:0;if(!p)return;
+  if(fereastra)fereastra.scrollTop+=p;else window.scrollBy(0,p);
+}
+// Escape lasă post-it-ul unde era
+document.addEventListener('keydown',e=>{
+  if(e.key!=='Escape'||!(dpDrag||kbDrag&&kbDrag.active))return;
+  e.stopPropagation();e.preventDefault();dpGata(false);kbGata();deseneazaAmanat();
+},true);
 
 Object.assign(ACTIONS, {
  nav(el){view=el.dataset.v;MORE_OPEN=false;localStorage.setItem('uso_view',view);renderApp();},
