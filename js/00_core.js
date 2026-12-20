@@ -42,7 +42,7 @@ const fmtD=d=>d?String(d).split('-').reverse().join('.'):'—';
 const app=$('#app');
 
 /* ---------- preferințele contului ---------- */
-// Serverul le ține pe cont (7.2); copia locală le aplică imediat, înainte să vină datele. În „Vezi ca” se folosesc ale persoanei respective.
+// Serverul le ține pe cont (7.2); copia locală le aplică imediat, înainte să vină datele. În „Intră ca” se folosesc ale persoanei respective.
 const PREF={tema:['intunecat','luminos','auto'],mod:['detaliat','simplu'],meteo:['da','nu'],exemple:['da','nu']};
 const prefLocal=k=>k==='meteo'?(localStorage.getItem('uso_meteo_off')==='1'?'nu':'da'):localStorage.getItem('uso_'+k);
 function scriePrefLocal(k,v){if(k==='meteo'){v==='nu'?localStorage.setItem('uso_meteo_off','1'):localStorage.removeItem('uso_meteo_off');}else localStorage.setItem('uso_'+k,v);}
@@ -153,9 +153,9 @@ let _dataFresh=false;
 
 async function api(action,payload){
   _dataFresh=false;
-  if(D&&D.impersonating&&!['getData','getArchivedTasks','markOpened','logout'].includes(action))throw new Error('Ești în „Vezi ca”, unde poți doar să te uiți. Revino la contul tău sau intră direct în contul acela.');
+  if(D&&D.impersonating&&!['getData','getArchivedTasks','markOpened','logout','getHarta',...(serverMin('7.3.0')?['voteTask','alegeVarianta','completeTask']:[])].includes(action))throw new Error(serverMin('7.3.0')?'Ești în contul altcuiva: de aici poți doar să votezi și să bifezi task-uri. Pentru restul, revino la contul tău.':'Aici poți doar să te uiți. Revino la contul tău ca să schimbi ceva.');
   // O mutare care încă se poate anula pleacă înaintea oricărei alte salvări
-  if(ASTEPT&&!['getData','getArchivedTasks','markOpened','setPrefs','setLocatie'].includes(action)){await ASTEPT.trimite();_dataFresh=false;}
+  if(ASTEPT&&!['getData','getArchivedTasks','markOpened','setPrefs','setLocatie','partajeaza','getHarta','semnal'].includes(action)){await ASTEPT.trimite();_dataFresh=false;}
   const body=JSON.stringify(Object.assign({action,token},payload||{}));let res;
   try{res=await fetch(API,{method:'POST',redirect:'follow',body,keepalive:document.hidden&&body.length<60000});}
   catch(e){throw new Error('Nu am putut ajunge la server. Verifică internetul și încearcă din nou.');}
@@ -165,12 +165,12 @@ async function api(action,payload){
   if(!j.ok){const e=new Error(j.error||'Eroare necunoscută.');e.extra=j;throw e;}
   if(j.aviz)toast(j.aviz,'err');
   if(j.revot)toast('Materialul s-a schimbat: votul a repornit de la zero');
-  if(j.data){D=j.data;if(ASTEPT)ASTEPT.reaplica();_dataFresh=true;salveazaCache();renderApp();if(modal)renderModal();}
+  if(j.data){D=j.data;D._primit=Date.now();if(ASTEPT)ASTEPT.reaplica();_dataFresh=true;salveazaCache();renderApp();if(modal)renderModal();}
   return j;
 }
 
 // Ultimele date primite rămân pe dispozitiv: la deschidere site-ul le arată imediat și le actualizează în fundal.
-// Nu se păstrează în „Vezi ca”; se șterg la ieșirea din cont.
+// Nu se păstrează în „Intră ca”; se șterg la ieșirea din cont.
 const CACHE_KEY='uso_cache';
 function salveazaCache(){
   try{if(!D||D.impersonating||!token){localStorage.removeItem(CACHE_KEY);return;}
@@ -258,14 +258,14 @@ const field=(l,inner,cls)=>`<label class="f ${cls||''}"><span>${l}</span>${inner
 
 const opts=(arr,sel)=>arr.map(o=>{const v=Array.isArray(o)?o[0]:o,l=Array.isArray(o)?o[1]:o;return `<option value="${esc(v)}"${v===sel?' selected':''}>${esc(l)}</option>`;}).join('');
 
-const userOpts=sel=>`<option value="">— Nealocat —</option>`+D.allUsers.map(u=>`<option value="${esc(u.email)}"${u.email===sel?' selected':''}>${esc(u.functie)} — ${esc(u.nume)}</option>`).join('');
+const userOpts=sel=>`<option value="">— Nealocat —</option>`+D.allUsers.map(u=>`<option value="${esc(u.email)}"${u.email===sel?' selected':''}>${u.liber?esc(cineU(u)):esc(u.functie)+' — '+esc(u.nume)}</option>`).join('');
 
 const linkA=(u,l)=>u?`<a href="${safeUrl(u)}" target="_blank" rel="noopener noreferrer">${esc(l||u)}</a>`:'';
 
 /* ---------- LOGIN ---------- */
 
 async function refresh(silent){
-  try{const r=await api('getData');if(!_dataFresh){D=r;IN_DRUM.forEach(f=>f());if(ASTEPT)ASTEPT.reaplica();salveazaCache();}renderApp();renderModal();}
+  try{const r=await api('getData');if(!_dataFresh){D=r;D._primit=Date.now();IN_DRUM.forEach(f=>f());if(ASTEPT)ASTEPT.reaplica();salveazaCache();}renderApp();renderModal();}
   catch(e){if(!silent)toast(e.message,'err');}
 }
 
@@ -286,7 +286,7 @@ const schelet=()=>`<div class="top"><div class="sk" style="width:104px;height:38
 
 // Cât ții un post-it sau un card, pagina nu se redesenează sub el; schimbările apar când îi dai drumul
 let AMANAT=false;
-const inMiscare=()=>!!(dpDrag||vcDrag||kbDrag&&kbDrag.active);
+const inMiscare=()=>!!(dpDrag||vcDrag||kbDrag&&kbDrag.active||hartaInMiscare());
 function deseneazaAmanat(){if(!AMANAT||inMiscare())return;AMANAT=false;renderApp();if(modal)renderModal();}
 
 let ECRAN='';
@@ -296,18 +296,19 @@ function renderApp(){
   prefDinDate();
   const foc=cheieFocus(app),tabla=$('.board',app),scr=tabla?tabla.scrollLeft:0,schimbat=ECRAN!==view;ECRAN=view;
   if(view==='sq')view='tasks';
-  const TB=TABS.filter(([k])=>!simplu()||TAB_SIMPLU.includes(k));
+  const TB=TABS.filter(([k])=>(!simplu()||TAB_SIMPLU.includes(k))&&(k!=='harta'||serverMin('7.3.0')));
   const cnt={votes:D.kpi.inVote+(D.signerSlot==='VPI'?D.kpi.pendingProposals||0:0)};
-  app.innerHTML=`${D.impersonating?`<div class="imperbar">${ic('eye')} Vezi ca <b>${esc(me().nume)}</b> (${esc(me().functie)}) — doar vizualizare <button class="btn sm ghost" data-act="stopImpersonate">Revino la contul tău</button></div>`:''}
+  app.innerHTML=`${D.impersonating?`<div class="imperbar">${ic('eye')} <span>Ești în contul <b>${esc(me().functie)}</b>${me().liber?'':' ('+esc(me().nume)+')'}${serverMin('7.3.0')?' · poți vota și bifa task-uri':' · doar vizualizare'}</span><button class="btn sm ghost" data-act="stopImpersonate">Ieși</button></div>`:''}
   ${(D.claims||[]).length?`<div class="imperbar">${ic('key-round')} ${D.claims.length===1?'O cerere de acces așteaptă':D.claims.length+' cereri de acces așteaptă'} aprobarea ta <button class="btn sm ghost" data-act="openClaims">Vezi</button></div>`:''}
   <div class="offline" role="status">${ic('wifi-off')} Fără internet. Vezi ultimele date; nu se poate salva nimic acum.</div><header class="top"><img src="${logoLat()}" alt="USO"><div class="who"><b>${nameTag(me().nume)}</b><small>${esc(me().functie)}${me().dept?' · '+esc(me().dept):''}</small></div>
   <button class="btn ghost sm bell pin" data-act="openNotif" title="Notificări" aria-label="Notificări">${ic('bell')}${unread()?`<b class="bdg">${unread()}</b>`:''}</button>${D.canAdminUsers?'<button class="btn ghost sm pin" data-act="openAdmin" title="Panou admin" aria-label="Panou admin">'+ic('settings')+'</button>':''}
   <button class="btn ghost sm moreBtn" data-act="toggleMore" title="Meniu" aria-label="Meniu">${ic('ellipsis')}</button>
-  <div class="hact${MORE_OPEN?' show':''}"><button class="btn ghost sm" data-act="refresh" title="Reîncarcă" aria-label="Reîncarcă">${ic('refresh-cw')}<span class="lbl"> Reîncarcă</span></button>${D.canImpersonate&&!D.impersonating?'<button class="btn ghost sm" data-act="openImpersonate" title="Vezi ca altă funcție">'+ic('eye')+' Vezi ca</button>':''}<button class="btn ghost sm" data-act="openAccount">Setări</button><button class="btn ghost sm" data-act="logout">Ieșire</button></div></header>
+  <div class="hact${MORE_OPEN?' show':''}"><button class="btn ghost sm" data-act="refresh" title="Reîncarcă" aria-label="Reîncarcă">${ic('refresh-cw')}<span class="lbl"> Reîncarcă</span></button>${D.canImpersonate&&!D.impersonating?'<button class="btn ghost sm" data-act="openImpersonate" title="Intră în contul altei funcții">'+ic('eye')+' Intră ca…</button>':''}${serverMin('7.3.0')?'<button class="btn ghost sm doar-tel" data-act="openHarta">'+ic('map-pin')+' Hartă</button>':''}<button class="btn ghost sm" data-act="openAccount">Setări</button><button class="btn ghost sm" data-act="logout">Ieșire</button></div></header>
   <nav class="toptabs" aria-label="Pagini">${TB.map(([k,l])=>`<button class="${view===k?'on':''}" ${view===k?'aria-current="page"':''} data-act="nav" data-v="${k}">${l}${cnt[k]?`<span class="cnt">${cnt[k]}</span>`:''}</button>`).join('')}</nav>
-  <nav class="botnav" aria-label="Pagini">${TB.map(([k,l])=>`<button class="${view===k?'on':''}" ${view===k?'aria-current="page"':''} data-act="nav" data-v="${k}"><span class="ic">${TAB_ICONS[k]}</span>${l}${cnt[k]?`<span class="cnt">${cnt[k]}</span>`:''}</button>`).join('')}</nav>
+  <nav class="botnav" aria-label="Pagini">${TB.filter(([k])=>k!=='harta').map(([k,l])=>`<button class="${view===k?'on':''}" ${view===k?'aria-current="page"':''} data-act="nav" data-v="${k}"><span class="ic">${TAB_ICONS[k]}</span>${l}${cnt[k]?`<span class="cnt">${cnt[k]}</span>`:''}</button>`).join('')}</nav>
   <main id="view" class="${schimbat?'intra':''}">${view==='dash'?'':ajutorHtml(view)}${VIEWS[view]()}</main><div class="foot"><span class="dot"></span>${D._dinCache?'Se actualizează…':'Sincronizat '+esc(D.serverTime)} · API v${esc(D.apiVersion)}</div>`;
   const t2=$('.board',app);if(t2&&!schimbat)t2.scrollLeft=scr;
+  if(view==='harta')hartaMonteaza();
   accesibil();puneFocus(app,foc);blocheaza();
 }
 
@@ -340,10 +341,11 @@ const roMs=s=>{const m=String(s||'').match(/^(\d\d)\.(\d\d)\.(\d{4}) (\d\d):(\d\
   return u-(Date.parse(p.replace(' ','T')+'Z')-u)+59000;};
 // Mesaje și cereri de modificare care mă privesc: task-urile mele sau discuțiile în care am scris
 const myFeedback=()=>{
+  if(D.impersonating)return[]; // mesajele omului rămân ale lui
   const eu=me().email,scris=new Set(D.chat.filter(c=>c.email===eu).map(c=>c.idTask));
   const al=t=>t&&!CLOSED.includes(t.status)&&(t.respEmail===eu||(t.membri||[]).some(m=>m.email===eu));
   return [...D.chat.filter(c=>c.email!==eu&&(scris.has(c.idTask)||al(taskById(c.idTask)))).map(c=>({id:c.idTask,la:roMs(c.data),cine:c.autor,text:c.mesaj})),
-    ...D.votes.filter(v=>v.obs&&isActiveVote(v)&&v.email!==eu&&al(taskById(v.idTask))).map(v=>({id:v.idTask,la:roMs(v.data),cine:v.votant,text:(v.decizie==='Nu e bine'?'cere modificări: ':'')+v.categorie+': '+v.obs}))]
+    ...D.votes.filter(v=>v.obs&&isActiveVote(v)&&v.email!==eu&&al(taskById(v.idTask))).map(v=>({id:v.idTask,la:roMs(v.data),cine:v.votant,text:(v.decizie==='Nu e bine'?'cere modificări: ':'')+v.categorie+': '+v.obs+(v.facutDe?' (motiv scris de administrator)':'')})),...inLoculMeu()]
     .filter(x=>taskById(x.id)).sort((a,b)=>b.la-a.la).slice(0,20);
 };
 
@@ -398,7 +400,7 @@ function openModal(m){modal=m;renderModal();$('#modal').scrollTop=0;}
 
 function resolveWho(q){
   q=norm(q);if(!q)return {u:null,n:0};
-  const ex=D.allUsers.filter(u=>norm(u.nume+' — '+u.functie)===q||norm(u.functie)===q||norm(u.nume)===q);
+  const ex=D.allUsers.filter(u=>norm(cineU(u))===q||norm(u.functie)===q||norm(u.nume)===q);
   if(ex.length===1)return {u:ex[0],n:1};
   const m=D.allUsers.filter(u=>norm(u.nume).includes(q)||norm(u.functie).includes(q)||norm(u.email.split('@')[0]).includes(q));
   return {u:m.length===1?m[0]:null,n:m.length,list:m};

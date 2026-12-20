@@ -37,19 +37,19 @@ function localLogout(){token='';localStorage.removeItem('uso_token');localStorag
 /* ---------- date ---------- */
 
 function mImpersonate(){
-  const opts2=D.allUsers.filter(u=>u.email!==me().email).map(u=>`<option value="${esc(u.nume+' — '+u.functie)}"></option>`).join('');
-  return `<h1>Vezi ca altă funcție</h1><p class="muted small">Doar tu, ca VPI, poți face asta. Aplicația apare cu setările persoanei: mod, temă, vreme. Rămâne consemnat în jurnalul de activitate, iar celălalt cont vede un banner cât timp ești autentificat ca el.</p>
-  <form data-form="impersonate">${field('Funcție / persoană','<input name="who" list="wimp" autocomplete="off" required placeholder="ex. Manager HR sau Ana Pop"><datalist id="wimp">'+opts2+'</datalist>')}<button class="btn">Vezi ca el/ea</button></form>`;
+  const opts2=D.allUsers.filter(u=>u.email!==me().email).map(u=>`<option value="${esc(cineU(u))}"></option>`).join('');
+  return `<h1>Intră ca…</h1><p class="muted small">Doar tu, ca VPI, poți face asta. Vezi platforma exact ca funcția aleasă, cu setările ei.${serverMin('7.3.0')?' Poți vota și bifa task-uri în locul cuiva; se vede mereu că ai făcut-o tu, iar omul primește notificare.':''} Intrarea rămâne în jurnalul de activitate.</p>
+  <form data-form="impersonate">${field('Funcție / persoană','<input name="who" list="wimp" autocomplete="off" required placeholder="ex. Manager HR sau Ana Pop"><datalist id="wimp">'+opts2+'</datalist>')}<button class="btn">Intră</button></form>`;
 }
 
 function mAccount(){
   const need=D.hasPin&&!D.pinFresh;
-  return `<h1>Setări</h1><p class="muted small">${nameTag(me().nume)} · ${esc(me().functie)} · ${esc(me().email)}</p>
-  ${setariHtml()}${instalareContHtml()}
+  return `<h1>Setări</h1><p class="muted small">${nameTag(me().nume)} ${me().liber?'· cont de funcție, fără om':`· ${esc(me().functie)} · ${esc(me().email)}`}</p>
+  ${setariHtml()}${instalareContHtml()}${D.impersonating?'':`
   <h3>${D.hasPin?'Schimbă PIN-ul':'Setează PIN-ul'}</h3>
   ${!D.hasPin&&!D.pinFresh?'<div class="note">Pentru siguranță, PIN-ul se poate seta doar la maxim 15 minute după autentificarea cu cod pe email. Ieși din cont și intră cu cod.</div>':''}
   <form data-form="setPin">${need?field('PIN curent','<input class="pin" type="password" name="currentPin" inputmode="numeric" maxlength="6" autocomplete="current-password">'):''}${field('PIN nou (exact 6 cifre, fără modele simple)','<input class="pin" type="password" name="pin" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="new-password" required>')}<button class="btn">Salvează PIN-ul</button></form>
-  <p class="muted small">La schimbarea PIN-ului, celelalte sesiuni sunt închise. Dacă ai uitat PIN-ul, intră cu cod pe email și setează unul nou.</p>`;
+  <p class="muted small">La schimbarea PIN-ului, celelalte sesiuni sunt închise. Dacă ai uitat PIN-ul, intră cu cod pe email și setează unul nou.</p>`}`;
 }
 
 
@@ -58,7 +58,7 @@ Object.assign(ACTIONS, {
  openAccount(){MORE_OPEN=false;renderApp();openModal({type:'account'});},
  loginMode(el){L.mode=el.dataset.m;L.err='';drawLogin();},
  openImpersonate(){MORE_OPEN=false;renderApp();openModal({type:'impersonate'});},
- stopImpersonate(el){return run(el,async()=>{const prev=localStorage.getItem('uso_prev_token');if(!prev){localLogout();return;}localStorage.removeItem('uso_prev_token');token=prev;localStorage.setItem('uso_token',token);await refresh();});},
+ stopImpersonate(el){return run(el,async()=>{const prev=localStorage.getItem('uso_prev_token');if(!prev){localLogout();return;}if(ASTEPT)await ASTEPT.trimite();localStorage.removeItem('uso_prev_token');token=prev;localStorage.setItem('uso_token',token);await refresh();});},
  otpBack(){L.sent=false;L.claiming=false;drawLogin();},
 });
 
@@ -71,6 +71,6 @@ Object.assign(FORMS, {
   await afterLogin(r);if(!r.hasPin)toast('Poți seta un PIN din „Setări”.');},
  async loginPin(f){const v=vals(f);L.functie=v.functie;const r=await api('loginPin',{functie:v.functie,pin:v.pin});await afterLogin(r);},
  async impersonate(f){const v=vals(f);const r=resolveWho(v.who);if(!r.u)throw new Error(r.n>1?'Mai multe potriviri — fii mai specific.':'Nu găsesc persoana/funcția „'+v.who+'”.');
-  const res=await api('impersonate',{email:r.u.email});localStorage.setItem('uso_prev_token',token);token=res.token;localStorage.setItem('uso_token',token);modal=null;L.err='';await refresh();toast('Ai intrat ca '+r.u.functie);},
+  await intraCa(r.u.email);},
  async setPin(f){const v=vals(f);await api('setPin',{pin:v.pin,currentPin:v.currentPin});modal=null;await done('PIN salvat');},
 });

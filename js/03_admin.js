@@ -1,5 +1,8 @@
 // 03_admin.js — Panou Admin: useri, departamente, șabloane de task, conectare/deconectare board.
 
+// Au rămas voturi sau bife din perioada când funcția era fără om?
+const areProbe=f=>{const id='functie:'+normTight(f);return D.votes.some(v=>v.email===id)||D.tasks.some(t=>t.status==='Finalizat'&&t.det&&t.det.facut&&t.det.facut.email===id);};
+
 function freshAdminModal(){return {type:'admin',depts:(D.depts||[]).slice(),templForm:null};}
 
 
@@ -19,13 +22,18 @@ function mAdmin(){
   ${field('Departament (opțional)','<input name="dept" maxlength="40" placeholder="ex. PR">')}
   <label class="citem" style="margin-bottom:12px"><input type="checkbox" name="poateVota" checked><span>Membru de board (are drept de vot)</span></label>
   <button class="btn">Adaugă și trimite invitație</button></form>
+  ${serverMin('7.3.0')?`<h3>Adaugă cont de funcție</h3><p class="muted small" style="margin-top:-6px">Pentru o funcție care nu are încă un om. Contul are doar numele funcției; intri în el cu „Intră ca…”, ca să vezi ce va vedea omul. La votul echipei, votul dat din el e de probă și nu se numără.</p>
+  <form data-form="adminFunctie">${field('Funcție (existentă sau nouă)','<input name="functie" list="afn" maxlength="60" required autocomplete="off" placeholder="ex. VPE">')}${field('Departament (opțional)','<input name="dept" maxlength="40" placeholder="ex. Birou">')}
+  <label class="citem" style="margin-bottom:12px"><input type="checkbox" name="poateVota" checked><span>Membru de board (are drept de vot)</span></label><button class="btn">Adaugă cont de funcție</button></form>`:''}
   <h3>Funcții &amp; conturi (${rows.length})</h3>
   ${rows.length?rows.map(r=>`<div class="arow">
     <div class="grow"><span class="fn">${esc(r.functie)}</span><span class="boardtag ${r.poateVota?'on':'off'}">${r.poateVota?'board':'fără board'}</span>
-    <div class="${r.activ&&r.email?'who':'free'}">${r.activ&&r.email?esc(r.nume)+' · '+esc(r.email):'— liberă, neocupată —'}</div></div>
+    <div class="${r.activ&&r.email?'who':'free'}">${r.activ&&r.email?esc(r.nume)+' · '+esc(r.email):r.liber?'cont de funcție, în așteptarea unui om':'— liberă, neocupată —'}</div></div>
     <div class="acts">
+    ${serverMin('7.3.0')?(r.liber||r.activ&&r.email?(r.email===me().email?'':`<button class="btn sm" data-act="intraCa" data-e="${esc(r.liber?(D.allUsers.find(u=>u.liber&&u.functie===r.functie)||{}).email:r.email)}">Intră ca…</button>`):`<button class="btn sm" data-act="adminAddFunctie" data-fn="${esc(r.functie)}">Adaugă cont de funcție</button>`):''}
     <button class="btn ghost sm" data-act="adminToggleBoard" data-fn="${esc(r.functie)}" data-cur="${r.poateVota?'1':'0'}">${r.poateVota?'Revocă board':'Acordă board'}</button>
-    ${r.activ&&r.email?`<button class="btn ghost sm" data-act="adminDisconnect" data-fn="${esc(r.functie)}">Deconectează</button>`:''}
+    ${r.liber?`<button class="btn ghost sm" data-act="adminReseteaza" data-fn="${esc(r.functie)}">Resetează datele</button>`:areProbe(r.functie)&&r.email?`<button class="btn ghost sm" data-act="adminReseteaza" data-fn="${esc(r.functie)}">Șterge datele de probă</button>`:''}
+    ${r.activ&&r.email||r.liber?`<button class="btn ghost sm" data-act="adminDisconnect" data-fn="${esc(r.functie)}">${r.liber?'Desființează contul':'Deconectează'}</button>`:''}
     </div></div>`).join(''):'<p class="muted small">Nicio funcție încă în Sheet.</p>'}
 
   ${D.emailZile!=null?`<h3 style="margin-top:28px">Emailuri</h3><p class="muted small" style="margin-top:-6px">${D.emailZile?'Fiecare membru primește un singur email cu task-urile nefăcute și voturile care îl așteaptă.':'Emailul periodic e oprit. Pune un număr de zile ca să îl pornești.'} Codurile de conectare pleacă oricum, imediat.</p>
@@ -86,7 +94,7 @@ Object.assign(ACTIONS, {
  adminToggleBoard(el){const functie=el.dataset.fn;const next=el.dataset.cur!=='1';
    return run(el,async()=>{await api('adminSetBoardRight',{functie,poateVota:next});await done(next?'Drept de board acordat':'Drept de board revocat');modal=freshAdminModal();renderModal();});},
  adminDisconnect(el){const functie=el.dataset.fn;
-   if(!confirm('Sigur deconectezi funcția „'+functie+'”? Contul se dezactivează și devine liberă pentru revendicare.'))return;
+   if(!confirm(el.textContent.includes('Desființează')?'Desființezi contul de funcție „'+functie+'”? Task-urile lui deschise rămân pe funcție, fără responsabil.':'Sigur deconectezi funcția „'+functie+'”? Contul se dezactivează și devine liberă pentru revendicare.'))return;
    return run(el,async()=>{await api('adminDisconnectUser',{functie});await done('Funcția a fost deconectată');modal=freshAdminModal();renderModal();});},
 });
 
