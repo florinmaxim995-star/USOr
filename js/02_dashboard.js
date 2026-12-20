@@ -68,10 +68,10 @@ Object.assign(VIEWS, {
   const stare=[tarzii?`<b>${tarzii===1?'un task întârziat':tarzii+' întârziate'}</b>`:'',azi?`<b>${azi===1?'un task':azi+' task-uri'}</b> cu termen azi`:'',toVote.length?`<b>${toVote.length===1?'un vot':toVote.length+' voturi'}</b> te așteaptă`:''].filter(Boolean).join(' · ');
   const urm=calItems().filter(x=>x.zi>=D.todayStr&&!x.anul).sort((a,b)=>(a.zi+a.ora).localeCompare(b.zi+b.ora)).slice(0,3),ev=evActive().filter(e=>e.data>=D.todayStr)[0];
   const card=(v,ico,cap,nr,rand,cls)=>`<div class="card b-c ${cls||''}" data-act="nav" data-v="${v}"><span class="cap">${ic(ico)} ${cap}</span><b>${nr}</b>${rand}</div>`;
-  const salut=`<div class="salut"><h1>${h>=5&&h<11?'Bună dimineața':h>=18||h<5?'Bună seara':'Bună ziua'}, ${esc(String(eu.nume||'').split(' ')[0])}</h1><p>${ZILE_LUNGI[new Date(D.todayStr+'T12:00:00Z').getUTCDay()]}, ${Number(D.todayStr.slice(8))} ${LUNI[Number(D.todayStr.slice(5,7))-1]}${vremeHtml()}</p></div>`;
+  const salut=`<div class="salut"><h1>${h>=5&&h<11?'Bună dimineața':h>=18||h<5?'Bună seara':'Bună ziua'}, ${esc(eu.liber?eu.functie:String(eu.nume||'').split(' ')[0])}</h1><p>${ZILE_LUNGI[new Date(D.todayStr+'T12:00:00Z').getUTCDay()]}, ${Number(D.todayStr.slice(8))} ${LUNI[Number(D.todayStr.slice(5,7))-1]}${vremeHtml()}</p></div>`;
   if(simplu())return dashSimplu(salut);
   return `${salut}${ajutorHtml('dash')}
-  ${!D.hasPin?`<div class="note">Nu ai PIN setat. Poți intra mai rapid cu PIN în loc de cod pe email. <button class="btn sm" data-act="openAccount" style="margin-left:8px">Setează PIN</button></div>`:''}${instalareAcasaHtml()}
+  ${!D.hasPin&&!D.impersonating?`<div class="note">Nu ai PIN setat. Poți intra mai rapid cu PIN în loc de cod pe email. <button class="btn sm" data-act="openAccount" style="margin-left:8px">Setează PIN</button></div>`:''}${instalareAcasaHtml()}
   <div class="bento">
    <section class="card b-azi"><h2>Azi</h2><p class="stare">${stare||'Nimic urgent azi.'}</p><h3 style="margin:0 0 4px">Task-urile mele</h3>${list(mine.slice(0,6))}${mine.length>6?`<button class="btn ghost sm" style="margin-top:8px" data-act="taskMele">Vezi toate cele ${mine.length}</button>`:''}</section>
    ${card('votes','vote','Așteaptă votul tău',toVote.length,toVote.slice(0,2).map(t=>`<span class="rd">Votează: ${esc(t.titlu)}</span>`).join('')||`<span class="rd muted">Ai votat tot · ${k.inVote} în votare</span>`,toVote.length?'cere':'')}
@@ -83,11 +83,6 @@ Object.assign(VIEWS, {
   ${dashFeedbackPostits()}
   ${dashPostits()}`;
  },
- team(){
-  const grup={};D.coordStats.forEach(c=>{(grup[c.dept||'Conducere']=grup[c.dept||'Conducere']||[]).push(c);});
-  return '<h2 class="tp" style="margin:0 0 16px">Echipa</h2>'+locEchipaHtml()+Object.keys(grup).sort((a,b)=>(b==='Conducere')-(a==='Conducere')||a.localeCompare(b,'ro')).map(g=>`<div class="sec"><div class="hd"><h2>${esc(g)}</h2><span class="muted small">${grup[g].length}</span></div><div class="grid">${grup[g].map(c=>`<div class="card team-card" data-act="teamFilter" data-f="${esc(c.functie)}"><div style="display:flex;gap:12px;align-items:center"><span class="av" style="background:${culoareDept(g)}" aria-hidden="true">${esc(initiale(c.nume))}</span><div style="min-width:0"><b>${esc(c.nume)}</b><div><span class="pas" style="background:${culoareDept(g)}">${esc(c.functie)}</span></div></div></div>
-  <div class="row" style="margin:12px 0 8px"><span class="badge s-prog">${c.count} active</span><span class="badge s-ok">${c.doneCount} finalizate</span></div>${c.journalUrl?linkA(c.journalUrl,'Jurnal activitate'):'<span class="muted small">Fără jurnal încă</span>'}</div>`).join('')}</div></div>`).join('');
- }
 });
 
 Object.assign(ACTIONS, {
@@ -96,3 +91,10 @@ Object.assign(ACTIONS, {
  taskMele(){F.mine=true;F.scope=F.functie=F.dept=F.ev=F.status='';TM='list';view='tasks';localStorage.setItem('uso_view',view);renderApp();},
  teamFilter(el){F.functie=el.dataset.f;F.scope='';F.dept='';F.ev='';F.mine=false;view='tasks';localStorage.setItem('uso_view',view);renderApp();},
 });
+
+// Pagina Echipă pentru serverele dinainte de 7.3 (cea nouă e în 15_harta.js)
+function echipaVeche(){
+  const grup={};D.coordStats.forEach(c=>{(grup[c.dept||'Conducere']=grup[c.dept||'Conducere']||[]).push(c);});
+  return '<h2 class="tp" style="margin:0 0 16px">Echipa</h2>'+Object.keys(grup).sort((a,b)=>(b==='Conducere')-(a==='Conducere')||a.localeCompare(b,'ro')).map(g=>`<div class="sec"><div class="hd"><h2>${esc(g)}</h2><span class="muted small">${grup[g].length}</span></div><div class="grid">${grup[g].map(c=>`<div class="card team-card" data-act="teamFilter" data-f="${esc(c.functie)}"><div style="display:flex;gap:12px;align-items:center"><span class="av" style="background:${culoareDept(g)}" aria-hidden="true">${esc(initiale(c.nume))}</span><div style="min-width:0"><b>${esc(c.nume)}</b><div><span class="pas" style="background:${culoareDept(g)}">${esc(c.functie)}</span></div></div></div>
+  <div class="row" style="margin:12px 0 8px"><span class="badge s-prog">${c.count} active</span><span class="badge s-ok">${c.doneCount} finalizate</span></div>${c.journalUrl?linkA(c.journalUrl,'Jurnal activitate'):'<span class="muted small">Fără jurnal încă</span>'}</div>`).join('')}</div></div>`).join('');
+ }

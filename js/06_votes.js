@@ -27,7 +27,7 @@ function schimbariHtml(t){
   const c=versCur(t),p=versPrev(t);if(!p)return'';
   const cer=cerutInainte(t);
   return `<div class="vc-reject" style="margin:0 auto 12px"><b>Versiunea V${c.n}</b>${c.nota?`<div class="small" style="margin-top:4px">Ce s-a schimbat: ${esc(c.nota)}</div>`:''}
-  ${cer.length?`<div class="muted small" style="margin-top:8px">S-a cerut la V${p.n}:</div>${cer.map(v=>`<div class="small" style="margin-top:4px"><b>${v.eu?'Tu':esc(v.votant)}</b> — ${esc(v.categorie)}: ${esc(v.obs)}</div>`).join('')}`:''}
+  ${cer.length?`<div class="muted small" style="margin-top:8px">S-a cerut la V${p.n}:</div>${cer.map(v=>`<div class="small" style="margin-top:4px"><b>${v.eu?'Tu':esc(v.votant)}</b> — ${esc(v.categorie)}: ${esc(v.obs)}${motivAdmin(v)}</div>`).join('')}`:''}
   <button class="btn ghost sm" style="margin-top:10px" data-act="compare" data-id="${esc(t.id)}">Compară V${p.n} cu V${c.n}</button></div>`;
 }
 // Istoricul de pe pagina task-ului
@@ -53,7 +53,7 @@ function mCompare(t){
   ${acelasi?'<div class="note">Ambele versiuni au același link Canva, așa că vezi designul de acum în ambele părți. Ca să rămână varianta veche, încarcă graficele ca poză.</div>':''}
   ${c.nota?`<p class="small">Ce s-a schimbat: ${esc(c.nota)}</p>`:''}
   <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">${col(p)}${col(c)}</div>
-  ${cer.length?`<h3>Observații la V${p.n}</h3>${cer.map(v=>`<div class="small" style="margin:4px 0"><b>${esc(v.votant)}</b> — ${esc(v.categorie)}: ${esc(v.obs)}</div>`).join('')}`:''}`;
+  ${cer.length?`<h3>Observații la V${p.n}</h3>${cer.map(v=>`<div class="small" style="margin:4px 0"><b>${esc(v.votant)}</b> — ${esc(v.categorie)}: ${esc(v.obs)}${motivAdmin(v)}</div>`).join('')}`:''}`;
 }
 document.addEventListener('change',e=>{
   if(e.target.id==='cmpSel'&&modal){modal.cu=Number(e.target.value);renderModal();}
@@ -94,7 +94,7 @@ async function trimiteVot(t,decizie,categorie,obs,observatie){
   // Votul apare pe loc și trece la cardul următor; serverul îl confirmă în fundal (la eroare se anulează)
   const vechi=D.votes,cerere={idTask:t.id,decizie,categorie,obs,observatie,vazut:voteSig(t),...voteVers(t)};
   D.votes=D.votes.filter(v=>!(v.idTask===t.id&&String(v.email).toLowerCase()===me().email&&isActiveVote(v)))
-    .concat({idTask:t.id,email:me().email,votant:me().nume,decizie,categorie:categorie||(observatie?'Mică observație':''),obs:obs||observatie||'',data:'acum'});
+    .concat({idTask:t.id,email:me().email,votant:me().nume,decizie,categorie:categorie||(observatie?'Mică observație':''),obs:obs||observatie||'',data:'acum',...(D.impersonating?{facutDe:D.impersonatedByName,inLocul:me().liber?IN_CONTUL:me().nume}:{})});
   VC_REJECT_OPEN=VC_NOTE_OPEN=VC_CHAT_OPEN=false;renderApp();
   try{
     const r=await api('voteTask',cerere);

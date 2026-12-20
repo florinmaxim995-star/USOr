@@ -116,7 +116,7 @@ function rundeHtml(t){
   const r=t.runde||[];if(!r.length)return'';
   return r.slice().reverse().map(x=>{
     const top=Object.keys(x.voturi).sort((a,b)=>x.voturi[b]-x.voturi[a]);
-    return `<h3>Rezultat${r.length>1||(t.det||{}).runda>1?' V'+x.n:''}</h3>${top.map(k=>`<div class="small" style="margin:4px 0"><b>${esc(numeVarianta(t,k))}</b> — ${x.voturi[k]} ${x.voturi[k]===1?'vot':'voturi'}</div>`).join('')}${x.motive.map(m=>`<div class="vote bad"><b>${esc(m.nume)}</b> — Niciuna<div class="muted">${esc(m.motiv)}</div></div>`).join('')}`;
+    return `<h3>Rezultat${r.length>1||(t.det||{}).runda>1?' V'+x.n:''}</h3>${top.map(k=>`<div class="small" style="margin:4px 0"><b>${esc(numeVarianta(t,k))}</b> — ${x.voturi[k]} ${x.voturi[k]===1?'vot':'voturi'}</div>`).join('')}${x.motive.map(m=>`<div class="vote bad"><b>${esc(m.nume)}</b> — Niciuna${facutHtml(m)}<div class="muted">${esc(m.motiv)}${motivAdmin(m)}</div></div>`).join('')}${(x.inLocul||[]).map(m=>`<p class="muted small" style="margin:4px 0">${esc(m.nume)}: alegere ${esc(facutText(m).replace('făcut','făcută'))}</p>`).join('')}`;
   }).join('');
 }
 // Conținutul paginii unui vot „Alege varianta”
@@ -142,7 +142,7 @@ function campuriVariante(){
   return Array.from({length:n},(_,k)=>`<div class="var-f"><div class="row" style="justify-content:space-between;margin-bottom:6px"><b>Varianta ${k+1}</b>${n>2?`<button type="button" class="btn ghost sm" data-act="scoateVar" data-k="${k}">${ic('x')} Scoate</button>`:''}</div>
   ${field('Titlu',`<input name="vt${k}" maxlength="100" value="${esc(v['vt'+k])}" placeholder="ex. Afiș albastru">`)}${field('Link (YouTube, Drive, Canva, TikTok…)',`<input type="url" name="vl${k}" value="${esc(v['vl'+k])}" placeholder="https://…">`)}
   ${field('Sau un fișier (clip până la 50 MB, imagine până la 10 MB)',`<input type="file" data-fis="${k}" accept="image/png,image/jpeg,image/webp,image/gif,${ACCEPT_CLIP}">`)}${fis[k]?`<p class="small" style="margin:-6px 0 8px">Ales: ${esc(fis[k].name)}</p>`:''}
-  ${field('Sau un text',`<textarea name="vx${k}" style="min-height:60px">${esc(v['vx'+k])}</textarea>`)}${field('Făcută de',`<select name="va${k}">${D.allUsers.map(u=>`<option value="${esc(u.email)}"${u.email===(v['va'+k]||me().email)?' selected':''}>${esc(u.nume)} — ${esc(u.functie)}</option>`).join('')}</select>`)}</div>`).join('')
+  ${field('Sau un text',`<textarea name="vx${k}" style="min-height:60px">${esc(v['vx'+k])}</textarea>`)}${field('Făcută de',`<select name="va${k}">${D.allUsers.map(u=>`<option value="${esc(u.email)}"${u.email===(v['va'+k]||me().email)?' selected':''}>${esc(cineU(u))}</option>`).join('')}</select>`)}</div>`).join('')
   +(n<6?'<button type="button" class="btn ghost sm" data-act="adaugaVar" style="margin-bottom:12px">+ Încă o variantă</button>':'')+'<p class="small muted" id="stareInc"></p>';
 }
 const tineVariante=()=>{const f=$('#modal form');if(f)modal.v=Object.assign(modal.v||{},vals(f));};
