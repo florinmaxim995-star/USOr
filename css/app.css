@@ -507,4 +507,4 @@ body.simplu .vc-btn[data-act=voteMsg]{display:none}
 .onl.da{color:var(--ok)}.onl.da i{background:#22c55e;opacity:1}
 .doar-tel{display:none!important}
 .arow .acts{flex-wrap:wrap;justify-content:flex-end}
-@media(max-width:700px){.doar-tel{display:inline-flex!important}#harta,#hartaLoc:empty{height:52vh}.arow .acts{flex:1 1 100%;min-width:0;justify-content:flex-start}.imperbar{flex-wrap:nowrap;justify-content:space-between;padding:6px 14px;font-size:13px;line-height:1.3}.imperbar>svg{display:none}}
+@media(max-width:700px){.doar-tel{display:inline-flex!important}#harta,#hartaLoc:empty{height:52vh}.arow .acts{flex:1 1 100%;min-width:0;justify-content:flex-start}#intraLista .grow{flex:1 1 130px}#intraLista .acts{flex:none}.imperbar{flex-wrap:nowrap;justify-content:space-between;padding:6px 14px;font-size:13px;line-height:1.3}.imperbar>svg{display:none}}
