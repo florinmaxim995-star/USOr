@@ -139,8 +139,6 @@ h3{margin:16px 0 8px;font-size:14px;color:var(--gold2);text-transform:uppercase;
 .pi{position:relative;margin:16px 4px 16px;padding:24px 12px 12px;background:#ffdb58;color:#2a2108;border-radius:2px 2px 14px 2px;box-shadow:var(--sh1);cursor:grab;transition:transform var(--t1) var(--in),box-shadow var(--t1) var(--in);transform:rotate(var(--rot,0deg))}
 .ntag{background:var(--gold);color:#1a1205;border-radius:var(--r1);padding:1px 8px;font-weight:650;display:inline-block}
 .pi:hover{transform:rotate(0deg) translateY(-3px);box-shadow:var(--sh2)}
-.pi.drag{opacity:.4}
-.pi.kb-dragging{z-index:200;pointer-events:none;transition:none!important;box-shadow:var(--sh3);cursor:grabbing}
 .pi.nodrag{cursor:pointer}
 .pi::before{content:"";position:absolute;top:-11px;left:50%;width:62px;height:20px;margin-left:-31px;background:rgba(255,255,255,.38);border:1px solid rgba(255,255,255,.25);transform:rotate(-2deg);box-shadow:var(--sh1)}
 .pi::after{content:"";position:absolute;right:0;bottom:0;width:16px;height:16px;background:linear-gradient(135deg,rgba(0,0,0,.18) 50%,#12100d 50%);border-radius:0 0 14px 0}
@@ -455,3 +453,42 @@ input.pin{letter-spacing:.4em;text-align:center;font-size:28px!important;padding
 @keyframes foaieJos{from{transform:none;opacity:1}to{transform:translateY(60px);opacity:0}}
 
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}.sk::after{display:none}}
+
+/* Mutarea post-it-urilor */
+.pi[data-drag="1"]{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.dpost.editing{touch-action:none;-webkit-user-select:none;user-select:none}
+.pi.kb-loc{opacity:.3;outline:2px dashed #6b5815;outline-offset:-2px;box-shadow:none;transform:none}
+.kb-copie{position:fixed!important;left:0;top:0;margin:0!important;z-index:90;pointer-events:none;transition:none!important;box-shadow:var(--sh3)!important;animation:none!important}
+body.kb-trage{cursor:grabbing;-webkit-user-select:none;user-select:none}
+.col.nu{opacity:.4}
+
+/* Explicații, locație, vreme */
+.ajut{background:var(--panel);border:1px solid var(--bd-soft);border-radius:var(--r2);margin:0 0 16px;padding:0 16px}
+.ajut>summary{list-style:none;display:flex;align-items:center;gap:8px;min-height:44px;cursor:pointer;font-weight:650;color:var(--gold2)}
+.ajut>summary::-webkit-details-marker{display:none}
+.ajut>summary svg.i:last-child{margin-left:auto;transition:transform var(--t2) var(--in)}
+.ajut[open]>summary svg.i:last-child{transform:rotate(180deg)}
+.ajut>div{padding:0 0 16px;font-size:14px}
+.ajut ul{margin:0 0 8px;padding-left:20px}.ajut p{margin:0 0 12px}
+.loc{display:flex;align-items:center;gap:12px;padding:12px;border:1px solid var(--bd-soft);border-radius:var(--r2);background:var(--panel);margin-bottom:8px}
+.loc .grow{min-width:0;overflow-wrap:anywhere}
+.vreme{display:block}
+
+/* Modul Simplu: totul mai mare, butoane scrise, mai puține lucruri pe ecran */
+body.simplu main,body.simplu .mdl,body.simplu #votlock .in{zoom:1.15}
+body.simplu .mare{display:flex;align-items:center;gap:16px;width:100%;min-height:76px;text-align:left;font:inherit;color:var(--tx);background:var(--panel);border:1px solid var(--bd);border-radius:var(--r2);padding:12px 16px;margin-bottom:12px;cursor:pointer}
+.mare>span{flex:1;min-width:0}.mare b{display:block;font-size:20px;line-height:1.25}.mare small{font-size:14px;color:var(--mu)}
+.mare>svg.i:first-child{width:30px;height:30px;color:var(--gold2)}
+body.simplu .mare.cere{background:var(--gold-bg);border-color:var(--gold)}
+body.simplu .mdl .row>input[type=url],body.simplu .mdl form.row>input{flex:1 1 100%!important}
+body.simplu .trow{flex-wrap:wrap;gap:12px}
+body.simplu .trow .tmain{flex:1 1 180px}
+body.simplu .trow .ttl{font-size:16px}
+body.simplu .trow .tmeta{font-size:14px}
+.trow .late{color:var(--bad)}
+body.simplu .calg{display:none!important}body.simplu .call{display:block}body.simplu .calf{display:none}
+body.simplu .vc-actions{gap:12px;padding-left:16px!important;padding-right:16px!important}
+body.simplu .vc-btn{flex:1 1 0;max-width:220px;justify-content:center;white-space:nowrap;width:auto;height:56px;border-radius:var(--r3);padding:0 12px;display:inline-flex;align-items:center;gap:8px;font-size:16px;font-weight:650}
+body.simplu .vc-btn svg.i{width:22px;height:22px}
+body.simplu .vc-btn.like::after{content:"Îmi place"}body.simplu .vc-btn.nope::after{content:"Nu e bine"}
+body.simplu .vc-btn[data-act=voteMsg]{display:none}
