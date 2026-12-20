@@ -118,13 +118,13 @@ function postit(t){
   const dl=t.deadData?fmtD(t.deadData)+(t.deadOra?' '+esc(t.deadOra):''):'fără termen';
   return `<div class="pi ${pcls(t.dept||t.id)} ${can?'':'nodrag'}" style="--rot:${rot(t.id)}deg;position:relative" data-drag="${can?'1':''}" data-id="${esc(t.id)}" data-act="openTask">${completable?`<label class="pidone" title="Bifează ca finalizat"><input type="checkbox" aria-label="Bifează ca finalizat" data-act="quickDone" data-id="${esc(t.id)}"></label>`:''}<div class="pt">${esc(t.titlu)}</div>
   ${t.asteapta?`<div class="muted small">${ic('hourglass')} așteaptă ${esc(t.asteapta)}</div>`:''}<div class="pm"><span>${esc(evName(t.idEv))}</span><span>${esc(t.dept)}</span><span>${t.respNume?esc(t.respNume):'<i>Nealocat</i>'}</span><span class="${isOverdue(t)?'late':''}">${dl}</span>${t.alocatLa&&t.respEmail?`<span>${ic('clock')} ${ago(t.alocatLa)}</span>`:''}</div>
-  <span class="st">${esc(t.status)}</span></div>`;
+  ${statBtn(t,'st')}</div>`;
 }
 
 function boardView(t){
   t=t.filter(x=>showArch||x.status!=='Arhivat').sort(byDead);
-  return `<div class="board">${COLS.map(c=>{const items=t.filter(x=>c.st.includes(x.status));
-    return `<div class="col" data-col="${c.k}"><h4>${c.t}<i>${items.length}</i></h4>${items.map(postit).join('')||'<div class="muted small" style="padding:16px;text-align:center">Nimic aici.</div>'}</div>`;}).join('')}</div>
+  return `<div class="board">${COLS.map(c=>{const items=t.filter(x=>c.st.includes(x.status)),fin=c.k==='done';
+    return `<div class="col" data-col="${c.k}"><h4>${c.t}<i>${items.length}</i></h4>${fin?`<div class="muted small" style="padding:16px;text-align:center">Trage aici ce e gata.${items.length?' Cele finalizate sunt strânse sub tablou.':''}</div>`:items.map(postit).join('')||'<div class="muted small" style="padding:16px;text-align:center">Nimic aici.</div>'}</div>`;}).join('')}</div>${finalizateHtml(t)}
   <p class="muted small" style="margin-top:10px">Trage un post-it între coloane ca să schimbi statusul (pe telefon, ține-l apăsat puțin) („Finalizat” închide task-ul). Doar task-urile pe care le poți edita sunt mobile.</p>`;
 }
 
@@ -139,16 +139,17 @@ function funcView(t){
     const act=g.items.filter(x=>!CLOSED.includes(x.status)).sort(byDead),fin=g.items.length-act.length,shown=act.slice(0,12);
     return `<div class="fpi ${pcls(g.k)}" style="--rot:${rot(g.k)}deg"><h5>${esc(g.title)}</h5><div class="sub">${esc(g.sub)} · ${act.length} active${fin?' · '+fin+' închise':''}</div>
     ${shown.length?`<ul>${shown.map(x=>`<li data-act="openTask" data-id="${esc(x.id)}"><span>${esc(x.titlu)}</span><small class="${isOverdue(x)?'late':''}">${x.deadData?fmtD(x.deadData):esc(x.status)}</small></li>`).join('')}</ul>`:'<div class="none">Niciun task activ.</div>'}
-    ${act.length>12?`<div class="more">+ încă ${act.length-12} task-uri</div>`:''}</div>`;}).join('')}</div>`;
+    ${act.length>12?`<div class="more">+ încă ${act.length-12} task-uri</div>`:''}</div>`;}).join('')}</div>${finalizateHtml(t)}`;
 }
 
 function tasksList(){
   let t=filteredTasks();
   if(TM==='board')return boardView(t);
   if(TM==='func')return funcView(t);
-  if(!showArch)t=t.filter(x=>!CLOSED.includes(x.status));
-  t.sort(byDead);
-  return `<div class="muted small" style="margin-bottom:8px">${t.length} task-uri${!showArch?' · <label><input type="checkbox" data-act="toggleArch"> arată finalizate/arhivate</label>':''}</div>`+list(t);
+  if(!showArch)t=t.filter(x=>x.status!=='Arhivat');
+  const fin=finalizateHtml(t);t=t.filter(x=>!CLOSED.includes(x.status));t.sort(byDead);
+  if(CLOSED.includes(F.status))return fin||list([]);
+  return `<div class="muted small" style="margin-bottom:8px">${t.length} task-uri${!showArch?' · <label><input type="checkbox" data-act="toggleArch"> arată și arhivate</label>':''}</div>`+list(t)+fin;
 }
 
 function checklistBox(t,can){
@@ -243,10 +244,10 @@ function mTask(t){
   const chatBox=`<h3>Discuție</h3><div class="chat">${chat.length?chat.map(c=>`<div class="msg">${isMgr()?`<button class="del" data-act="delChat" data-row="${c.row}" title="Șterge">${ic('x')}</button>`:''}<small><b>${esc(c.autor)}</b> · ${esc(c.functie)} · ${esc(c.data)}</small><div style="white-space:pre-wrap">${esc(c.mesaj)}</div></div>`).join(''):'<span class="muted small">Niciun mesaj.</span>'}</div>
     ${chatOpen?`<form data-form="chat" class="row"><input class="grow" name="mesaj" maxlength="5000" placeholder="Scrie un mesaj" autocomplete="off"><button class="btn">Trimite</button></form>`:'<p class="muted small">Discuția este închisă.</p>'}`;
   return `${modal.back?`<button class="btn ghost sm" data-act="openEvent" data-id="${esc(modal.back)}" style="margin-bottom:10px">${ic('arrow-left')} Eveniment</button>`:''}
-  <h1>${esc(t.titlu)}</h1><div class="row" style="margin:6px 0 10px">${badge(t.status)}<span class="tag">${esc(t.dept)}</span><span class="tag">${esc(TIP_LABEL[t.tip]||t.tip)}</span>${t.obligatoriu?'<span class="tag">obligatoriu</span>':''}${isOverdue(t)?'<span class="badge s-bad">întârziat</span>':''}${eVar?'':eticheteVot(t)}</div>
+  <h1>${esc(t.titlu)}</h1><div class="row" style="margin:6px 0 10px">${statBtn(t)}<span class="tag">${esc(t.dept)}</span><span class="tag">${esc(TIP_LABEL[t.tip]||t.tip)}</span>${t.obligatoriu?'<span class="tag">obligatoriu</span>':''}${isOverdue(t)?'<span class="badge s-bad">întârziat</span>':''}${eVar?'':eticheteVot(t)}</div>
   <div class="muted small">Eveniment: <b>${esc(evName(t.idEv))}</b> · Responsabil: <b>${t.respNume?esc(t.respNume)+' ('+esc(t.respFunctie)+')':'nealocat'}</b> · Termen: <b>${t.deadData?fmtD(t.deadData)+(t.deadOra?' '+esc(t.deadOra):''):'—'}</b>${t.autorCerere?' · Creat de: '+esc(t.autorCerere):''}</div>
   ${t.asteapta?`<div class="note">${ic('hourglass')} Așteaptă ${esc(t.asteapta)}. Te poți pregăti între timp; vezi aici când e gata.</div>`:''}
-  ${bifatHtml(t)}<div data-scope="te">${edit}</div>
+  ${gataHtml(t)}<div data-scope="te">${edit}</div>
   ${editing?'':contextBox(t)}
   ${simplu()?`${t.tip==='General'&&(t.checklist||[]).length?checklistBox(t,can):''}${voteBox}${sq}${rej}${chatBox}${sect('tmai','Mai multe',(t.tip==='General'?((t.checklist||[]).length?'':checklistBox(t,can))+labelsBox(t,can)+membersBox(t,can):'')+votesBox,false)}`
    :`${t.tip==='General'?checklistBox(t,can)+labelsBox(t,can)+membersBox(t,can):''}
@@ -348,7 +349,7 @@ async function kbCommit(id,colKey){
   // Post-it-ul rămâne pe loc în coloana nouă; serverul confirmă în fundal, iar la eroare se întoarce
   const status=to.k==='done'?'Finalizat':to.k==='vote'?'La vot':to.set, muta=()=>patchTask(id,x=>{x.status=status;}), snap=muta(), inapoi=()=>patchTask(id,x=>Object.assign(x,snap));
   return cuAnulare(to.k==='done'?'Task finalizat':to.k==='vote'?'Trimis la vot':'Mutat în „'+to.t+'”',
-    ()=>bgSync(()=>to.k==='done'?api('completeTask',{idTask:id,link:t.link||'',copy:t.copy||''}):api('updateTask',{idTask:id,status}),inapoi),inapoi,muta);
+    ()=>bgSync(()=>to.k==='done'?api('completeTask',{idTask:id,link:t.link||'',copy:t.copy||''},muta):api('updateTask',{idTask:id,status},muta),inapoi),inapoi,muta);
 }
 // Cu mouse-ul, mutarea începe când tragi; cu degetul, după ce ții apăsat puțin, ca derularea paginii să meargă normal.
 // Se mișcă o copie a post-it-ului, peste pagină: nu o taie marginea tabloului și nu o încurcă derularea.
@@ -427,10 +428,8 @@ Object.assign(VIEWS, {
 });
 
 Object.assign(ACTIONS, {
- async quickDone(el){const id=el.dataset.id,rand=el.closest('.trow,.pi');
-   if(UNDO_MS&&rand&&!faraMiscare()){rand.classList.add('gata');el.disabled=true;await new Promise(r=>setTimeout(r,240));}
-   const muta=()=>patchTask(id,x=>{x.status='Finalizat';}),snap=muta(),inapoi=()=>patchTask(id,x=>Object.assign(x,snap));if(!snap)return;
-   return cuAnulare('Task finalizat',()=>bgSync(()=>api('completeTask',{idTask:id}),inapoi),inapoi,muta);},
+ quickDone(el){const id=el.dataset.id,muta=()=>patchTask(id,x=>{x.status='Finalizat';}),snap=muta(),inapoi=()=>patchTask(id,x=>Object.assign(x,snap));if(!snap)return;
+   return cuAnulare('Task finalizat',()=>bgSync(()=>api('completeTask',{idTask:id},muta),inapoi),inapoi,muta);},
  cerePostare(){openModal({type:'postare'});},
  // Salvează textul, îl trimite la vot și, la „aprob”, dă și votul
  textOk(el){return run(el,async()=>{const id=curTask().id,v=vals(el.closest('[data-scope]'));
@@ -440,7 +439,7 @@ Object.assign(ACTIONS, {
    await done(el.dataset.vot?'Text aprobat':'Trimis la vot');});},
  editTask(){if(modal&&modal.type==='task'){modal.editing=true;renderModal();}},
  cancelEditTask(){if(modal&&modal.type==='task'){modal.editing=false;renderModal();}},
- openTask(el){modal={type:'task',id:el.dataset.id,back:modal&&modal.type==='event'?modal.id:null,editing:false};renderModal();$('#modal').scrollTop=0;
+ openTask(el){if((taskById(el.dataset.id)||{})._nou){toast('Task-ul se salvează. Îl poți deschide imediat.');return;}modal={type:'task',id:el.dataset.id,back:modal&&modal.type==='event'?modal.id:null,editing:false};renderModal();$('#modal').scrollTop=0;
   api('markOpened',{idTask:el.dataset.id}).then(r=>{if(r&&r.moved)refresh(true);}).catch(()=>{});},
  toggleCl(el){const t=curTask();if(!t)return;const i=Number(el.dataset.i);
    const snap=patchTask(t.id,x=>{const items=x.checklist.slice();items[i]={...items[i],d:el.checked};x.checklist=items;});
@@ -467,7 +466,8 @@ Object.assign(ACTIONS, {
  tmode(el){TM=el.dataset.m;localStorage.setItem('uso_tm',TM);renderApp();},
  scope(el){F.scope=el.dataset.s;renderApp();},
  pickFunc(el){const f=el.dataset.f;F.functie=F.functie===f?'':f;renderApp();},
- approveProp(el){return run(el,async()=>{await api('approveProposal',{idTask:el.dataset.id});await done('Propunere aprobată');});},
+ approveProp(el){const id=el.dataset.id,pune=s=>{const x=taskById(id);if(x)x.status=s;if(D.kpi.pendingProposals!==undefined)D.kpi.pendingProposals=D.tasks.filter(t=>t.status==='Propunere').length;};
+   peLoc({muta(){pune('De făcut');},inapoi(){pune('Propunere');},trimite:al=>api('approveProposal',{idTask:id},al),gata(){toast('Propunere aprobată');}});},
  rejectProp(el){const motiv=prompt('Motivul respingerii (opțional):')||'';return run(el,async()=>{await api('rejectProposal',{idTask:el.dataset.id,motiv});await done('Propunere respinsă');});},
  pickImage(){const f=$('#teImgFile');if(f)f.click();},
  driveOpen(el){const b=el.parentElement.querySelector('.vc-media'),g=driveInfo(el.dataset.link);if(!b||!g)return;$$('img,iframe,.muted',b).forEach(x=>x.remove());b.insertAdjacentHTML('afterbegin',frameHtml(g.embed,true));el.remove();},
@@ -492,20 +492,20 @@ Object.assign(ACTIONS, {
    const now=taskById(t.id);
    const autoSent=now&&now.status==='La vot'&&prevStatus!=='La vot';
    await done(autoSent?'Link trimis — a fost trimis automat la vot':'Link salvat');});},
- saveTask(el){return run(el,async()=>{
-   const t=curTask(),v=vals(el.closest('[data-scope]')),p={idTask:t.id},prevStatus=t.status;
-   if(t.tip==='HR_Formular'){p.link=v.link;p.deadData=v.deadData;p.deadOra=v.deadOra;}
-   else if(t.tip==='Promo_Planificare'){p.deadData=v.deadData;p.deadOra=v.deadOra;}
-   else if(t.tip==='HR_Nr_Voluntari'){p.nrVoluntari=v.nr;}
-   else{p.link=v.link;p.copy=v.copy;if(v.nota)p.nota=v.nota;['urgent','stadiu','premium'].forEach(k=>{if(v[k]!==undefined)p[k]=v[k];});
-     if(v.status&&v.status!==t.status&&SETTABLE.includes(v.status))p.status=v.status;
-     if(isMgr()){p.deadData=v.deadData;p.deadOra=v.deadOra;if((v.resp||'')!==t.respEmail)p.respEmail=v.resp;}}
-   await api('updateTask',p);if(modal)modal.editing=false;
-   // Dacă backend-ul a trimis automat graficul la vot (link pus, fără schimbare explicită de status), spune-o clar
-   const now=taskById(t.id);
-   const autoSent=now&&now.status==='La vot'&&prevStatus!=='La vot'&&!p.status;
-   await done(autoSent?'Link salvat — graficul a fost trimis automat la vot':'Salvat');});},
- completeTask(el){return run(el,async()=>{const t=curTask(),v=vals(el.closest('[data-scope]'));await api('completeTask',{idTask:t.id,link:v.link,copy:v.copy});if(modal)modal.editing=false;await done('Task finalizat');});},
+ saveTask(el){
+   const t=curTask(),rad=el.closest('[data-scope]'),v=vals(rad),p={idTask:t.id};
+   // Aici serverul verifică datele și creează pasul următor, așa că așteptăm răspunsul
+   if(['HR_Formular','Promo_Planificare','HR_Nr_Voluntari'].includes(t.tip))return run(el,async()=>{
+     if(t.tip==='HR_Nr_Voluntari')p.nrVoluntari=v.nr;else{if(t.tip==='HR_Formular')p.link=v.link;p.deadData=v.deadData;p.deadOra=v.deadOra;}
+     await api('updateTask',p);if(modal)modal.editing=false;await done('Salvat');});
+   p.link=v.link;p.copy=v.copy;if(v.nota)p.nota=v.nota;['urgent','stadiu','premium'].forEach(k=>{if(v[k]!==undefined)p[k]=v[k];});
+   if(v.status&&v.status!==t.status&&SETTABLE.includes(v.status))p.status=v.status;
+   if(isMgr()){p.deadData=v.deadData;p.deadOra=v.deadOra;if((v.resp||'')!==t.respEmail)p.respEmail=v.resp;}
+   const m=Object.assign({},modal,{editing:true}),c=campuri(rad);modal.editing=false;salveazaPeLoc(t,p,m,c);},
+ completeTask(el){const t=curTask(),id=t.id,rad=el.closest('[data-scope]'),v=vals(rad),m=Object.assign({},modal),c=campuri(rad),snap=JSON.parse(JSON.stringify(t));
+   const pune=x=>{x.status='Finalizat';if(v.link!==undefined)x.link=v.link;if(v.copy!==undefined)x.copy=v.copy;},p={idTask:id,link:v.link,copy:v.copy};modal.editing=false;
+   if(v.copy===undefined){const muta=()=>patchTask(id,pune),inapoi=()=>patchTask(id,x=>Object.assign(x,snap));muta();return cuAnulare('Task finalizat',()=>bgSync(()=>api('completeTask',p,muta),inapoi),inapoi,muta);}
+   peLoc({muta(){const x=taskById(id);if(x)pune(x);},inapoi(){const x=taskById(id);if(x)Object.assign(x,snap);},trimite:al=>api('completeTask',p,al),gata(){toast('Task finalizat');},esec:msg=>redeschide(m,c,msg)});},
  deleteTask(el){if(!confirm('Ștergi definitiv acest task?'))return;return run(el,async()=>{const t=curTask();const back=modal&&modal.back;await api('deleteTask',{idTask:t.id});modal=back?{type:'event',id:back}:null;await done('Task șters');});},
  claimSq(el){return run(el,async()=>{const v=vals(el.closest('[data-scope]'));await api('claimSidequest',{idTask:curTask().id,respEmail:v.resp||me().email});await done('Cerere preluată');});},
  rejectSq(el){return run(el,async()=>{const v=vals(el.closest('[data-scope]'));await api('rejectSidequest',{idTask:curTask().id,motiv:v.motiv});await done('Cerere respinsă');});},
@@ -526,7 +526,110 @@ Object.assign(FORMS, {
   const lines=(v.checklistRaw||'').split('\n').map(s=>s.trim()).filter(Boolean).slice(0,20);
   v.checklist=lines.map(x=>({t:x,d:false}));delete v.checklistRaw;
   v.etichete=$$('input[name=etichete]:checked',f).map(x=>x.value);
-  const back=modal&&modal.ev&&modal.ev!=='GENERAL'?{type:'event',id:modal.ev}:null;const r=await api('addTask',v);modal=back;await done(r.proposed?'Propunere trimisă spre aprobare':'Task adăugat');},
+  const ev=modal&&modal.ev,c=campuri(f);modal=ev&&ev!=='GENERAL'?{type:'event',id:ev}:null;taskPeLoc(v,ev,c);},
  async postare(f){await api('addSidequest',vals(f));modal=null;F.scope='general';view='tasks';await done('Cerere trimisă la PR & Marketing');},
  async chat(f){await chatPeLoc(curTask().id,vals(f).mesaj,f);},
+});
+
+/* ---------- salvarea unui task, pe loc ---------- */
+function salveazaPeLoc(t,p,m,camp){
+  const id=t.id,snap=JSON.parse(JSON.stringify(t)),u=p.respEmail?D.allUsers.find(x=>x.email===p.respEmail):null,eraVot=t.status==='La vot';
+  peLoc({
+    muta(){const x=taskById(id);if(!x)return;['link','copy','status','deadData','deadOra'].forEach(k=>{if(p[k]!==undefined)x[k]=p[k];});
+      if(p.respEmail!==undefined)Object.assign(x,{respEmail:u?u.email:'',respNume:u?u.nume:'',respFunctie:u?u.functie:''});},
+    inapoi(){const x=taskById(id);if(x)Object.assign(x,snap);},
+    trimite:al=>api('updateTask',p,al),
+    gata(){const x=taskById(id);toast(x&&x.status==='La vot'&&!eraVot&&!p.status?'Link salvat — graficul a fost trimis automat la vot':'Salvat');},
+    esec:msg=>redeschide(m,camp,msg)});
+}
+let NR_TMP=0;
+function taskPeLoc(v,ev,camp){
+  const u=v.respEmail?D.allUsers.find(x=>x.email===v.respEmail):null,id='tmp'+(++NR_TMP),grafica=!!v.esteGrafica;
+  const t={_nou:true,id,idEv:v.idEv||'GENERAL',dept:v.dept||(u&&u.dept)||(grafica?'PR & Marketing':'Birou'),tip:grafica?'Grafica_PR':'General',obligatoriu:false,titlu:v.titlu,
+    respEmail:u?u.email:'',respNume:u?u.nume:'',respFunctie:u?u.functie:'',deadData:v.deadData||'',deadOra:v.deadOra||'',link:v.link||'',copy:v.copy||'',
+    status:!isMgr()&&u&&u.email!==me().email?'Propunere':'De făcut',pro:0,contra:0,autorCerere:me().nume,checklist:v.checklist||[],etichete:v.etichete||[],membri:[],galerie:[]};
+  peLoc({
+    muta(){if(!D.tasks.some(x=>x.id===id))D.tasks=D.tasks.concat(t);},
+    inapoi(){D.tasks=D.tasks.filter(x=>x.id!==id);},
+    trimite:al=>api('addTask',v,al),
+    gata(r){toast(r.proposed?'Propunere trimisă spre aprobare':'Task adăugat');},
+    esec:msg=>redeschide({type:'newTask',ev},camp,msg)});
+}
+function votPeLoc(t,p,v,camp){
+  const id=t.id,al=x=>x.idTask===id&&String(x.email).toLowerCase()===me().email&&isActiveVote(x),vechi=D.votes.filter(al);
+  const nou={idTask:id,email:me().email,votant:me().nume,decizie:p.decizie,categorie:p.decizie==='Bine'?(p.observatie?'Mică observație':''):p.categorie||'',obs:p.decizie==='Bine'?p.observatie||'':p.obs||'',data:'acum',...(D.impersonating?{facutDe:D.impersonatedByName,inLocul:me().liber?IN_CONTUL:me().nume}:{})};
+  peLoc({
+    muta(){D.votes=D.votes.filter(x=>!al(x)).concat(nou);},
+    inapoi(){D.votes=D.votes.filter(x=>!al(x)).concat(vechi);},
+    trimite:m=>api('voteTask',p,m),
+    gata(r){toast('Vot înregistrat · status: '+r.status);},
+    esec:msg=>redeschide({type:'task',id},camp,msg)});
+}
+
+/* ---------- schimbări direct de pe card ---------- */
+const coloane=t=>COLS.filter(c=>c.k!==colOf(t.status)&&!oprestiMutarea(t,c));
+const termenRapid=t=>isMgr()&&!['HR_Formular','Promo_Planificare','HR_Nr_Voluntari'].includes(t.tip);
+const poateRapid=t=>!D.impersonating&&!simplu()&&t.status!=='Propunere'&&!CLOSED.includes(t.status)&&canEditTask(t)&&(coloane(t).length>0||termenRapid(t));
+const statBtn=(t,cls)=>{const c=cls||'badge '+(STATUS_CLS[t.status]||'');return poateRapid(t)?`<button type="button" class="${c} stat" data-act="rapid" data-id="${esc(t.id)}" aria-label="Status: ${esc(t.status)}. Schimbă">${esc(t.status)}${ic('chevron-down')}</button>`:`<span class="${c}">${esc(t._nou?'Se salvează…':t.status)}</span>`;};
+const maApucBtn=t=>t.status==='De făcut'&&!t.asteapta&&poateRapid(t)&&eAlMeu(t)&&coloane(t).some(c=>c.k==='prog')?`<button type="button" class="btn ghost sm" data-act="maApuc" data-id="${esc(t.id)}">Mă apuc de el</button>`:'';
+MODALS.rapid=m=>{
+  const t=taskById(m.id);if(!t||!poateRapid(t))return null;const c=coloane(t);
+  return `<h2 style="margin:0 40px 4px 0">${esc(t.titlu)}</h2><p class="muted small" style="margin:0 0 12px">Acum: ${esc(t.status)}</p>
+  ${c.length?`<div class="rapid">${c.map(x=>`<button type="button" class="btn ${x.k==='done'?'':'ghost'}" data-act="rapidStatus" data-k="${x.k}">${x.k==='done'?ic('check')+' ':''}${x.t}</button>`).join('')}</div>`:''}
+  ${termenRapid(t)?`<div data-scope="rapid" style="margin-top:16px"><div class="two">${field('Termen','<input type="date" name="deadData" value="'+esc(t.deadData)+'">')}${field('Ora','<input type="time" name="deadOra" value="'+esc(t.deadOra)+'">')}</div>${field('Responsabil','<select name="resp">'+userOpts(t.respEmail)+'</select>')}<button type="button" class="btn ghost" data-act="rapidSalveaza">Salvează termenul și responsabilul</button></div>`:''}`;
+};
+Object.assign(ACTIONS,{
+ rapid(el){openModal({type:'rapid',id:el.dataset.id,din:modal});},
+ rapidStatus(el){const id=modal.id;modal=modal.din||null;renderModal();return kbCommit(id,el.dataset.k);},
+ maApuc(el){return kbCommit(el.dataset.id,'prog');},
+ rapidSalveaza(el){const m=modal,t=taskById(m.id),rad=el.closest('[data-scope]'),v=vals(rad),p={idTask:t.id};
+   if(v.deadData!==(t.deadData||''))p.deadData=v.deadData;if(v.deadOra!==(t.deadOra||''))p.deadOra=v.deadOra;if((v.resp||'')!==(t.respEmail||''))p.respEmail=v.resp||'';
+   modal=m.din||null;if(Object.keys(p).length===1){renderModal();return;}
+   salveazaPeLoc(t,p,m,campuri(rad));},
+});
+
+/* ---------- task-urile finalizate: strânse jos, cu cine și când le-a încheiat; debifarea timp de 24 de ore ---------- */
+const DEBIFARE_MS=24*3600*1000;
+const gataDe=t=>(t.det&&t.det.gata)||null;
+const eResponsabil=t=>t.respEmail?t.respEmail===me().email:normTight(me().functie)===normTight(t.respFunctie);
+// Conducerea oricând; responsabilul, 24 de ore după finalizare. Serverul verifică din nou.
+const poateDebifa=t=>serverMin('7.4.0')&&!D.impersonating&&t.status==='Finalizat'&&!VOTABLE.includes(t.tip)&&(isMgr()||(eResponsabil(t)&&!!gataDe(t)&&Date.now()-gataDe(t).la<DEBIFARE_MS));
+const ziOra=ms=>new Date(ms).toLocaleString('ro-RO',{timeZone:'Europe/Bucharest',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
+const ziRo=ms=>new Date(ms).toLocaleDateString('sv-SE',{timeZone:'Europe/Bucharest'});
+function gataText(t){
+  const g=gataDe(t),f=t.det&&t.det.facut;if(!g)return'';
+  return `Finalizat de ${f?facutText({facutDe:f.de,inLocul:f.loc}).replace('făcut de ',''):g.de}, ${ziOra(g.la)}`;
+}
+function laTimp(t){
+  const g=gataDe(t);if(!g||!t.deadData)return'';
+  const n=Math.round((Date.parse(ziRo(g.la))-Date.parse(t.deadData))/864e5);
+  return n<=0?'<span class="badge s-ok">la timp</span>':`<span class="badge s-mod">cu ${n===1?'o zi':n+(n%100>=20||n%100===0?' de':'')+' zile'} întârziere</span>`;
+}
+// Pe pagina task-ului
+const gataHtml=t=>{
+  if(t.status!=='Finalizat'||!serverMin('7.4.0'))return bifatHtml(t);
+  const txt=gataText(t),p=poateDebifa(t);if(!txt&&!p)return'';
+  return `<div class="note"><div>${ic('check')} ${esc(txt||'Task finalizat')} ${laTimp(t)}</div>${p?`<div class="row" style="margin-top:8px"><button class="btn ghost sm" data-act="debifeaza" data-id="${esc(t.id)}">${ic('rotate-ccw')} Debifează, nu e gata</button>${isMgr()?'':`<span class="muted small">se poate până ${ziOra(gataDe(t).la+DEBIFARE_MS)}</span>`}</div>`:''}</div>`;
+};
+let FIN_N=20,FIN_IMP=false;
+const finDeschis=()=>showArch||CLOSED.includes(F.status)||(D.impersonating?FIN_IMP:pref('gata')==='arata');
+function finRand(t){
+  const p=poateDebifa(t),txt=gataText(t);
+  return `<div class="trow" data-act="openTask" data-id="${esc(t.id)}">${p&&!simplu()?`<input type="checkbox" class="rowdone" checked aria-label="Debifează: nu e gata" title="Debifează: nu e gata" data-act="debifeaza" data-id="${esc(t.id)}">`:simplu()?'':'<span class="rowdone-sp"></span>'}<div class="tmain"><div class="ttl">${esc(t.titlu)}</div>
+  <div class="tmeta">${txt?`<span>${ic('check')} ${esc(txt)}</span>`:''}<span>${esc(evName(t.idEv))}</span><span>${esc(t.dept)}</span><span>${t.respNume?esc(t.respNume):'<i>Nealocat</i>'}</span></div></div>
+  <div class="tside">${t.status==='Finalizat'?laTimp(t)||badge(t.status):badge(t.status)}<span class="dl">${t.deadData?'termen '+fmtD(t.deadData):'fără termen'}</span>${p&&simplu()?`<button class="btn ghost" data-act="debifeaza" data-id="${esc(t.id)}">Nu e gata</button>`:''}</div></div>`;
+}
+function finalizateHtml(l){
+  l=l.filter(t=>CLOSED.includes(t.status));if(!l.length)return'';
+  const cand=t=>(gataDe(t)||{}).la||(t.deadData?Date.parse(t.deadData):0);l.sort((a,b)=>cand(b)-cand(a));
+  const d=finDeschis();
+  return `<div class="fin"><button type="button" class="fin-h" data-act="finArata" aria-expanded="${d}">${ic('check')} <b>Finalizate (${l.length})</b><span class="muted small">${d?'ascunde':'arată'}</span>${ic('chevron-down')}</button>${d?`<div class="fin-l">${l.slice(0,FIN_N).map(finRand).join('')}${l.length>FIN_N?`<p style="text-align:center"><button class="btn ghost sm" data-act="finMulte">Arată încă ${Math.min(20,l.length-FIN_N)}</button></p>`:''}</div>`:''}</div>`;
+}
+Object.assign(ACTIONS,{
+ finArata(){const d=finDeschis();if(d&&showArch){showArch=false;F.status='';if(D.impersonating)FIN_IMP=false;else if(pref('gata')==='arata'){setPref('gata','ascuns');return;}renderApp();return;}if(CLOSED.includes(F.status)){F.status='';renderApp();return;}if(D.impersonating){FIN_IMP=!d;renderApp();}else setPref('gata',d?'ascuns':'arata');},
+ finMulte(){FIN_N+=20;renderApp();},
+ debifeaza(el){const id=el.dataset.id,t=taskById(id);if(!t||!poateDebifa(t)){toast('Nu mai poate fi debifat: au trecut 24 de ore. Cere conducerii să îl redeschidă.','err');renderApp();return;}
+   const din=(gataDe(t)||{}).din||'De făcut',snap=patchTask(id,x=>{x.status=din;});
+   toast('Task redeschis: '+din);
+   return bgSync(()=>api('redeschideTask',{idTask:id}),()=>patchTask(id,x=>Object.assign(x,snap)));},
 });

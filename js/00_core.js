@@ -43,7 +43,7 @@ const app=$('#app');
 
 /* ---------- preferințele contului ---------- */
 // Serverul le ține pe cont (7.2); copia locală le aplică imediat, înainte să vină datele. În „Intră ca” se folosesc ale persoanei respective.
-const PREF={tema:['intunecat','luminos','auto'],mod:['detaliat','simplu'],meteo:['da','nu'],exemple:['da','nu']};
+const PREF={tema:['intunecat','luminos','auto'],mod:['detaliat','simplu'],meteo:['da','nu'],exemple:['da','nu'],gata:['ascuns','arata']};
 const prefLocal=k=>k==='meteo'?(localStorage.getItem('uso_meteo_off')==='1'?'nu':'da'):localStorage.getItem('uso_'+k);
 function scriePrefLocal(k,v){if(k==='meteo'){v==='nu'?localStorage.setItem('uso_meteo_off','1'):localStorage.removeItem('uso_meteo_off');}else localStorage.setItem('uso_'+k,v);}
 function pref(k){const v=D&&D.impersonating?(D.prefs||{})[k]:prefLocal(k);return PREF[k].includes(v)?v:PREF[k][0];}
@@ -151,11 +151,13 @@ let L={functions:[],unclaimed:[],claiming:false,functie:localStorage.getItem('us
 
 let _dataFresh=false;
 
-async function api(action,payload){
+// al = schimbarea din fundal căreia îi aparține cererea (vezi peLoc)
+async function api(action,payload,al){
   _dataFresh=false;
   if(D&&D.impersonating&&!['getData','getArchivedTasks','markOpened','logout','getHarta',...(serverMin('7.3.0')?['voteTask','alegeVarianta','completeTask']:[])].includes(action))throw new Error(serverMin('7.3.0')?'Ești în contul altcuiva: de aici poți doar să votezi și să bifezi task-uri. Pentru restul, revino la contul tău.':'Aici poți doar să te uiți. Revino la contul tău ca să schimbi ceva.');
   // O mutare care încă se poate anula pleacă înaintea oricărei alte salvări
   if(ASTEPT&&!['getData','getArchivedTasks','markOpened','setPrefs','setLocatie','partajeaza','getHarta','semnal'].includes(action)){await ASTEPT.trimite();_dataFresh=false;}
+  if(action==='logout'||action==='impersonate')await coadaGoala();
   const body=JSON.stringify(Object.assign({action,token},payload||{}));let res;
   try{res=await fetch(API,{method:'POST',redirect:'follow',body,keepalive:document.hidden&&body.length<60000});}
   catch(e){throw new Error('Nu am putut ajunge la server. Verifică internetul și încearcă din nou.');}
@@ -165,7 +167,7 @@ async function api(action,payload){
   if(!j.ok){const e=new Error(j.error||'Eroare necunoscută.');e.extra=j;throw e;}
   if(j.aviz)toast(j.aviz,'err');
   if(j.revot)toast('Materialul s-a schimbat: votul a repornit de la zero');
-  if(j.data){D=j.data;D._primit=Date.now();if(ASTEPT)ASTEPT.reaplica();_dataFresh=true;salveazaCache();renderApp();if(modal)renderModal();}
+  if(j.data){D=j.data;D._primit=Date.now();if(ASTEPT)ASTEPT.reaplica();_dataFresh=true;salveazaCache();IN_DRUM.forEach(f=>{if(f!==al)f();});if(al)desenFundal();else{renderApp();if(modal)renderModal();}}
   return j;
 }
 
@@ -202,6 +204,41 @@ function cuAnulare(text,trimite,anuleaza,reaplica){
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&ASTEPT)ASTEPT.trimite();});
 addEventListener('pagehide',()=>{if(ASTEPT)ASTEPT.trimite();});
 
+/* ---------- salvare în fundal: schimbarea se vede pe loc, serverul o confirmă după aceea ---------- */
+// muta() aplică schimbarea pe D și se poate repeta; inapoi() o scoate. Salvările pleacă pe rând, ca ultima să rămână ultima.
+const LA_RAND=[];let LUCREAZA=0;
+function peLoc(o){IN_DRUM.add(o.muta);o.muta();renderApp();renderModal();LA_RAND.push(o);urmatoarea();}
+function urmatoarea(toate){while(LA_RAND.length&&(toate||!LUCREAZA)){LUCREAZA++;trimiteUna(LA_RAND.shift()).finally(()=>{LUCREAZA--;urmatoarea();});}}
+async function trimiteUna(o){
+  try{const r=await o.trimite(o.muta);IN_DRUM.delete(o.muta);if(!r.data)await refresh(true);if(o.gata)o.gata(r);}
+  catch(e){IN_DRUM.delete(o.muta);const m=e.message||'Eroare';
+    if(!token||!D){toast(m,'err');return;}
+    o.inapoi();desenFundal();if(o.esec)o.esec(m);else toast(m,'err');await refresh(true);}
+}
+// Înainte de a schimba contul, tot ce e pe drum trebuie să ajungă cu contul care a făcut-o
+async function coadaGoala(){while(LUCREAZA||LA_RAND.length)await new Promise(r=>setTimeout(r,30));}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)urmatoarea(true);});
+addEventListener('pagehide',()=>urmatoarea(true));
+// Scrie cineva acolo acum? Atunci un răspuns din fundal nu redesenează peste text.
+const eText=e=>!!e&&/^(INPUT|TEXTAREA|SELECT)$/.test(e.tagName)&&!/^(checkbox|radio|button|file|hidden)$/.test(e.type);
+const seScrie=rad=>(rad.contains(document.activeElement)&&eText(document.activeElement))||$$('input,textarea',rad).some(e=>e.id!=='fq'&&eText(e)&&e.value!==e.defaultValue);
+function desenFundal(){
+  if(seScrie(app)){const l=$('#tl');if(l)l.innerHTML=tasksList();}else renderApp();
+  if(modal&&!seScrie($('#modal')))renderModal();
+}
+// Ce era scris într-o fereastră, ca să poată fi pus la loc dacă serverul refuză
+const campuri=rad=>$$('[name]',rad).filter(e=>e.type!=='file').map(e=>({n:e.name,i:$$('[name="'+e.name+'"]',rad).indexOf(e),v:e.value,c:e.checked}));
+function puneCampuri(rad,l){
+  l.forEach(x=>{const e=$$('[name="'+x.n+'"]',rad)[x.i];if(!e)return;
+    if(e.type==='checkbox'||e.type==='radio'){if(e.checked!==x.c){e.checked=x.c;e.dispatchEvent(new Event('change',{bubbles:true}));}}
+    else if(e.value!==x.v){e.value=x.v;const d=e.closest('details');if(d)d.open=true;if(e.id==='who')e.dispatchEvent(new Event('input',{bubbles:true}));}});
+}
+function redeschide(m,l,msg){
+  const pune=()=>{modal=m;renderModal();puneCampuri($('#modal'),l);},aici=modal&&modal.type===m.type&&modal.id===m.id;
+  if((!modal||aici)&&!seScrie($('#modal'))&&!seScrie(app)){pune();toast(msg,'err');}
+  else toast(msg,'err',{label:'Vezi ce ai scris',ms:20000,fn:pune});
+}
+
 async function run(btn,fn){if(btn){btn.disabled=true;btn.setAttribute('aria-busy','true');}try{await fn();}catch(e){toast(e.message||'Eroare','err');}finally{if(btn&&btn.isConnected){btn.disabled=false;btn.removeAttribute('aria-busy');}}}
 
 function vals(root){const o={};$$('[name]',root).forEach(i=>{if(i.type==='radio'){if(i.checked)o[i.name]=i.value;}else if(i.type==='checkbox')o[i.name]=i.checked;else if(i.type!=='file')o[i.name]=i.value;});return o;}
@@ -212,7 +249,7 @@ const me=()=>D.user;
 
 const isMgr=()=>D.canManage;
 
-const canEditTask=t=>t.tip!=='Vot_Varianta'&&(isMgr()||(t.membri||[]).some(m=>m.email===me().email)||t.respEmail===me().email||(!t.respEmail&&normTight(me().functie)===normTight(t.respFunctie))||(!!normTight(me().dept)&&normTight(me().dept)===normTight(t.dept))||(t.tip==='Sidequest_PR'&&D.isPrMgr));
+const canEditTask=t=>!t._nou&&t.tip!=='Vot_Varianta'&&(isMgr()||(t.membri||[]).some(m=>m.email===me().email)||t.respEmail===me().email||(!t.respEmail&&normTight(me().functie)===normTight(t.respFunctie))||(!!normTight(me().dept)&&normTight(me().dept)===normTight(t.dept))||(t.tip==='Sidequest_PR'&&D.isPrMgr));
 
 const canProiecte=()=>isMgr()||normTight(me().dept).includes('proiecte');
 
@@ -265,7 +302,7 @@ const linkA=(u,l)=>u?`<a href="${safeUrl(u)}" target="_blank" rel="noopener nore
 /* ---------- LOGIN ---------- */
 
 async function refresh(silent){
-  try{const r=await api('getData');if(!_dataFresh){D=r;D._primit=Date.now();IN_DRUM.forEach(f=>f());if(ASTEPT)ASTEPT.reaplica();salveazaCache();}renderApp();renderModal();}
+  try{const r=await api('getData');if(!_dataFresh){D=r;D._primit=Date.now();IN_DRUM.forEach(f=>f());if(ASTEPT)ASTEPT.reaplica();salveazaCache();}if(silent)desenFundal();else{renderApp();renderModal();}}
   catch(e){if(!silent)toast(e.message,'err');}
 }
 
@@ -317,7 +354,7 @@ function taskRow(t,showEv){
   if(simplu())return taskRowSimplu(t,completable);
   return `<div class="trow" data-act="openTask" data-id="${esc(t.id)}">${completable?`<input type="checkbox" class="rowdone" aria-label="Bifează ca finalizat" data-act="quickDone" data-id="${esc(t.id)}" title="Bifează ca finalizat">`:'<span class="rowdone-sp"></span>'}<div class="tmain"><div class="ttl">${esc(t.titlu)}</div>
   <div class="tmeta">${t.asteapta?`<span>${ic('hourglass')} așteaptă ${esc(t.asteapta)}</span>`:''}${showEv===false?'':`<span>${esc(evName(t.idEv))}</span>`}<span>${esc(t.dept)}</span><span>${t.respNume?esc(t.respNume):'<i>Nealocat</i>'}</span><span class="tag">${esc(TIP_LABEL[t.tip]||t.tip)}</span>${t.alocatLa&&t.respEmail?`<span>${ic('clock')} primit ${ago(t.alocatLa)}</span>`:''}</div></div>
-  <div class="tside">${badge(t.status)}<span class="dl ${isOverdue(t)?'late':''}">${t.deadData?fmtD(t.deadData)+(t.deadOra?' '+esc(t.deadOra):''):'fără termen'}</span></div></div>`;
+  <div class="tside">${statBtn(t)}<span class="dl ${isOverdue(t)?'late':''}">${t.deadData?fmtD(t.deadData)+(t.deadOra?' '+esc(t.deadOra):''):'fără termen'}</span>${maApucBtn(t)}</div></div>`;
 }
 
 const list=(arr,showEv)=>arr.length?arr.map(t=>taskRow(t,showEv)).join(''):'<div class="empty">'+ic('check')+'Niciun task aici. Totul e la zi.</div>';
@@ -361,7 +398,7 @@ function closeModalAnimated(){
   const m=$('.mdl'),care=modal;
   if(!m){modal=null;renderModal();return;}
   m.classList.add('closing');
-  setTimeout(()=>{if(modal===care){modal=null;renderModal();}},150);
+  setTimeout(()=>{if(modal===care){modal=null;renderModal();}},100);
 }
 
 let FEREASTRA=null, FOC_INAPOI='';
@@ -441,6 +478,7 @@ document.addEventListener('change',e=>{
   if(t.name==='decizie'){const b=$('#rejbox');if(b)b.classList.toggle('hide',t.value!=='Nu e bine');return;}
   if(t.id==='fst'||t.id==='fdp'||t.id==='fev'||t.id==='fmine'){F.status=$('#fst').value;F.dept=$('#fdp').value;F.ev=$('#fev').value;F.mine=$('#fmine').checked;$('#tl').innerHTML=tasksList();}
   if(t.dataset&&t.dataset.act==='toggleCl'){ACTIONS.toggleCl(t);return;}
+  if(t.dataset&&t.dataset.act==='debifeaza'){ACTIONS.debifeaza(t);return;}
   if(t.dataset&&t.dataset.act==='quickDone'){ACTIONS.quickDone(t);return;}
   if(t.id==='ntSablon'){applyTemplate(t.value);return;}
   if(t.id==='ntGrafica'){const on=t.checked;const h=$('#ntGraficaHint'),cw=$('#ntChecklistWrap'),ew=$('#ntEtWrap');if(h)h.classList.toggle('hide',!on);if(cw)cw.classList.toggle('hide',on);if(ew)ew.classList.toggle('hide',on);return;}

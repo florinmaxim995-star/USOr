@@ -174,10 +174,8 @@ Object.assign(ACTIONS, {
  resetVote(el){return run(el,async()=>{const t=curTask(),v=vals(el.closest('[data-scope]'));await api('resetVoteRound',{idTask:t.id,link:v.link,copy:v.copy,nota:v.nota});if(modal)modal.editing=false;await done('Retrimis la vot');});},
  submitVote(el){return run(el,async()=>{const t=curTask(),v=vals(el.closest('[data-scope]'));if(!v.decizie)throw new Error('Alege Bine sau Nu e bine.');
    const cuObs=v.decizie==='Bine+';if(cuObs&&!(v.observatie||'').trim())throw new Error('Scrie observația sau alege „Bine”.');
-   let r;
-   try{r=await api('voteTask',{idTask:t.id,decizie:cuObs?'Bine':v.decizie,categorie:v.categorie,obs:v.obs,observatie:cuObs?v.observatie:'',vazut:voteSig(t),...voteVers(t)});}
-   catch(e){if(e.extra&&e.extra.versiuneNoua)await refresh(true);throw e;}
-   await done('Vot înregistrat · status: '+r.status);});},
+   if(v.decizie==='Nu e bine'&&((v.obs||'').trim().length<15||v.obs.trim().split(/\s+/).length<3))throw new Error('Scrie un motiv mai detaliat (minim 15 caractere, 3 cuvinte).');
+   votPeLoc(t,{idTask:t.id,decizie:cuObs?'Bine':v.decizie,categorie:v.categorie,obs:v.obs,observatie:cuObs?v.observatie:'',vazut:voteSig(t),...voteVers(t)},v,campuri(el.closest('[data-scope]')));});},
 });
 
 Object.assign(FORMS, {

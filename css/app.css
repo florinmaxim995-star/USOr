@@ -493,6 +493,21 @@ body.simplu .vc-btn svg.i{width:22px;height:22px}
 body.simplu .vc-btn.like::after{content:"Îmi place"}body.simplu .vc-btn.nope::after{content:"Nu e bine"}
 body.simplu .vc-btn[data-act=voteMsg]{display:none}
 
+/* Mișcări scurte: paginile apar direct, ferestrele în 0,18 s */
+main.intra,main.intra .nr b.z{animation:none}.mdl.deschide,.votecard{animation-duration:.18s}.mdl.closing{animation-duration:.1s}
+/* Schimbări direct de pe card */
+button.stat{font-family:inherit;cursor:pointer;display:inline-flex;align-items:center;gap:3px;position:relative;min-height:0}
+button.stat::after{content:"";position:absolute;inset:-12px -8px}button.stat svg.i{width:12px;height:12px}
+.pi button.stat{border:0;color:inherit}
+.tside .btn.sm{margin-top:4px}
+.rapid{display:grid;gap:8px}.rapid .btn{min-height:48px;justify-content:center}
+/* Task-urile finalizate */
+.fin{margin-top:18px;border-top:1px solid var(--bd-soft);padding-top:10px}
+.fin-h{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;background:none;border:0;color:var(--tx);font:inherit;text-align:left;cursor:pointer;padding:6px 4px;border-radius:var(--r1)}
+.fin-h:hover{background:var(--panel2)}
+.fin-h .muted{margin-left:auto}.fin-h>svg:last-child{transition:transform .2s}.fin-h[aria-expanded=true]>svg:last-child{transform:rotate(180deg)}
+body.simplu .fin-l .tside{flex:1 1 100%;flex-direction:row;align-items:center;justify-content:flex-start;gap:12px;flex-wrap:wrap}body.simplu .fin-l .tside .btn{margin-left:auto}
+.fin-l{margin-top:8px}.fin-l .ttl{color:var(--mu)}
 /* Harta și prezența */
 #harta{height:min(62vh,560px);border:1px solid var(--bd-soft);border-radius:var(--r2);margin-bottom:16px;background:var(--panel2);z-index:0;isolation:isolate;font-family:inherit}
 #hartaLoc:empty{height:min(62vh,560px)}

@@ -58,7 +58,7 @@ Object.assign(ACTIONS, {
  openAccount(){MORE_OPEN=false;renderApp();openModal({type:'account'});},
  loginMode(el){L.mode=el.dataset.m;L.err='';drawLogin();},
  openImpersonate(){MORE_OPEN=false;renderApp();openModal({type:'impersonate'});},
- stopImpersonate(el){return run(el,async()=>{const prev=localStorage.getItem('uso_prev_token');if(!prev){localLogout();return;}if(ASTEPT)await ASTEPT.trimite();localStorage.removeItem('uso_prev_token');token=prev;localStorage.setItem('uso_token',token);await refresh();});},
+ stopImpersonate(el){return run(el,async()=>{const prev=localStorage.getItem('uso_prev_token');if(!prev){localLogout();return;}if(ASTEPT)await ASTEPT.trimite();await coadaGoala();localStorage.removeItem('uso_prev_token');token=prev;localStorage.setItem('uso_token',token);await refresh();});},
  otpBack(){L.sent=false;L.claiming=false;drawLogin();},
 });
 
