@@ -191,12 +191,15 @@ Object.assign(ACTIONS,{
 FORMS.adminFunctie=async f=>{const v=vals(f);await api('adminAddFunctie',{functie:v.functie,dept:v.dept,poateVota:!!v.poateVota});await done('Cont de funcție creat');modal=freshAdminModal();renderModal();};
 
 /* ---------- pagina Echipă ---------- */
+const FARA_DEPT='Fără departament';
+const ordineDept=d=>normTight(d)==='birou'?0:normTight(d)==='secretariat'?1:d===FARA_DEPT?3:2;
+const ordineFct=f=>{const x=normTight(f);return x.startsWith('presedinte')?0:x==='vpi'||x.includes('intern')&&x.includes('vice')?1:x==='vpe'||x.includes('extern')?2:x==='sga'||x.includes('adjunct')?5:4;};
 VIEWS.team=()=>{
   if(!serverMin('7.3.0'))return echipaVeche();
   const st={};D.coordStats.forEach(c=>{st[c.email+'|'+c.functie]=c;});
-  const grup={},harta=new Set(D.peHarta||[]);D.allUsers.forEach(u=>{(grup[u.dept||'Conducere']=grup[u.dept||'Conducere']||[]).push(u);});
+  const grup={},harta=new Set(D.peHarta||[]);D.allUsers.forEach(u=>{(grup[u.dept||FARA_DEPT]=grup[u.dept||FARA_DEPT]||[]).push(u);});
   const n=new Set(D.allUsers.filter(u=>!u.liber&&eOnline(u)).map(u=>u.email)).size;
-  return `<div class="row sec"><h2 class="grow tp" style="margin:0">Echipa <span class="muted small">${n} online</span></h2><button class="btn ghost" data-act="openHarta">${ic('map-pin')} Hartă</button></div>`+Object.keys(grup).sort((a,b)=>(b==='Conducere')-(a==='Conducere')||a.localeCompare(b,'ro')).map(g=>`<div class="sec"><div class="hd"><h2>${esc(g)}</h2><span class="muted small">${grup[g].length}</span></div><div class="grid">${grup[g].map(u=>{const c=st[u.email+'|'+u.functie];
+  return `<div class="row sec"><h2 class="grow tp" style="margin:0">Echipa <span class="muted small">${n} online</span></h2><button class="btn ghost" data-act="openHarta">${ic('map-pin')} Hartă</button></div>`+Object.keys(grup).sort((a,b)=>ordineDept(a)-ordineDept(b)||a.localeCompare(b,'ro')).map(g=>`<div class="sec"><div class="hd"><h2>${esc(g)}</h2><span class="muted small">${grup[g].length}</span></div><div class="grid">${grup[g].sort((a,b)=>ordineFct(a.functie)-ordineFct(b.functie)).map(u=>{const c=st[u.email+'|'+u.functie];
     return `<div class="card team-card" ${c?`data-act="teamFilter" data-f="${esc(u.functie)}"`:'style="cursor:default"'}><div style="display:flex;gap:12px;align-items:center"><span class="av" style="background:${u.liber?'#a8a39a':culoareDept(g)}" aria-hidden="true">${esc(initiale(u.nume))}</span><div style="min-width:0;flex:1"><b>${esc(u.nume)}</b>${u.liber?'':`<div><span class="pas" style="background:${culoareDept(g)}">${esc(u.functie)}</span></div>`}<div style="margin-top:4px">${stareOnline(u)}</div></div>${harta.has(u.email)?`<button class="btn ghost sm" data-act="openHarta" data-e="${esc(u.email)}" title="Arată pe hartă" aria-label="Arată-l pe hartă pe ${esc(u.nume)}">${ic('map-pin')}</button>`:''}</div>
     ${c?`<div class="row" style="margin:12px 0 8px"><span class="badge s-prog">${c.count} active</span><span class="badge s-ok">${c.doneCount} finalizate</span></div>${c.journalUrl?linkA(c.journalUrl,'Jurnal activitate'):'<span class="muted small">Fără jurnal încă</span>'}`:''}</div>`;}).join('')}</div></div>`).join('');
 };
