@@ -39,7 +39,7 @@ function localLogout(){token='';localStorage.removeItem('uso_token');localStorag
 function mImpersonate(){
   const opts2=D.allUsers.filter(u=>u.email!==me().email).map(u=>`<option value="${esc(cineU(u))}"></option>`).join('');
   return `<h1>Intră ca…</h1><p class="muted small">Doar tu, ca VPI, poți face asta. Vezi platforma exact ca funcția aleasă, cu setările ei.${serverMin('7.3.0')?' Poți vota și bifa task-uri în locul cuiva; se vede mereu că ai făcut-o tu, iar omul primește notificare.':''} Intrarea rămâne în jurnalul de activitate.</p>
-  <form data-form="impersonate">${field('Funcție / persoană','<input name="who" list="wimp" autocomplete="off" required placeholder="ex. Manager HR sau Ana Pop"><datalist id="wimp">'+opts2+'</datalist>')}<button class="btn">Intră</button></form>`;
+  ${serverMin('7.3.0')?intraLista():`<form data-form="impersonate">${field('Funcție / persoană','<input name="who" list="wimp" autocomplete="off" required placeholder="ex. Manager HR sau Ana Pop"><datalist id="wimp">'+opts2+'</datalist>')}<button class="btn">Intră</button></form>`}`;
 }
 
 function mAccount(){

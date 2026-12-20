@@ -24,6 +24,15 @@ async function intraCa(email){
   await refresh();renderModal();toast('Ești în contul '+(u?u.functie:''));
 }
 
+// Fereastra „Intră ca…”: toate funcțiile din foaie, și cele fără om
+function intraLista(){
+  const l=(D.adminFunctions||[]).filter(r=>r.functie&&r.email!==me().email).slice().sort((a,b)=>a.functie.localeCompare(b.functie,'ro'));
+  return `${l.length>7?field('Caută','<input id="intraCauta" autocomplete="off" placeholder="ex. HR sau Ana Pop">'):''}<div id="intraLista">${l.map(r=>{
+    const om=r.activ&&r.email,u=r.liber&&D.allUsers.find(x=>x.liber&&x.functie===r.functie);
+    return `<div class="arow" data-cauta="${esc(norm(r.functie+' '+(om?r.nume:'')))}"><div class="grow"><span class="fn">${esc(r.functie)}</span><div class="${om?'who':'free'}">${om?esc(r.nume):r.liber?'cont de funcție, în așteptarea unui om':'fără om și fără cont'}</div></div><div class="acts">${om||u?`<button class="btn sm" data-act="intraCa" data-e="${esc(om?r.email:u.email)}">Intră</button>`:`<button class="btn ghost sm" data-act="creeazaIntra" data-fn="${esc(r.functie)}">Creează contul și intră</button>`}</div></div>`;}).join('')||'<div class="empty">Nu există alte funcții în foaie.</div>'}</div>`;
+}
+document.addEventListener('input',e=>{if(e.target.id!=='intraCauta')return;const q=norm(e.target.value);$$('#intraLista .arow').forEach(r=>r.classList.toggle('hide',!r.dataset.cauta.includes(q)));});
+
 /* ---------- cine e online ---------- */
 const acumServer=()=>D.acum||Date.now();
 const eOnline=u=>!!u.vazut&&!D._dinCache&&acumServer()-u.vazut<120000;
@@ -174,6 +183,7 @@ Object.assign(ACTIONS,{
  hartaLa(el){hartaArata(el.dataset.e);},
  async openHarta(el){MORE_OPEN=false;modal=null;const e=el.dataset.e||'';HARTA_LA=e;view='harta';localStorage.setItem('uso_view',view);renderApp();renderModal();await hartaIa();if(e){await hartaMonteaza();hartaArata(e);}},
  intraCa(el){return run(el,()=>intraCa(el.dataset.e));},
+ creeazaIntra(el){return run(el,async()=>{const fn=el.dataset.fn;await api('adminAddFunctie',{functie:fn});if(!_dataFresh)await refresh(true);const u=D.allUsers.find(x=>x.liber&&x.functie===fn);if(!u)throw new Error('Contul nu a apărut încă. Reîncarcă pagina și încearcă din nou.');await intraCa(u.email);});},
  adminAddFunctie(el){return run(el,async()=>{await api('adminAddFunctie',{functie:el.dataset.fn});await done('Cont de funcție creat pentru „'+el.dataset.fn+'”');modal=freshAdminModal();renderModal();});},
  adminReseteaza(el){const functie=el.dataset.fn;if(!confirm('Ștergi ce s-a făcut de probă în contul „'+functie+'”? Voturile se șterg, iar task-urile bifate se redeschid. Nu se poate anula.'))return;
    return run(el,async()=>{const r=await api('adminReseteazaFunctie',{functie});await done(`Resetat: ${r.voturi} ${r.voturi===1?'vot':'voturi'}, ${r.bife} ${r.bife===1?'task':'task-uri'}`);});},
