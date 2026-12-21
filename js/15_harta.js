@@ -100,7 +100,7 @@ document.addEventListener('change',e=>{
 });
 
 /* ---------- harta ---------- */
-// Leaflet (BSD-2) e lângă site și se încarcă doar când deschizi harta; imaginile hărții vin de la OpenStreetMap.
+// Leaflet (BSD-2) e lângă site și se încarcă doar când deschizi harta; fundalul hărții e în 21_harti.js.
 TABS.push(['harta','Hartă']);TAB_ICONS.harta=ic('map-pin');
 const LEAFLET='leaflet-1.9.4';
 let HARTA=null,HARTA_STRAT=null,HARTA_OAMENI=null,HARTA_ACUM=0,HARTA_PRIMIT=0,HARTA_LA='',HARTA_MISCA=0,HARTA_ERR='',HARTA_INCADRAT=false;
@@ -141,8 +141,7 @@ async function hartaMonteaza(){
       const el=document.createElement('div');el.id='harta';el.setAttribute('role','region');el.setAttribute('aria-label','Harta colegilor');
       const l=$('#hartaLoc');if(!l)return;l.replaceChildren(el);
       HARTA=Lf.map(el,{zoomControl:true,maxZoom:19}).setView([47.0465,21.9189],13);HARTA.Lf=Lf;
-      HARTA.attributionControl.setPrefix('');
-      Lf.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>'}).addTo(HARTA);
+      HARTA.attributionControl.setPrefix('');HARTA.attributionControl.addAttribution(HARTA_SURSE[0]);
       HARTA_STRAT=Lf.layerGroup().addTo(HARTA);
       HARTA.on('move zoomstart',()=>{HARTA_MISCA=Date.now();});
       HARTA.on('moveend',()=>setTimeout(()=>{if(!hartaInMiscare())deseneazaAmanat();},1300));
@@ -151,6 +150,7 @@ async function hartaMonteaza(){
   }
   const l=$('#hartaLoc'),el=HARTA.getContainer();if(!l)return;
   if(el.parentNode!==l){l.replaceChildren(el);HARTA.invalidateSize({pan:false});}
+  hartaFundal();
   hartaPuncte();
 }
 // Cei aflați în același loc (la sediu, de exemplu) apar ca un singur punct cu numărul lor
