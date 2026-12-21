@@ -509,6 +509,16 @@ button.stat::after{content:"";position:absolute;inset:-12px -8px}button.stat svg
 .rxa{flex-basis:100%;display:flex;flex-wrap:wrap;align-items:center;gap:4px}
 .rxa button{font-size:20px;min-width:44px;min-height:44px;padding:2px 6px}.rxa .rxt{font-size:13px;padding:2px 12px}.rxa p{flex-basis:100%;margin:4px 0 0}
 @media(pointer:coarse){.msg{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}}
+/* Fundalul hărții (21_harti.js) */
+.leaflet-gl-layer{position:absolute;pointer-events:none;overflow:hidden}
+.leaflet-gl-layer .maplibregl-canvas-container{position:absolute;inset:0}
+.leaflet-gl-layer .maplibregl-canvas{position:absolute;left:0;top:0}
+#harta.noapte{background:#16130e}
+#harta.noapte .leaflet-tile{filter:invert(1) hue-rotate(180deg) brightness(.9) contrast(.9)}
+#harta.noapte .leaflet-control-attribution{background:rgba(22,19,14,.8);color:#b9ae97}
+#harta.noapte .leaflet-control-attribution a{color:#d9cdb0}
+#harta.noapte .leaflet-bar a{background:#241f17;color:#f3ead6;border-color:#40372a}
+#harta.noapte .leaflet-popup-content-wrapper,#harta.noapte .leaflet-popup-tip{background:#241f17;color:#f3ead6}
 /* Vremea */
 button.vreme{background:none;border:0;padding:4px 0;margin:0;color:inherit;font:inherit;text-align:left;cursor:pointer;min-height:32px}
 button.vreme:hover{color:var(--gold2)}
