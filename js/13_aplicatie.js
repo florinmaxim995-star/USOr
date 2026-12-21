@@ -26,6 +26,7 @@ async function porneste(){
   const salvat=dinCache();if(!salvat)app.innerHTML=schelet();
   await refresh(salvat);
   if(!D){if(token)ecranFaraDate();else showLogin();}
+  pushVerifica();
 }
 ACTIONS.reincearca=()=>porneste();
 

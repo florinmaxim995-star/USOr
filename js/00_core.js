@@ -43,7 +43,7 @@ const app=$('#app');
 
 /* ---------- preferințele contului ---------- */
 // Serverul le ține pe cont (7.2); copia locală le aplică imediat, înainte să vină datele. În „Intră ca” se folosesc ale persoanei respective.
-const PREF={tema:['intunecat','luminos','auto'],mod:['detaliat','simplu'],meteo:['da','nu'],exemple:['da','nu'],gata:['ascuns','arata']};
+const PREF={tema:['intunecat','luminos','auto'],mod:['detaliat','simplu'],meteo:['da','nu'],gata:['ascuns','arata']};
 const prefLocal=k=>k==='meteo'?(localStorage.getItem('uso_meteo_off')==='1'?'nu':'da'):localStorage.getItem('uso_'+k);
 function scriePrefLocal(k,v){if(k==='meteo'){v==='nu'?localStorage.setItem('uso_meteo_off','1'):localStorage.removeItem('uso_meteo_off');}else localStorage.setItem('uso_'+k,v);}
 function pref(k){const v=D&&D.impersonating?(D.prefs||{})[k]:prefLocal(k);return PREF[k].includes(v)?v:PREF[k][0];}
@@ -166,6 +166,7 @@ async function api(action,payload,al){
   if(j.votObligatoriu)setTimeout(()=>refresh(true),0);
   if(!j.ok){const e=new Error(j.error||'Eroare necunoscută.');e.extra=j;throw e;}
   if(j.aviz)toast(j.aviz,'err');
+  if(j.push)toast(j.push.dimineata?`Anunțul pe telefon pleacă la ${j.push.dimineata}:00`:`Anunț trimis pe telefon: ${j.push.n} din ${j.push.din}`);
   if(j.revot)toast('Materialul s-a schimbat: votul a repornit de la zero');
   if(j.data){D=j.data;D._primit=Date.now();if(ASTEPT)ASTEPT.reaplica();_dataFresh=true;salveazaCache();IN_DRUM.forEach(f=>{if(f!==al)f();});if(al)desenFundal();else{renderApp();if(modal)renderModal();}}
   return j;
@@ -234,7 +235,7 @@ function puneCampuri(rad,l){
     else if(e.value!==x.v){e.value=x.v;const d=e.closest('details');if(d)d.open=true;if(e.id==='who')e.dispatchEvent(new Event('input',{bubbles:true}));}});
 }
 function redeschide(m,l,msg){
-  const pune=()=>{modal=m;renderModal();puneCampuri($('#modal'),l);},aici=modal&&modal.type===m.type&&modal.id===m.id;
+  const pune=()=>{modal=m;renderModal();puneCampuri($('#modal'),l);},aici=modal&&(modal.type===m.type&&modal.id===m.id||m.type==='newTask'&&modal.type==='event'&&modal.id===m.ev);
   if((!modal||aici)&&!seScrie($('#modal'))&&!seScrie(app)){pune();toast(msg,'err');}
   else toast(msg,'err',{label:'Vezi ce ai scris',ms:20000,fn:pune});
 }
@@ -338,12 +339,12 @@ function renderApp(){
   app.innerHTML=`${D.impersonating?`<div class="imperbar">${ic('eye')} <span>Ești în contul <b>${esc(me().functie)}</b>${me().liber?'':' ('+esc(me().nume)+')'}${serverMin('7.3.0')?' · poți vota și bifa task-uri':' · doar vizualizare'}</span><button class="btn sm ghost" data-act="stopImpersonate">Ieși</button></div>`:''}
   ${(D.claims||[]).length?`<div class="imperbar">${ic('key-round')} ${D.claims.length===1?'O cerere de acces așteaptă':D.claims.length+' cereri de acces așteaptă'} aprobarea ta <button class="btn sm ghost" data-act="openClaims">Vezi</button></div>`:''}
   <div class="offline" role="status">${ic('wifi-off')} Fără internet. Vezi ultimele date; nu se poate salva nimic acum.</div><header class="top"><img src="${logoLat()}" alt="USO"><div class="who"><b>${nameTag(me().nume)}</b><small>${esc(me().functie)}${me().dept?' · '+esc(me().dept):''}</small></div>
-  <button class="btn ghost sm bell pin" data-act="openNotif" title="Notificări" aria-label="Notificări">${ic('bell')}${unread()?`<b class="bdg">${unread()}</b>`:''}</button>${D.canAdminUsers?'<button class="btn ghost sm pin" data-act="openAdmin" title="Panou admin" aria-label="Panou admin">'+ic('settings')+'</button>':''}
+  <button class="btn ghost sm bell pin" data-act="openNotif" title="Notificări" aria-label="Notificări">${ic('bell')}${unread()?`<b class="bdg">${unread()}</b>`:''}</button><button class="btn ghost sm pin" data-act="openGhid" title="Ghid USO" aria-label="Ghid USO">${ic('circle-help')}</button>${D.canAdminUsers?'<button class="btn ghost sm pin" data-act="openAdmin" title="Panou admin" aria-label="Panou admin">'+ic('settings')+'</button>':''}
   <button class="btn ghost sm moreBtn" data-act="toggleMore" title="Meniu" aria-label="Meniu">${ic('ellipsis')}</button>
   <div class="hact${MORE_OPEN?' show':''}"><button class="btn ghost sm" data-act="refresh" title="Reîncarcă" aria-label="Reîncarcă">${ic('refresh-cw')}<span class="lbl"> Reîncarcă</span></button>${D.canImpersonate&&!D.impersonating?'<button class="btn ghost sm" data-act="openImpersonate" title="Intră în contul altei funcții">'+ic('eye')+' Intră ca…</button>':''}${serverMin('7.3.0')?'<button class="btn ghost sm doar-tel" data-act="openHarta">'+ic('map-pin')+' Hartă</button>':''}<button class="btn ghost sm" data-act="openAccount">Setări</button><button class="btn ghost sm" data-act="logout">Ieșire</button></div></header>
   <nav class="toptabs" aria-label="Pagini">${TB.map(([k,l])=>`<button class="${view===k?'on':''}" ${view===k?'aria-current="page"':''} data-act="nav" data-v="${k}">${l}${cnt[k]?`<span class="cnt">${cnt[k]}</span>`:''}</button>`).join('')}</nav>
   <nav class="botnav" aria-label="Pagini">${TB.filter(([k])=>k!=='harta').map(([k,l])=>`<button class="${view===k?'on':''}" ${view===k?'aria-current="page"':''} data-act="nav" data-v="${k}"><span class="ic">${TAB_ICONS[k]}</span>${l}${cnt[k]?`<span class="cnt">${cnt[k]}</span>`:''}</button>`).join('')}</nav>
-  <main id="view" class="${schimbat?'intra':''}">${view==='dash'?'':ajutorHtml(view)}${VIEWS[view]()}</main><div class="foot"><span class="dot"></span>${D._dinCache?'Se actualizează…':'Sincronizat '+esc(D.serverTime)} · API v${esc(D.apiVersion)}</div>`;
+  <main id="view" class="${schimbat?'intra':''}">${VIEWS[view]()}</main><div class="foot"><span class="dot"></span>${D._dinCache?'Se actualizează…':'Sincronizat '+esc(D.serverTime)} · API v${esc(D.apiVersion)}</div>`;
   const t2=$('.board',app);if(t2&&!schimbat)t2.scrollLeft=scr;
   if(view==='harta')hartaMonteaza();
   accesibil();puneFocus(app,foc);blocheaza();
@@ -353,7 +354,7 @@ function taskRow(t,showEv){
   const completable=canEditTask(t)&&!CLOSED.includes(t.status)&&!VOTABLE.includes(t.tip)&&!CER_DATE.includes(t.tip)&&t.status!=='Propunere';
   if(simplu())return taskRowSimplu(t,completable);
   return `<div class="trow" data-act="openTask" data-id="${esc(t.id)}">${completable?`<input type="checkbox" class="rowdone" aria-label="Bifează ca finalizat" data-act="quickDone" data-id="${esc(t.id)}" title="Bifează ca finalizat">`:'<span class="rowdone-sp"></span>'}<div class="tmain"><div class="ttl">${esc(t.titlu)}</div>
-  <div class="tmeta">${t.asteapta?`<span>${ic('hourglass')} așteaptă ${esc(t.asteapta)}</span>`:''}${showEv===false?'':`<span>${esc(evName(t.idEv))}</span>`}<span>${esc(t.dept)}</span><span>${t.respNume?esc(t.respNume):'<i>Nealocat</i>'}</span><span class="tag">${esc(TIP_LABEL[t.tip]||t.tip)}</span>${t.alocatLa&&t.respEmail?`<span>${ic('clock')} primit ${ago(t.alocatLa)}</span>`:''}</div></div>
+  <div class="tmeta">${t.asteapta?`<span>${ic('hourglass')} așteaptă ${esc(t.asteapta)}</span>`:''}${showEv===false?'':`<span>${esc(evName(t.idEv))}</span>`}<span>${esc(t.dept)}</span><span>${t.respNume?esc(t.respNume):'<i>Nealocat</i>'}</span><span class="tag">${esc(TIP_LABEL[t.tip]||t.tip)}</span>${mutareTag(t)}${t.alocatLa&&t.respEmail?`<span>${ic('clock')} primit ${ago(t.alocatLa)}</span>`:''}</div></div>
   <div class="tside">${statBtn(t)}<span class="dl ${isOverdue(t)?'late':''}">${t.deadData?fmtD(t.deadData)+(t.deadOra?' '+esc(t.deadOra):''):'fără termen'}</span>${maApucBtn(t)}</div></div>`;
 }
 
@@ -382,11 +383,11 @@ const myFeedback=()=>{
   const eu=me().email,scris=new Set(D.chat.filter(c=>c.email===eu).map(c=>c.idTask));
   const al=t=>t&&!CLOSED.includes(t.status)&&(t.respEmail===eu||(t.membri||[]).some(m=>m.email===eu));
   return [...D.chat.filter(c=>c.email!==eu&&(scris.has(c.idTask)||al(taskById(c.idTask)))).map(c=>({id:c.idTask,la:roMs(c.data),cine:c.autor,text:c.mesaj})),
-    ...D.votes.filter(v=>v.obs&&isActiveVote(v)&&v.email!==eu&&al(taskById(v.idTask))).map(v=>({id:v.idTask,la:roMs(v.data),cine:v.votant,text:(v.decizie==='Nu e bine'?'cere modificări: ':'')+v.categorie+': '+v.obs+(v.facutDe?' (motiv scris de administrator)':'')})),...inLoculMeu()]
+    ...D.votes.filter(v=>v.obs&&isActiveVote(v)&&v.email!==eu&&al(taskById(v.idTask))).map(v=>({id:v.idTask,la:roMs(v.data),cine:v.votant,text:(v.decizie==='Nu e bine'?'cere modificări: ':'')+v.categorie+': '+v.obs+(v.facutDe?' (motiv scris de administrator)':'')})),...inLoculMeu(),...mutariFeedback()]
     .filter(x=>taskById(x.id)).sort((a,b)=>b.la-a.la).slice(0,20);
 };
 
-const unread=()=>{const s=Number(localStorage.getItem(seenKey())||0);return myNew().filter(t=>t.alocatLa>s).length+myFeedback().filter(x=>x.la>s).length+(rezumatNou()?1:0)+voturiObligatorii().length;};
+const unread=()=>{const s=Number(localStorage.getItem(seenKey())||0);return myNew().filter(t=>t.alocatLa>s).length+myFeedback().filter(x=>x.la>s).length+(rezumatNou()?1:0)+voturiObligatorii().length+mutariNoi();};
 
 const hsh=s=>{let h=0;for(const c of String(s))h=(h*31+c.charCodeAt(0))>>>0;return h;};
 
@@ -448,7 +449,7 @@ function notifModal(){
   const rows=myNew().sort((a,b)=>b.alocatLa-a.alocatLa);
   const fb=myFeedback();
   const vot=votePending(),rez=rezumatHtml();
-  return `<h1>Notificări</h1>${vot.length?`<h3 style="margin-top:0">Votează</h3>${vot.map(x=>`<div class="nrow ${x.votPana&&x.votPana<Date.now()?'new':''}" data-act="openTask" data-id="${esc(x.id)}"><div><b>Votează: ${esc(x.titlu)}</b><div class="muted small">${esc(TIP_LABEL[x.tip]||x.tip)} ${eticheteVot(x)}</div></div><small>${votPanaHtml(x)}</small></div>`).join('')}`:''}${rez}${fb.length?`<h3>Mesaje și feedback</h3>${fb.map(x=>`<div class="nrow ${x.la>s?'new':''}" data-act="openTask" data-id="${esc(x.id)}"><div><b>${esc(taskById(x.id).titlu)}</b><div class="small">${esc(x.cine)}: ${esc(x.text)}</div></div><small>${ago(x.la-59000)}</small></div>`).join('')}<h3>Task-uri</h3>`:''}<p class="muted small">Task-urile primite de ${esc(me().functie)}, cele mai noi primele. Cele create automat la evenimente apar în rezumatul zilei.</p>
+  return `<h1>Notificări</h1>${mutariNotif()}${vot.length?`<h3 style="margin-top:0">Votează</h3>${vot.map(x=>`<div class="nrow ${x.votPana&&x.votPana<Date.now()?'new':''}" data-act="openTask" data-id="${esc(x.id)}"><div><b>Votează: ${esc(x.titlu)}</b><div class="muted small">${esc(TIP_LABEL[x.tip]||x.tip)} ${eticheteVot(x)}</div></div><small>${votPanaHtml(x)}</small></div>`).join('')}`:''}${rez}${fb.length?`<h3>Mesaje și feedback</h3>${fb.map(x=>`<div class="nrow ${x.la>s?'new':''}" data-act="openTask" data-id="${esc(x.id)}"><div><b>${esc(taskById(x.id).titlu)}</b><div class="small">${esc(x.cine)}: ${esc(x.text)}</div></div><small>${ago(x.la-59000)}</small></div>`).join('')}<h3>Task-uri</h3>`:''}
   ${rows.length?rows.map(x=>`<div class="nrow ${x.alocatLa>s?'new':''}" data-act="openTask" data-id="${esc(x.id)}"><div><b>${esc(x.titlu)}</b><div class="muted small">${esc(evName(x.idEv))} · ${badge(x.status)}</div></div><small>${ic('clock')} primit ${ago(x.alocatLa)}</small></div>`).join(''):'<div class="empty">Nu ai task-uri noi.</div>'}
 `;
 }
@@ -486,7 +487,7 @@ document.addEventListener('change',e=>{
   if(t.id==='galImgFile'&&t.files&&t.files[0]){uploadGalleryImageFile(t.files[0]);t.value='';return;}
 });
 
-document.addEventListener('input',e=>{if(e.target.id==='who'){const h=$('#whoh');const q=e.target.value;if(!q){h.textContent='Alege o persoană sau o funcție — o completez pe cealaltă. Lasă gol = nealocat.';return;}const r=resolveWho(q);h.innerHTML=r.u?''+ic('check')+' <b>'+esc(r.u.functie)+'</b> — '+esc(r.u.nume)+(r.u.dept?' · '+esc(r.u.dept):''):(r.n>1?r.n+' potriviri: '+r.list.slice(0,4).map(u=>esc(u.functie)).join(', ')+'…':'Nicio potrivire încă.');}
+document.addEventListener('input',e=>{if(e.target.id==='who'){const h=$('#whoh');const q=e.target.value;if(!q){h.textContent='';return;}const r=resolveWho(q);h.innerHTML=r.u?''+ic('check')+' <b>'+esc(r.u.functie)+'</b> — '+esc(r.u.nume)+(r.u.dept?' · '+esc(r.u.dept):''):(r.n>1?r.n+' potriviri: '+r.list.slice(0,4).map(u=>esc(u.functie)).join(', ')+'…':'Nicio potrivire încă.');}
 if(e.target.id==='fq'){F.q=e.target.value;$('#tl').innerHTML=tasksList();}});
 document.addEventListener('submit',e=>{
   const f=e.target.closest('form[data-form]');if(!f)return;e.preventDefault();

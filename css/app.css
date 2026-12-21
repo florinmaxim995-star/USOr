@@ -463,13 +463,6 @@ body.kb-trage{cursor:grabbing;-webkit-user-select:none;user-select:none}
 .col.nu{opacity:.4}
 
 /* Explicații, locație, vreme */
-.ajut{background:var(--panel);border:1px solid var(--bd-soft);border-radius:var(--r2);margin:0 0 16px;padding:0 16px}
-.ajut>summary{list-style:none;display:flex;align-items:center;gap:8px;min-height:44px;cursor:pointer;font-weight:650;color:var(--gold2)}
-.ajut>summary::-webkit-details-marker{display:none}
-.ajut>summary svg.i:last-child{margin-left:auto;transition:transform var(--t2) var(--in)}
-.ajut[open]>summary svg.i:last-child{transform:rotate(180deg)}
-.ajut>div{padding:0 0 16px;font-size:14px}
-.ajut ul{margin:0 0 8px;padding-left:20px}.ajut p{margin:0 0 12px}
 .loc{display:flex;align-items:center;gap:12px;padding:12px;border:1px solid var(--bd-soft);border-radius:var(--r2);background:var(--panel);margin-bottom:8px}
 .loc .grow{min-width:0;overflow-wrap:anywhere}
 .vreme{display:block}
@@ -501,6 +494,13 @@ button.stat::after{content:"";position:absolute;inset:-12px -8px}button.stat svg
 .pi button.stat{border:0;color:inherit}
 .tside .btn.sm{margin-top:4px}
 .rapid{display:grid;gap:8px}.rapid .btn{min-height:48px;justify-content:center}
+/* Ghidul USO și indicațiile scurte din formulare */
+.who2:empty{display:none}
+.ghq{border-bottom:1px solid var(--bd-soft)}.ghq>summary{list-style:none;display:flex;align-items:center;gap:8px;min-height:44px;padding:6px 0;cursor:pointer;font-weight:650}
+.ghq>summary::-webkit-details-marker{display:none}.ghq>summary svg.i{margin-left:auto;flex:none;color:var(--mu);transition:transform var(--t2) var(--in)}.ghq[open]>summary svg.i{transform:rotate(180deg)}
+.ghq>div{padding:0 0 14px}.ghq p{margin:0 0 8px}.ghq ol{margin:0 0 8px;padding-left:20px}.ghq li{margin:2px 0}
+#ghidR .sect>summary svg.i:first-child{margin-left:0}
+.hint{margin:4px 0 8px;font-size:12px;color:var(--mu)}.hint>summary{cursor:pointer;padding:6px 0;text-decoration:underline}.hint p{margin:0 0 4px}
 /* Task-urile finalizate */
 .fin{margin-top:18px;border-top:1px solid var(--bd-soft);padding-top:10px}
 .fin-h{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;background:none;border:0;color:var(--tx);font:inherit;text-align:left;cursor:pointer;padding:6px 4px;border-radius:var(--r1)}

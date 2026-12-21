@@ -57,7 +57,7 @@ function mediaPreviewHtml(link){
 }
 // Scurtă notă despre cum se copiază corect linkul, ca să nu ajungă un link mort/privat/needitabil.
 
-const LINK_HINT=`<p class="muted small" style="margin:4px 0 0">* Canva: <b>Share</b> → setează acces general pe „Oricine cu linkul poate <b>vizualiza</b>" (nu „poate edita") → <b>Copy link</b> (sau Download, dacă vrei doar poza) · Drive: click-dreapta pe fișier → <b>Share → General access → „Anyone with the link"</b>.</p>`;
+const LINK_HINT=`<details class="hint"><summary>Cum copiez linkul?</summary><p>Canva: <b>Share</b> → setează acces general pe „Oricine cu linkul poate <b>vizualiza</b>" (nu „poate edita") → <b>Copy link</b> (sau Download, dacă vrei doar poza) · Drive: click-dreapta pe fișier → <b>Share → General access → „Anyone with the link"</b>.</p></details>`;
 // Un task poate avea mai multe poze/slide-uri (ex. carusel de Instagram): Link_Resursa + Galerie[].
 // Caruselul arată unul singur pe rând, cu zone de atins în stânga/dreapta (ca la pozele de profil din
 // Tinder), săgeți ‹ › peste imagine și puncte jos (ca la Instagram) — nu un rând de butoane cu text.
@@ -117,15 +117,14 @@ function postit(t){
   const completable=can&&!VOTABLE.includes(t.tip)&&!CER_DATE.includes(t.tip)&&t.status!=='Propunere';
   const dl=t.deadData?fmtD(t.deadData)+(t.deadOra?' '+esc(t.deadOra):''):'fără termen';
   return `<div class="pi ${pcls(t.dept||t.id)} ${can?'':'nodrag'}" style="--rot:${rot(t.id)}deg;position:relative" data-drag="${can?'1':''}" data-id="${esc(t.id)}" data-act="openTask">${completable?`<label class="pidone" title="Bifează ca finalizat"><input type="checkbox" aria-label="Bifează ca finalizat" data-act="quickDone" data-id="${esc(t.id)}"></label>`:''}<div class="pt">${esc(t.titlu)}</div>
-  ${t.asteapta?`<div class="muted small">${ic('hourglass')} așteaptă ${esc(t.asteapta)}</div>`:''}<div class="pm"><span>${esc(evName(t.idEv))}</span><span>${esc(t.dept)}</span><span>${t.respNume?esc(t.respNume):'<i>Nealocat</i>'}</span><span class="${isOverdue(t)?'late':''}">${dl}</span>${t.alocatLa&&t.respEmail?`<span>${ic('clock')} ${ago(t.alocatLa)}</span>`:''}</div>
+  ${t.asteapta?`<div class="muted small">${ic('hourglass')} așteaptă ${esc(t.asteapta)}</div>`:''}<div class="pm">${mutareTag(t)}<span>${esc(evName(t.idEv))}</span><span>${esc(t.dept)}</span><span>${t.respNume?esc(t.respNume):'<i>Nealocat</i>'}</span><span class="${isOverdue(t)?'late':''}">${dl}</span>${t.alocatLa&&t.respEmail?`<span>${ic('clock')} ${ago(t.alocatLa)}</span>`:''}</div>
   ${statBtn(t,'st')}</div>`;
 }
 
 function boardView(t){
   t=t.filter(x=>showArch||x.status!=='Arhivat').sort(byDead);
   return `<div class="board">${COLS.map(c=>{const items=t.filter(x=>c.st.includes(x.status)),fin=c.k==='done';
-    return `<div class="col" data-col="${c.k}"><h4>${c.t}<i>${items.length}</i></h4>${fin?`<div class="muted small" style="padding:16px;text-align:center">Trage aici ce e gata.${items.length?' Cele finalizate sunt strânse sub tablou.':''}</div>`:items.map(postit).join('')||'<div class="muted small" style="padding:16px;text-align:center">Nimic aici.</div>'}</div>`;}).join('')}</div>${finalizateHtml(t)}
-  <p class="muted small" style="margin-top:10px">Trage un post-it între coloane ca să schimbi statusul (pe telefon, ține-l apăsat puțin) („Finalizat” închide task-ul). Doar task-urile pe care le poți edita sunt mobile.</p>`;
+    return `<div class="col" data-col="${c.k}"><h4>${c.t}<i>${items.length}</i></h4>${fin?`<div class="muted small" style="padding:16px;text-align:center">Trage aici ce e gata.${items.length?' Cele finalizate sunt strânse sub tablou.':''}</div>`:items.map(postit).join('')||'<div class="muted small" style="padding:16px;text-align:center">Nimic aici.</div>'}</div>`;}).join('')}</div>${finalizateHtml(t)}`;
 }
 
 function funcView(t){
@@ -193,7 +192,7 @@ function mTask(t){
       const st=SETTABLE.includes(t.status)?SETTABLE:[t.status,...SETTABLE];
       edit=`<h3>Editare</h3>${field('Link resursă (sau încarcă o poză)','<div class="row"><input type="url" name="link" value="'+esc(t.link)+'" placeholder="https://… (ex. link Canva sau Drive)" style="flex:1"><input type="file" id="teImgFile" accept="image/png,image/jpeg,image/webp,image/gif" style="display:none"><button type="button" class="btn ghost sm" data-act="pickImage" title="Încarcă o poză din telefon/calculator">'+ic('camera')+' Poză</button></div>'+LINK_HINT)}${field('Text / detalii','<textarea name="copy">'+esc(t.copy)+'</textarea>')}
       <div class="two">${(!closed||isMgr())?field('Status','<select name="status">'+st.map(s=>`<option value="${esc(s)}"${s===t.status?' selected':''}${SETTABLE.includes(s)?'':' disabled'}>${esc(s)}</option>`).join('')+'</select>'):'<div></div>'}<div></div></div>
-      ${isMgr()?`<div class="two">${field('Termen','<input type="date" name="deadData" value="'+esc(t.deadData)+'">')}${field('Ora','<input type="time" name="deadOra" value="'+esc(t.deadOra)+'">')}</div>${field('Responsabil','<select name="resp">'+userOpts(t.respEmail)+'</select>')}`:''}
+      ${isMgr()?`<div class="two">${field('Termen','<input type="date" name="deadData" value="'+esc(t.deadData)+'">')}${field('Ora','<input type="time" name="deadOra" value="'+esc(t.deadOra)+'">')}</div>${field('Responsabil','<select name="resp">'+userOpts(t.respEmail)+'</select>')}${evSelect(t)}`:''}
       ${t.lipsa||t.tip==='Vot_Clip'?`${t.tip==='Vot_Clip'?bifeClip(t.det):''}<div class="bife">${bifaUrgent(t.det&&t.det.urgent)}</div>`:''}
       <div class="row"><button class="btn" data-act="saveTask">Salvează</button>${editBtn}
       ${!votable&&!closed?'<button class="btn ghost" data-act="completeTask">'+ic('check')+' Finalizează</button>':''}
@@ -244,10 +243,10 @@ function mTask(t){
   const chatBox=`<h3>Discuție</h3><div class="chat">${chat.length?chat.map(c=>`<div class="msg">${isMgr()?`<button class="del" data-act="delChat" data-row="${c.row}" title="Șterge">${ic('x')}</button>`:''}<small><b>${esc(c.autor)}</b> · ${esc(c.functie)} · ${esc(c.data)}</small><div style="white-space:pre-wrap">${esc(c.mesaj)}</div></div>`).join(''):'<span class="muted small">Niciun mesaj.</span>'}</div>
     ${chatOpen?`<form data-form="chat" class="row"><input class="grow" name="mesaj" maxlength="5000" placeholder="Scrie un mesaj" autocomplete="off"><button class="btn">Trimite</button></form>`:'<p class="muted small">Discuția este închisă.</p>'}`;
   return `${modal.back?`<button class="btn ghost sm" data-act="openEvent" data-id="${esc(modal.back)}" style="margin-bottom:10px">${ic('arrow-left')} Eveniment</button>`:''}
-  <h1>${esc(t.titlu)}</h1><div class="row" style="margin:6px 0 10px">${statBtn(t)}<span class="tag">${esc(t.dept)}</span><span class="tag">${esc(TIP_LABEL[t.tip]||t.tip)}</span>${t.obligatoriu?'<span class="tag">obligatoriu</span>':''}${isOverdue(t)?'<span class="badge s-bad">întârziat</span>':''}${eVar?'':eticheteVot(t)}</div>
+  <h1>${esc(t.titlu)}</h1><div class="row" style="margin:6px 0 10px">${statBtn(t)}<span class="tag">${esc(t.dept)}</span><span class="tag">${esc(TIP_LABEL[t.tip]||t.tip)}</span>${t.obligatoriu?'<span class="tag">obligatoriu</span>':''}${isOverdue(t)?'<span class="badge s-bad">întârziat</span>':''}${eVar?'':eticheteVot(t)}</div>${amModificatBtn(t)?`<div style="margin:0 0 10px">${amModificatBtn(t)}</div>`:''}
   <div class="muted small">Eveniment: <b>${esc(evName(t.idEv))}</b> · Responsabil: <b>${t.respNume?esc(t.respNume)+' ('+esc(t.respFunctie)+')':'nealocat'}</b> · Termen: <b>${t.deadData?fmtD(t.deadData)+(t.deadOra?' '+esc(t.deadOra):''):'—'}</b>${t.autorCerere?' · Creat de: '+esc(t.autorCerere):''}</div>
   ${t.asteapta?`<div class="note">${ic('hourglass')} Așteaptă ${esc(t.asteapta)}. Te poți pregăti între timp; vezi aici când e gata.</div>`:''}
-  ${gataHtml(t)}<div data-scope="te">${edit}</div>
+  ${gataHtml(t)}${mutareHtml(t)}<div data-scope="te">${edit}</div>
   ${editing?'':contextBox(t)}
   ${simplu()?`${t.tip==='General'&&(t.checklist||[]).length?checklistBox(t,can):''}${voteBox}${sq}${rej}${chatBox}${sect('tmai','Mai multe',(t.tip==='General'?((t.checklist||[]).length?'':checklistBox(t,can))+labelsBox(t,can)+membersBox(t,can):'')+votesBox,false)}`
    :`${t.tip==='General'?checklistBox(t,can)+labelsBox(t,can)+membersBox(t,can):''}
@@ -257,7 +256,7 @@ function mTask(t){
 
 
 function mPostare(){
-  return `<h1>Task nou</h1>${felTask('postare')}<p class="muted small">Cererea ajunge la PR & Marketing. O găsești la Task-uri → Generale.</p><form data-form="postare">
+  return `<h1>Task nou</h1>${felTask('postare')}<form data-form="postare">
   ${field('Despre ce e postarea?','<input name="titlu" maxlength="120" required autofocus placeholder="ex. Mulțumim voluntarilor">')}
   <div class="two">${field('Format','<select name="format">'+opts(['Postare','Story','Carusel','Reel','Afiș'])+'</select>')}${field('Până când','<input type="date" name="deadData">')}</div>
   ${field('Detalii sau text','<textarea name="copy"></textarea>')}<button class="btn">Trimite cererea</button></form>`;
@@ -267,18 +266,20 @@ function mPostare(){
 const felTask=k=>`<div class="vtog" style="margin:4px 0 12px">${[['task','Task','newTask'],['postare','Cerere de postare (o face PR)','cerePostare']].map(([v,l,a])=>`<button type="button" class="${k===v?'on':''}" data-act="${a}" data-ev="GENERAL">${l}</button>`).join('')}</div>`;
 
 function mNewTask(idEv){
-  const evs=D.events.filter(e=>e.status!=='Arhivat').map(e=>[e.id,e.nume]);
+  const evs=D.events.filter(e=>e.status!=='Arhivat').sort((a,b)=>(a.data||'9999').localeCompare(b.data||'9999')).map(e=>[e.id,e.nume+(e.data?' · '+fmtD(e.data):'')]);
+  const evFix=idEv&&idEv!=='GENERAL'?evById(idEv):null; // deschis de la un eveniment: nu se mai poate greși
   const dl=D.allUsers.map(u=>`<option value="${esc(cineU(u))}"></option>`).join('')+D.allUsers.map(u=>`<option value="${esc(u.functie)}"></option>`).join('');
   const templs=D.templates||[];
-  return `<h1>Task nou</h1>${idEv&&idEv!=='GENERAL'?'':felTask('task')}${!isMgr()?'<p class="muted small" style="margin-top:0">Pentru tine, task-ul se adaugă direct. Pentru altă funcție, trimiți o propunere pe care o aprobă VPI.</p>':''}<form data-form="newTask">
+  return `<h1>Task nou</h1>${idEv&&idEv!=='GENERAL'?'':felTask('task')}<form data-form="newTask">
+  ${evFix?`<div class="note" id="ntEv">${ic('calendar-days')} Pentru evenimentul <b>${esc(evFix.nume)}</b>${evFix.data?' · '+fmtD(evFix.data):''}<input type="hidden" name="idEv" value="${esc(evFix.id)}"></div>`:evs.length?field('La ce eveniment?','<select name="idEv">'+opts([['GENERAL','Niciunul (activitate generală)'],...evs],'GENERAL')+'</select>'):''}
   ${templs.length?field('Șablon (opțional, precompletează)','<select id="ntSablon"><option value="">— fără șablon —</option>'+opts(templs.map(x=>[x.id,x.nume]),'')+'</select>'):''}
   ${field('Ce trebuie făcut?','<input id="ntTitlu" name="titlu" maxlength="150" required autofocus placeholder="ex. Pregătit sala">')}
   <label class="citem" style="display:flex;align-items:center;gap:8px;margin:4px 0"><input type="checkbox" id="ntGrafica" name="esteGrafica" style="width:auto"> Este o grafică ce trebuie votată</label>
   <p id="ntGraficaHint" class="muted small hide" style="margin-top:-6px">Nu mai e nevoie de checklist/etichete — pui doar link-ul (sau o poză, din task după creare) și ajunge automat la vot.</p>
   ${field('Pentru cine? (scrie un nume SAU o funcție)','<input name="who" id="who" list="whol" autocomplete="off" placeholder="ex. Ana sau Manager PR"><datalist id="whol">'+dl+'</datalist>')}
-  <div class="who2" id="whoh">Alege o persoană sau o funcție — o completez pe cealaltă. Lasă gol = nealocat. Dacă alegi doar un departament mai jos, task-ul merge automat la managerul lui.</div>
+  <div class="who2" id="whoh"></div>
   <input type="hidden" id="ntDept" name="dept" value="">
-  <details class="more"><summary>Mai multe opțiuni (opțional)</summary>${evs.length?field('Eveniment','<select name="idEv">'+opts([['GENERAL','Fără eveniment (activitate generală)'],...evs],idEv||'GENERAL')+'</select>'):'<p class="muted small">Niciun eveniment activ acum — task-ul rămâne fără eveniment.</p>'}
+  <details class="more"><summary>Mai multe opțiuni (opțional)</summary>
   <div class="two">${field('Termen','<input type="date" name="deadData">')}${field('Ora','<input type="time" name="deadOra">')}</div>${field('Link','<input type="url" name="link" placeholder="https://…">')}${field('Detalii','<textarea name="copy"></textarea>')}
   <div id="ntChecklistWrap">${field('Checklist (un pas pe linie, opțional)','<textarea id="ntChecklist" name="checklistRaw" placeholder="Scrie textul&#10;Pregătește vizualul&#10;Trimite la aprobare"></textarea>')}</div>
   <div id="ntEtWrap">${Object.keys(D.labelColors||{}).length?`<div class="f"><span>Etichete</span><div class="labels">${Object.keys(D.labelColors).map(l=>`<label class="lchip" style="--lc:${D.labelColors[l]}"><input type="checkbox" name="etichete" value="${esc(l)}" style="width:auto;margin-right:5px">${esc(l)}</label>`).join('')}</div></div>`:''}</div>
@@ -418,7 +419,7 @@ document.addEventListener('click',e=>{if(Date.now()-KB_CLICK<350&&e.target.close
 Object.assign(VIEWS, {
  tasks(){
   if(simplu())return tasksSimplu();
-  return `<div class="row sec"><h2 class="grow tp" style="margin:0">Task-uri</h2><div class="vtog">${[['board','Tablou'],['func','Funcții'],['list','Listă']].map(([k,l])=>`<button class="${TM===k?'on':''}" data-act="tmode" data-m="${k}">${l}</button>`).join('')}</div><div class="scope">${[['','Toate'],['general','Generale'],['event','Evenimente']].map(([k,l])=>`<button class="${F.scope===k?'on':''}" data-act="scope" data-s="${k}">${l}</button>`).join('')}</div><button class="btn" data-act="newTask" data-ev="GENERAL">+ Task nou</button></div>
+  return `<div class="row sec"><h2 class="grow tp" style="margin:0">Task-uri</h2><div class="vtog">${[['board','Tablou'],['func','Funcții'],['list','Listă']].map(([k,l])=>`<button class="${TM===k?'on':''}" data-act="tmode" data-m="${k}">${l}</button>`).join('')}</div><div class="scope">${[['','Toate'],['general','Generale'],['event','Evenimente']].map(([k,l])=>`<button class="${F.scope===k?'on':''}" data-act="scope" data-s="${k}">${l}</button>`).join('')}</div><button class="btn" data-act="newTask" data-ev="GENERAL">+ Task nou</button>${daTaskuriBtn()}</div>
   ${D.canSeeAll?funcChips():''}
   <div class="filters"><input id="fq" aria-label="Caută" placeholder="Caută…" value="${esc(F.q)}"><select id="fst" aria-label="Status"><option value="">Toate statusurile</option>${opts([...new Set(tasksWithArchived().map(t=>t.status))],F.status)}</select>
   <select id="fdp" aria-label="Departament"><option value="">Toate departamentele</option>${opts([...new Set(tasksWithArchived().map(t=>t.dept))].sort(),F.dept)}</select>
@@ -500,7 +501,7 @@ Object.assign(ACTIONS, {
      await api('updateTask',p);if(modal)modal.editing=false;await done('Salvat');});
    p.link=v.link;p.copy=v.copy;if(v.nota)p.nota=v.nota;['urgent','stadiu','premium'].forEach(k=>{if(v[k]!==undefined)p[k]=v[k];});
    if(v.status&&v.status!==t.status&&SETTABLE.includes(v.status))p.status=v.status;
-   if(isMgr()){p.deadData=v.deadData;p.deadOra=v.deadOra;if((v.resp||'')!==t.respEmail)p.respEmail=v.resp;}
+   if(isMgr()){p.deadData=v.deadData;p.deadOra=v.deadOra;if((v.resp||'')!==t.respEmail)p.respEmail=v.resp;if(v.idEv!==undefined&&v.idEv!==t.idEv)p.idEv=v.idEv;}
    const m=Object.assign({},modal,{editing:true}),c=campuri(rad);modal.editing=false;salveazaPeLoc(t,p,m,c);},
  completeTask(el){const t=curTask(),id=t.id,rad=el.closest('[data-scope]'),v=vals(rad),m=Object.assign({},modal),c=campuri(rad),snap=JSON.parse(JSON.stringify(t));
    const pune=x=>{x.status='Finalizat';if(v.link!==undefined)x.link=v.link;if(v.copy!==undefined)x.copy=v.copy;},p={idTask:id,link:v.link,copy:v.copy};modal.editing=false;
@@ -535,7 +536,7 @@ Object.assign(FORMS, {
 function salveazaPeLoc(t,p,m,camp){
   const id=t.id,snap=JSON.parse(JSON.stringify(t)),u=p.respEmail?D.allUsers.find(x=>x.email===p.respEmail):null,eraVot=t.status==='La vot';
   peLoc({
-    muta(){const x=taskById(id);if(!x)return;['link','copy','status','deadData','deadOra'].forEach(k=>{if(p[k]!==undefined)x[k]=p[k];});
+    muta(){const x=taskById(id);if(!x)return;['link','copy','status','deadData','deadOra','idEv'].forEach(k=>{if(p[k]!==undefined)x[k]=p[k];});
       if(p.respEmail!==undefined)Object.assign(x,{respEmail:u?u.email:'',respNume:u?u.nume:'',respFunctie:u?u.functie:''});},
     inapoi(){const x=taskById(id);if(x)Object.assign(x,snap);},
     trimite:al=>api('updateTask',p,al),
@@ -552,7 +553,7 @@ function taskPeLoc(v,ev,camp){
     muta(){if(!D.tasks.some(x=>x.id===id))D.tasks=D.tasks.concat(t);},
     inapoi(){D.tasks=D.tasks.filter(x=>x.id!==id);},
     trimite:al=>api('addTask',v,al),
-    gata(r){toast(r.proposed?'Propunere trimisă spre aprobare':'Task adăugat');},
+    gata(r){const la=t.idEv==='GENERAL'?'':' la „'+evName(t.idEv)+'”';toast(r.inlocuit||(r.proposed?'Propunere trimisă spre aprobare'+la:'Task adăugat'+la));},
     esec:msg=>redeschide({type:'newTask',ev},camp,msg)});
 }
 function votPeLoc(t,p,v,camp){
@@ -567,6 +568,12 @@ function votPeLoc(t,p,v,camp){
 }
 
 /* ---------- schimbări direct de pe card ---------- */
+// Task pus la evenimentul greșit: conducerea îl mută. Cele create automat rămân la evenimentul lor.
+const evSelect=t=>{
+  if(!serverMin('7.5.0')||!isMgr()||t.obligatoriu||t.idEv==='SIDEQUEST'||t.det&&t.det.zile!==undefined)return'';
+  const l=D.events.filter(e=>e.status!=='Arhivat').sort((a,b)=>(a.data||'9999').localeCompare(b.data||'9999')).map(e=>[e.id,e.nume+(e.data?' · '+fmtD(e.data):'')]);
+  return field('Eveniment','<select name="idEv">'+opts([['GENERAL','Niciunul (activitate generală)'],...l],t.idEv)+'</select>');
+};
 const coloane=t=>COLS.filter(c=>c.k!==colOf(t.status)&&!oprestiMutarea(t,c));
 const termenRapid=t=>isMgr()&&!['HR_Formular','Promo_Planificare','HR_Nr_Voluntari'].includes(t.tip);
 const poateRapid=t=>!D.impersonating&&!simplu()&&t.status!=='Propunere'&&!CLOSED.includes(t.status)&&canEditTask(t)&&(coloane(t).length>0||termenRapid(t));
@@ -576,14 +583,14 @@ MODALS.rapid=m=>{
   const t=taskById(m.id);if(!t||!poateRapid(t))return null;const c=coloane(t);
   return `<h2 style="margin:0 40px 4px 0">${esc(t.titlu)}</h2><p class="muted small" style="margin:0 0 12px">Acum: ${esc(t.status)}</p>
   ${c.length?`<div class="rapid">${c.map(x=>`<button type="button" class="btn ${x.k==='done'?'':'ghost'}" data-act="rapidStatus" data-k="${x.k}">${x.k==='done'?ic('check')+' ':''}${x.t}</button>`).join('')}</div>`:''}
-  ${termenRapid(t)?`<div data-scope="rapid" style="margin-top:16px"><div class="two">${field('Termen','<input type="date" name="deadData" value="'+esc(t.deadData)+'">')}${field('Ora','<input type="time" name="deadOra" value="'+esc(t.deadOra)+'">')}</div>${field('Responsabil','<select name="resp">'+userOpts(t.respEmail)+'</select>')}<button type="button" class="btn ghost" data-act="rapidSalveaza">Salvează termenul și responsabilul</button></div>`:''}`;
+  ${termenRapid(t)?`<div data-scope="rapid" style="margin-top:16px"><div class="two">${field('Termen','<input type="date" name="deadData" value="'+esc(t.deadData)+'">')}${field('Ora','<input type="time" name="deadOra" value="'+esc(t.deadOra)+'">')}</div>${field('Responsabil','<select name="resp">'+userOpts(t.respEmail)+'</select>')}${evSelect(t)}<button type="button" class="btn ghost" data-act="rapidSalveaza">Salvează</button></div>`:''}`;
 };
 Object.assign(ACTIONS,{
  rapid(el){openModal({type:'rapid',id:el.dataset.id,din:modal});},
  rapidStatus(el){const id=modal.id;modal=modal.din||null;renderModal();return kbCommit(id,el.dataset.k);},
  maApuc(el){return kbCommit(el.dataset.id,'prog');},
  rapidSalveaza(el){const m=modal,t=taskById(m.id),rad=el.closest('[data-scope]'),v=vals(rad),p={idTask:t.id};
-   if(v.deadData!==(t.deadData||''))p.deadData=v.deadData;if(v.deadOra!==(t.deadOra||''))p.deadOra=v.deadOra;if((v.resp||'')!==(t.respEmail||''))p.respEmail=v.resp||'';
+   if(v.deadData!==(t.deadData||''))p.deadData=v.deadData;if(v.deadOra!==(t.deadOra||''))p.deadOra=v.deadOra;if((v.resp||'')!==(t.respEmail||''))p.respEmail=v.resp||'';if(v.idEv!==undefined&&v.idEv!==t.idEv)p.idEv=v.idEv;
    modal=m.din||null;if(Object.keys(p).length===1){renderModal();return;}
    salveazaPeLoc(t,p,m,campuri(rad));},
 });
