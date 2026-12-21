@@ -24,6 +24,8 @@ function acumHtml(e){
 // Afișul aprobat al evenimentului, dacă se poate arăta ca poză
 const afisEv=e=>{const p=(e.postari||[]).find(x=>x.link&&x.tip!=='Vot_Clip'&&!isFrameUrl(x.link));return p?pozaMica(p.link):'';};
 const etichEv=e=>`${e.marime?`<span class="tag">${e.marime==='mic'?'Mic':'Mare'}</span>`:''}${e.internationali==='DA'?`<span class="tag">${ic('globe')} Internațional</span>`:''}`;
+// Oricine poate da un task la eveniment; pentru altă funcție, cine nu e în conducere trimite o propunere
+const taskNouEv=e=>e.status==='Arhivat'||D.impersonating?'':`<button class="btn sm" data-act="newTask" data-ev="${esc(e.id)}">+ Task nou</button>`;
 function evCard(e){
   const p=evProgress(e), ts=tasksForEvent(e.id).sort(byDead), open=EXPANDED_EVS.has(e.id), afis=afisEv(e), viu=e.data&&e.status!=='Arhivat';
   return `<div class="card ev"><div class="afis" data-act="openEvent" data-id="${esc(e.id)}" aria-label="Detalii: ${esc(e.nume)}">${e.data?`<b>${Number(e.data.slice(8))}</b><small>${LUNI[Number(e.data.slice(5,7))-1]}</small>`:`<small>fără dată</small>`}${afis?`<img src="${esc(afis)}" alt="" loading="lazy" onerror="this.remove()">`:''}</div>
@@ -31,7 +33,7 @@ function evCard(e){
   <div class="row" style="margin-bottom:8px">${etichEv(e)}</div>
   <div class="row small muted" style="margin-bottom:8px"><div class="bar grow"><i style="width:${p.p}%"></i></div>${p.d}/${p.m} obligatorii</div>
   ${acumHtml(e)}
-  <div class="row"><button class="btn ghost sm" data-act="openEvent" data-id="${esc(e.id)}">Detalii</button>${isMgr()&&e.status!=='Arhivat'?`<button class="btn ghost sm" data-act="newTask" data-ev="${esc(e.id)}">+ Task</button>`:''}<button class="btn ghost sm" data-act="toggleEvCard" data-id="${esc(e.id)}" aria-expanded="${open}">${ts.length} task-uri ${ic(open?'chevron-up':'chevron-down')}</button></div></div>
+  <div class="row"><button class="btn ghost sm" data-act="openEvent" data-id="${esc(e.id)}">Detalii</button>${taskNouEv(e)}<button class="btn ghost sm" data-act="toggleEvCard" data-id="${esc(e.id)}" aria-expanded="${open}">${ts.length} task-uri ${ic(open?'chevron-up':'chevron-down')}</button></div></div>
   ${open?`<div class="lst">${list(ts,false)}</div>`:''}</div>`;
 }
 // Secțiuni pliabile pe pagina evenimentului; ce deschide omul rămâne deschis
@@ -93,7 +95,7 @@ function mEvent(e){
   <div class="row small muted" style="margin-bottom:8px"><div class="bar grow"><i style="width:${p.p}%"></i></div>${p.d}/${p.m} task-uri obligatorii închise</div>
   ${acumHtml(e)}
   ${e.anulat?`<div class="note">Anulat: ${esc(e.anulat)}</div>${isMgr()?`<button class="btn ghost sm" data-act="restoreEv" data-id="${esc(e.id)}">Reactivează evenimentul</button>`:''}`:''}
-  ${isMgr()&&!arch&&serverMin('6.6.0')?`<button class="btn ghost sm" style="margin-bottom:12px" data-act="editEv" data-id="${esc(e.id)}">${ic('pencil')} Modifică sau anulează</button>`:''}
+  <div class="row" style="margin-bottom:12px">${taskNouEv(e)}${isMgr()&&!arch&&serverMin('6.6.0')?`<button class="btn ghost sm" data-act="editEv" data-id="${esc(e.id)}">${ic('pencil')} Modifică sau anulează</button>`:''}</div>
   ${sect('stadiu','Stadiul departamentelor',faraTitlu(stadiuBox(e)),true)}
   ${sect('post','Postarea aprobată',faraTitlu(postariBox(e)),true)}
   ${sect('proiecte','Materiale Proiecte',`<div data-scope="proj">
@@ -104,7 +106,7 @@ function mEvent(e){
    <input type="file" id="upf" aria-label="Fișier" style="max-width:260px"><button class="btn ghost sm" data-act="upload" data-id="${esc(e.id)}">Încarcă fișier</button></div><div class="muted small">PDF, PNG, JPG, DOCX, PPTX, XLSX · max 10 MB</div></div>`:''}`,dep.includes('proiecte'))}
   ${sect('fr','Sponsori (FR)',faraTitlu(sponsoriBox(e)),dep==='fr')}
   ${sect('hr','HR și Promoting',`<div class="small muted">Formular voluntari: ${e.hrFormLink?linkA(e.hrFormLink,'deschide'):'—'} · deschis până la <b>${esc(fmtLimita(e.hrFormLimita))}</b> · voluntari înscriși: <b>${e.hrNrVoluntari==null?'—':e.hrNrVoluntari}</b><br>Promo: <b>${esc(e.promoStatus)}</b>${e.promoData?' · '+fmtD(e.promoData)+' ora '+esc(e.promoOra):''}</div>`,['hr','promoting'].includes(dep))}
-  ${sect('taskuri',`Task-uri (${ts.length})`,`<div class="row" style="margin-bottom:12px">${simplu()?'':`<div class="vtog">${[['board','Tablou'],['list','Listă']].map(([k,l])=>`<button class="${EVB===k?'on':''}" data-act="evbMode" data-m="${k}">${l}</button>`).join('')}</div>`}${isMgr()&&!arch?`<button class="btn ghost sm" data-act="newTask" data-ev="${esc(e.id)}">+ Task</button>`:''}</div>${EVB==='board'&&!simplu()?boardView(ts):list(ts,false)}`,true)}
+  ${sect('taskuri',`Task-uri (${ts.length})`,`<div class="row" style="margin-bottom:12px">${simplu()?'':`<div class="vtog">${[['board','Tablou'],['list','Listă']].map(([k,l])=>`<button class="${EVB===k?'on':''}" data-act="evbMode" data-m="${k}">${l}</button>`).join('')}</div>`}${taskNouEv(e)}</div>${EVB==='board'&&!simplu()?boardView(ts):list(ts,false)}`,true)}
   ${e.anulat?'':sect('arhiva','Închiderea evenimentului',`<p class="muted small" style="margin-top:0">Sunt necesare toate cele trei confirmări.</p>${SLOTS.map(s=>`<span class="chip ${e.confirmari.includes(s)?'on':''}">${e.confirmari.includes(s)?ic('check')+' ':''}${SLOT_LABEL[s]}</span>`).join('')}
   ${!arch&&hasSlot?`<div><button class="btn ${mine?'ghost':''}" style="margin-top:12px" data-act="toggleConfirm" data-id="${esc(e.id)}">${mine?'Retrage confirmarea mea':'Confirm închiderea evenimentului'}</button></div>`:''}
   ${e.linkRaport?`<p>${linkA(e.linkRaport,'Raport final (Google Doc)')}</p>`:''}`,hasSlot||arch)}`;
@@ -141,7 +143,7 @@ function mEditEvent(e){
 }
 
 function mNewEvent(){
-  return `<h1>Eveniment nou</h1><p class="muted small">Doar numele e obligatoriu. Task-urile pe departamente se creează automat.</p><form data-form="newEvent">${field('Nume eveniment','<input name="nume" maxlength="150" required autofocus>')}
+  return `<h1>Eveniment nou</h1><form data-form="newEvent">${field('Nume eveniment','<input name="nume" maxlength="150" required autofocus>')}
   ${D.setTaskuri?field('Tip','<select name="marime">'+opts([['mare','Mare: setul complet de task-uri'],['mic','Mic: text, verificare, afiș, promovare, sală, proces-verbal']],'mare')+'</select>'):''}
   <details class="more" open><summary>Mai multe opțiuni (opțional)</summary><div class="two">${field('Data','<input type="date" name="data">')}<label class="f"><span>Internaționali</span><label><input type="checkbox" name="internationali"> Implică studenți internaționali</label></label></div>${D.termene?`<div id="evTermene" class="hide"><p class="muted small" style="margin:4px 0 8px">Termene calculate de la data evenimentului. Le poți schimba.</p><div class="two">${TERMENE_EV.map(tip=>field(TIP_LABEL[tip],`<input type="date" name="termen_${tip}">`)).join('')}</div></div>`:''}${field('Descriere','<textarea name="descriere"></textarea>')}</details>
   <button class="btn">Creează evenimentul</button></form>`;

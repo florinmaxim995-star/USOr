@@ -29,10 +29,10 @@ function drawLogin(){
 
 async function afterLogin(r){
   token=r.token;localStorage.setItem('uso_token',token);localStorage.setItem('uso_fn',L.functie);L.err='';L.sent=false;
-  app.innerHTML=schelet();await refresh();if(!D&&token)ecranFaraDate();
+  app.innerHTML=schelet();await refresh();if(!D&&token)ecranFaraDate();pushVerifica();
 }
 
-function localLogout(){token='';localStorage.removeItem('uso_token');localStorage.removeItem('uso_cache');localStorage.setItem('uso_pref_strain','1');D=null;PREF_URCAT='';L.sent=false;ECRAN='';blocheaza();showLogin();}
+function localLogout(){pushTace();token='';localStorage.removeItem('uso_token');localStorage.removeItem('uso_cache');localStorage.setItem('uso_pref_strain','1');D=null;PREF_URCAT='';L.sent=false;ECRAN='';blocheaza();showLogin();}
 
 /* ---------- date ---------- */
 
@@ -45,7 +45,7 @@ function mImpersonate(){
 function mAccount(){
   const need=D.hasPin&&!D.pinFresh;
   return `<h1>Setări</h1><p class="muted small">${nameTag(me().nume)} ${me().liber?'· cont de funcție, fără om':`· ${esc(me().functie)} · ${esc(me().email)}`}</p>
-  ${setariHtml()}${instalareContHtml()}${D.impersonating?'':`
+  ${setariHtml()}${inlocuireHtml()}${instalareContHtml()}${D.impersonating?'':`
   <h3>${D.hasPin?'Schimbă PIN-ul':'Setează PIN-ul'}</h3>
   ${!D.hasPin&&!D.pinFresh?'<div class="note">Pentru siguranță, PIN-ul se poate seta doar la maxim 15 minute după autentificarea cu cod pe email. Ieși din cont și intră cu cod.</div>':''}
   <form data-form="setPin">${need?field('PIN curent','<input class="pin" type="password" name="currentPin" inputmode="numeric" maxlength="6" autocomplete="current-password">'):''}${field('PIN nou (exact 6 cifre, fără modele simple)','<input class="pin" type="password" name="pin" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="new-password" required>')}<button class="btn">Salvează PIN-ul</button></form>

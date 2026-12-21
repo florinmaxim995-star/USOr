@@ -70,8 +70,8 @@ Object.assign(VIEWS, {
   const card=(v,ico,cap,nr,rand,cls)=>`<div class="card b-c ${cls||''}" data-act="nav" data-v="${v}"><span class="cap">${ic(ico)} ${cap}</span><b>${nr}</b>${rand}</div>`;
   const salut=`<div class="salut"><h1>${h>=5&&h<11?'Bună dimineața':h>=18||h<5?'Bună seara':'Bună ziua'}, ${esc(eu.liber?eu.functie:String(eu.nume||'').split(' ')[0])}</h1><p>${ZILE_LUNGI[new Date(D.todayStr+'T12:00:00Z').getUTCDay()]}, ${Number(D.todayStr.slice(8))} ${LUNI[Number(D.todayStr.slice(5,7))-1]}${vremeHtml()}</p></div>`;
   if(simplu())return dashSimplu(salut);
-  return `${salut}${ajutorHtml('dash')}
-  ${!D.hasPin&&!D.impersonating?`<div class="note">Nu ai PIN setat. Poți intra mai rapid cu PIN în loc de cod pe email. <button class="btn sm" data-act="openAccount" style="margin-left:8px">Setează PIN</button></div>`:''}${instalareAcasaHtml()}
+  return `${salut}
+  ${!D.hasPin&&!D.impersonating?`<div class="note">Nu ai PIN setat. Poți intra mai rapid cu PIN în loc de cod pe email. <button class="btn sm" data-act="openAccount" style="margin-left:8px">Setează PIN</button></div>`:''}${instalareAcasaHtml()}${pushInvitatie()}
   <div class="bento">
    <section class="card b-azi"><h2>Azi</h2><p class="stare">${stare||'Nimic urgent azi.'}</p><h3 style="margin:0 0 4px">Task-urile mele</h3>${list(mine.slice(0,6))}${mine.length>6?`<button class="btn ghost sm" style="margin-top:8px" data-act="taskMele">Vezi toate cele ${mine.length}</button>`:''}</section>
    ${card('votes','vote','Așteaptă votul tău',toVote.length,toVote.slice(0,2).map(t=>`<span class="rd">Votează: ${esc(t.titlu)}</span>`).join('')||`<span class="rd muted">Ai votat tot · ${k.inVote} în votare</span>`,toVote.length?'cere':'')}
