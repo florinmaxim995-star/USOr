@@ -24,6 +24,7 @@ const GHID=[
   ['membri','Cum adaug colegi la un task?','Deschide task-ul și, la „Membri”, scrie numele sau funcția. Pot fi cel mult 5. Membrii pot lucra la task, dar responsabilul rămâne unul singur.','impreuna echipa membru coleg ajuta','tasks'],
   ['checklist','Cum împart un task în pași?','Deschide task-ul și adaugă pașii la „Checklist”. Când îi bifezi pe toți, task-ul se închide singur.','pasi lista subtask etape','tasks'],
   ['scriu','Cum scriu cuiva despre un task?','Deschide task-ul și scrie la „Discuție”. Între două mesaje așteaptă 10 secunde.','mesaj chat comentariu discutie intreb'],
+  ['reactii','Cum reacționez la un mesaj?','Ține apăsat pe mesaj, sau apasă pe fața mică de sub el, și alege ❤️, 👍 sau alta. Încă o apăsare o scoate. Cine a scris mesajul vede reacția la clopoțel. Tot de acolo poți copia textul.','reactie inima like emoji raspund copiez text mesajului apas lung'],
   ['sterg','Cum șterg un task?','Doar conducerea poate, de pe pagina task-ului. Task-urile obligatorii ale unui eveniment nu se șterg.','elimin scot','tasks'],
   ['nupot','De ce nu pot modifica un task?','Îl pot modifica responsabilul, membrii lui, colegii din același departament și conducerea. Un task arhivat sau un material deja aprobat nu se mai schimbă.','lasa drept blocat editez','tasks'],
   ['asteapta','Ce înseamnă „așteaptă”?','Task-ul depinde de altcineva, de exemplu afișul așteaptă textul. Dispare când celălalt termină.','clepsidra blocat depinde'],

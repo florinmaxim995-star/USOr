@@ -107,7 +107,7 @@ async function trimiteVot(t,decizie,categorie,obs,observatie){
 function voteChatHtml(t){
   const chat=D.chat.filter(c=>c.idTask===t.id);
   return `<div class="vc-chat"><p class="muted small" style="margin:14px 0 6px">Mesajele ajung la ${esc((t.respNume||'autor').split(' ')[0])} și la cei care au scris aici. Votul rămâne separat.</p>
-  <div class="chat" style="max-height:200px">${chat.length?chat.map(c=>`<div class="msg">${isMgr()?`<button class="del" data-act="delVoteChat" data-tid="${esc(t.id)}" data-row="${c.row}" title="Șterge">${ic('x')}</button>`:''}<small><b>${esc(c.autor)}</b> · ${esc(c.data)}</small><div style="white-space:pre-wrap">${esc(c.mesaj)}</div></div>`).join(''):'<span class="muted small">Niciun mesaj încă.</span>'}</div>
+  <div class="chat" style="max-height:200px">${chat.length?chat.map(c=>`<div class="msg">${isMgr()?`<button class="del" data-act="delVoteChat" data-tid="${esc(t.id)}" data-row="${c.row}" title="Șterge">${ic('x')}</button>`:''}<small><b>${esc(c.autor)}</b> · ${esc(c.data)}</small><div style="white-space:pre-wrap">${esc(c.mesaj)}</div>${rxHtml(c)}</div>`).join(''):'<span class="muted small">Niciun mesaj încă.</span>'}</div>
   <form data-form="voteChat" data-id="${esc(t.id)}" class="row" style="margin-top:2px"><input name="mesaj" maxlength="5000" minlength="3" placeholder="Scrie un mesaj…" style="flex:1" required autocomplete="off"><button class="btn sm">Trimite</button></form></div>`;
 }
 
