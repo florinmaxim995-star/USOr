@@ -7,7 +7,7 @@ const LUNI=['ianuarie','februarie','martie','aprilie','mai','iunie','iulie','aug
 const ZILE_SCURT=['Lu','Ma','Mi','Jo','Vi','Sâ','Du'];
 const ZILE_LUNGI=['duminică','luni','marți','miercuri','joi','vineri','sâmbătă'];
 // [eticheta, fundal, text]
-const CAL_T={ev:['Evenimente','rgba(255,219,88,.18)','#ffdb58'],post:['Postări','rgba(185,164,255,.18)','#c9b8ff'],sed:['Ședințe','rgba(127,182,255,.18)','#9cc7ff']};
+const CAL_T={ev:['Evenimente','rgba(255,219,88,.18)','#ffdb58'],post:['Postări','rgba(185,164,255,.18)','#c9b8ff'],sed:['Ședințe','rgba(127,182,255,.18)','#9cc7ff'],sala:['Săli','rgba(120,214,160,.18)','#8fe0b4']};
 let CAL_M='';
 const CAL_OFF=new Set(JSON.parse(localStorage.getItem('uso_cal_off')||'[]'));
 
@@ -42,6 +42,7 @@ function calItems(){
     if(e.promoData&&!e.anulat)out.push({k:'post',zi:e.promoData,ora:e.promoOra||'',t:'Postare: '+e.nume,id:e.id,det:e.postat?'Publicată':'Postare planificată de Promoting'});
   });
   (D.meetings||[]).forEach(m=>out.push({k:'sed',zi:m.data,ora:m.ora,t:m.titlu,id:m.id,anul:m.status==='Anulat',det:[m.pentru||'Toți membrii',m.loc].filter(Boolean).join(' · ')+(m.status==='Anulat'?' · anulată':'')}));
+  out.push(...salaCal());
   return out.filter(x=>!CAL_OFF.has(x.k)).sort((a,b)=>(a.ora||'00').localeCompare(b.ora||'00'));
 }
 
@@ -62,7 +63,7 @@ Object.assign(VIEWS,{
     lista+=`<div class="cald ${z===D.todayStr?'azi':''}">${ZILE_LUNGI[new Date(z+'T12:00:00Z').getUTCDay()]}, ${n} ${LUNI[ln-1]}${z===D.todayStr?' · azi':''}</div>${xs.map(x=>calBtn(x,true)).join('')}`;}
   const potSed=(D.meetFor||[]).length>0;
   return `<div class="calhd"><button class="btn ghost sm" data-act="calLuna" data-n="-1" aria-label="Luna anterioară">${ic('chevron-left')}</button><h2 class="tp">${LUNI[ln-1][0].toUpperCase()+LUNI[ln-1].slice(1)} ${an}</h2><button class="btn ghost sm" data-act="calLuna" data-n="1" aria-label="Luna următoare">${ic('chevron-right')}</button>${m!==D.todayStr.slice(0,7)?'<button class="btn ghost sm" data-act="calLuna" data-n="0">Azi</button>':''}${potSed?'<button class="btn sm" data-act="newMeeting">+ Ședință</button>':''}</div>
-  <div class="calf">${Object.entries(CAL_T).filter(([k])=>k!=='sed'||D.meetings).map(([k,c])=>`<button class="${CAL_OFF.has(k)?'off':''}" style="background:${c[1]};color:${c[2]}" data-act="calFiltru" data-k="${k}">${c[0]}</button>`).join('')}</div>
+  <div class="calf">${Object.entries(CAL_T).filter(([k])=>(k!=='sed'||D.meetings)&&(k!=='sala'||serverMin('7.8.0'))).map(([k,c])=>`<button class="${CAL_OFF.has(k)?'off':''}" style="background:${c[1]};color:${c[2]}" data-act="calFiltru" data-k="${k}">${c[0]}</button>`).join('')}</div>
   <div class="calg">${grid}</div><div class="call">${lista||'<div class="empty">Nimic în luna asta.</div>'}</div>`;
  },
 });

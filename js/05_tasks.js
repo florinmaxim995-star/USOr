@@ -203,7 +203,7 @@ function mTask(t){
     const extra=t.tip==='HR_Nr_Voluntari'?`<p>Voluntari înscriși: <b>${(()=>{const ev=evById(t.idEv);return ev&&ev.hrNrVoluntari!=null?ev.hrNrVoluntari:'—';})()}</b></p>`:'';
     // Buton simplu de bifare, vizibil direct pe pagina task-ului (nu doar din „Editează”), pentru
     // orice task care se încheie printr-un singur click — fără vot, fără checklist.
-    const quickDoneBtn=(can&&!votable&&!CER_DATE.includes(t.tip)&&!closed&&t.status!=='Propunere')?'<button class="btn" data-act="completeTask">'+ic('check')+' Am făcut task-ul</button>':'';
+    const quickDoneBtn=(can&&!votable&&!CER_DATE.includes(t.tip)&&!closed&&t.status!=='Propunere')?'<button class="btn" data-act="completeTask">'+ic('check')+(serverMin('7.8.0')&&eSala(t)&&!salaEv(evById(t.idEv))?' Trece sala':' Am făcut task-ul')+'</button>':'';
     // Orice task care are nevoie de un link (Drive, Canva…) sau o poză ca să meargă la vot — fie
     // că e deja o grafică de sistem, fie un task General creat manual (ex. un afiș) — primește direct
     // caseta simplă de link/poză pe pagina principală. Niciun buton separat, nicio conversie manuală:
@@ -239,7 +239,7 @@ function mTask(t){
     ${old.length?`<details><summary class="muted small">Runde vechi (${old.length})</summary>${old.map(v=>`<div class="vote old"><b>${esc(v.votant)}</b> — ${v.versiune?'V'+v.versiune+' · ':''}${esc(String(v.decizie).replace('[Runda veche] ',''))} <span class="muted">${esc(v.data)}</span>${facutHtml(v)}${v.obs?`<div>${esc(v.categorie)}: ${esc(v.obs)}${motivAdmin(v)}</div>`:''}</div>`).join('')}</details>`:''}`:'';
   const sq=(t.tip==='Sidequest_PR'&&(D.isPrMgr||isMgr()))?(t.status==='Cerere nouă'?`<h3>Sidequest</h3><div data-scope="sq">${field('Preia pentru','<select name="resp">'+userOpts(me().email)+'</select>')}<button class="btn" data-act="claimSq">Preia cererea</button></div>`:''):'';
   const rej=(t.tip==='Sidequest_PR'&&(D.isPrMgr||isMgr())&&['Cerere nouă','În lucru'].includes(t.status))?`<div data-scope="rej" style="margin-top:10px">${field('Respinge cererea (motiv, min. 5 caractere)','<input name="motiv" maxlength="500">')}<button class="btn danger sm" data-act="rejectSq">Respinge</button></div>`:'';
-  const chat=D.chat.filter(c=>c.idTask===t.id), chatOpen=!['Arhivat','Aprobat','Respins'].includes(t.status);
+  const chat=chatTask(t.id), chatOpen=!['Arhivat','Aprobat','Respins'].includes(t.status);
   const chatBox=`<h3>Discuție</h3><div class="chat">${chat.length?chat.map(c=>`<div class="msg">${isMgr()?`<button class="del" data-act="delChat" data-row="${c.row}" title="Șterge">${ic('x')}</button>`:''}<small><b>${esc(c.autor)}</b> · ${esc(c.functie)} · ${esc(c.data)}</small><div style="white-space:pre-wrap">${esc(c.mesaj)}</div>${rxHtml(c)}</div>`).join(''):'<span class="muted small">Niciun mesaj.</span>'}</div>
     ${chatOpen?`<form data-form="chat" class="row"><input class="grow" name="mesaj" maxlength="5000" placeholder="Scrie un mesaj" autocomplete="off"><button class="btn">Trimite</button></form>`:'<p class="muted small">Discuția este închisă.</p>'}`;
   return `${modal.back?`<button class="btn ghost sm" data-act="openEvent" data-id="${esc(modal.back)}" style="margin-bottom:10px">${ic('arrow-left')} Eveniment</button>`:''}
@@ -347,6 +347,7 @@ async function kbCommit(id,colKey){
   const t=taskById(id);if(!t)return;const to=COLS.find(x=>x.k===colKey);if(!to)return;
   if(colOf(t.status)===to.k)return;
   const nu=oprestiMutarea(t,to);if(nu){toast(nu,'err');return;}
+  if(to.k==='done'&&cereSala(id))return;
   // Post-it-ul rămâne pe loc în coloana nouă; serverul confirmă în fundal, iar la eroare se întoarce
   const status=to.k==='done'?'Finalizat':to.k==='vote'?'La vot':to.set, muta=()=>patchTask(id,x=>{x.status=status;}), snap=muta(), inapoi=()=>patchTask(id,x=>Object.assign(x,snap));
   return cuAnulare(to.k==='done'?'Task finalizat':to.k==='vote'?'Trimis la vot':'Mutat în „'+to.t+'”',
@@ -429,7 +430,7 @@ Object.assign(VIEWS, {
 });
 
 Object.assign(ACTIONS, {
- quickDone(el){const id=el.dataset.id,muta=()=>patchTask(id,x=>{x.status='Finalizat';}),snap=muta(),inapoi=()=>patchTask(id,x=>Object.assign(x,snap));if(!snap)return;
+ quickDone(el){if(cereSala(el.dataset.id))return;const id=el.dataset.id,muta=()=>patchTask(id,x=>{x.status='Finalizat';}),snap=muta(),inapoi=()=>patchTask(id,x=>Object.assign(x,snap));if(!snap)return;
    return cuAnulare('Task finalizat',()=>bgSync(()=>api('completeTask',{idTask:id},muta),inapoi),inapoi,muta);},
  cerePostare(){openModal({type:'postare'});},
  // Salvează textul, îl trimite la vot și, la „aprob”, dă și votul
@@ -503,7 +504,7 @@ Object.assign(ACTIONS, {
    if(v.status&&v.status!==t.status&&SETTABLE.includes(v.status))p.status=v.status;
    if(isMgr()){p.deadData=v.deadData;p.deadOra=v.deadOra;if((v.resp||'')!==t.respEmail)p.respEmail=v.resp;if(v.idEv!==undefined&&v.idEv!==t.idEv)p.idEv=v.idEv;}
    const m=Object.assign({},modal,{editing:true}),c=campuri(rad);modal.editing=false;salveazaPeLoc(t,p,m,c);},
- completeTask(el){const t=curTask(),id=t.id,rad=el.closest('[data-scope]'),v=vals(rad),m=Object.assign({},modal),c=campuri(rad),snap=JSON.parse(JSON.stringify(t));
+ completeTask(el){if(cereSala(curTask().id))return;const t=curTask(),id=t.id,rad=el.closest('[data-scope]'),v=vals(rad),m=Object.assign({},modal),c=campuri(rad),snap=JSON.parse(JSON.stringify(t));
    const pune=x=>{x.status='Finalizat';if(v.link!==undefined)x.link=v.link;if(v.copy!==undefined)x.copy=v.copy;},p={idTask:id,link:v.link,copy:v.copy};modal.editing=false;
    if(v.copy===undefined){const muta=()=>patchTask(id,pune),inapoi=()=>patchTask(id,x=>Object.assign(x,snap));muta();return cuAnulare('Task finalizat',()=>bgSync(()=>api('completeTask',p,muta),inapoi),inapoi,muta);}
    peLoc({muta(){const x=taskById(id);if(x)pune(x);},inapoi(){const x=taskById(id);if(x)Object.assign(x,snap);},trimite:al=>api('completeTask',p,al),gata(){toast('Task finalizat');},esec:msg=>redeschide(m,c,msg)});},

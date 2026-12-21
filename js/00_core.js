@@ -94,7 +94,15 @@ const serverMin=v=>{const a=String(D.apiVersion||'0').split('.').map(Number),b=v
 // pe server, ca aplicația să rămână rapidă pe termen lung — vezi getArchivedTasks). ARCH_TASKS e cache-ul
 // local (doar în memorie) cu ce s-a cerut explicit de la server până acum: fie tot istoricul vizibil
 // (bifa „arată arhivate”), fie task-urile unui singur eveniment arhivat (la deschiderea lui „Detalii”).
-let ARCH_TASKS=null, ARCH_VOTES=null;
+let ARCH_TASKS=null, ARCH_VOTES=null, ARCH_CHAT=[], ARCH_EV={}, ARCH_CONT='';
+// Evenimentele vechi vin scurtate; dacă au fost deja cerute, rămân complete. La alt cont se golește tot istoricul.
+function cuVechi(d){
+  if(ARCH_CONT!==token){ARCH_CONT=token;ARCH_TASKS=null;ARCH_VOTES=null;ARCH_CHAT=[];ARCH_EV={};showArch=false;}
+  (d.events||[]).forEach((e,i)=>{if(e.vechi&&ARCH_EV[e.id])d.events[i]=ARCH_EV[e.id];});return d;
+}
+// Un eveniment reactivat vine din nou cu datele curente: copia din istoric nu se mai arată
+const dinArhiva=()=>{const am=new Set(D.tasks.map(t=>t.id));return (ARCH_TASKS||[]).filter(t=>!am.has(t.id));};
+function chatTask(id){const l=D.chat.filter(c=>c.idTask===id),am=new Set(l.map(c=>c.row));return ARCH_CHAT.filter(c=>c.idTask===id&&!am.has(c.row)).concat(l);}
 function mergeArchTasks(newTasks){
   const map={};
   (ARCH_TASKS||[]).forEach(t=>map[t.id]=t);
@@ -113,24 +121,26 @@ function mergeArchVotes(newVotes){
 // pagina unui task arhivat, unde D.votes singur nu mai are nimic (au fost mutate în Arhiva_Voturi).
 function votesForTask(id){
   const base=D.votes.filter(v=>v.idTask===id);
-  return ARCH_VOTES?base.concat(ARCH_VOTES.filter(v=>v.idTask===id)):base;
+  return ARCH_VOTES&&!base.length?ARCH_VOTES.filter(v=>v.idTask===id):base;
 }
 // Folosit DOAR de listele globale (board/listă/pe funcții) — respectă bifa „arată arhivate”.
-function tasksWithArchived(){return showArch&&ARCH_TASKS?D.tasks.concat(ARCH_TASKS):D.tasks;}
+function tasksWithArchived(){return showArch&&ARCH_TASKS?D.tasks.concat(dinArhiva()):D.tasks;}
 // Folosit la nivel de eveniment (card, progres, pagina de detalii) — independent de bifa globală: dacă
 // istoricul evenimentului a fost deja cerut (la deschiderea lui), se vede, indiferent de „arată arhivate”.
 function tasksForEvent(idEv){
   const base=D.tasks.filter(t=>t.idEv===idEv);
-  return ARCH_TASKS?base.concat(ARCH_TASKS.filter(t=>t.idEv===idEv)):base;
+  return ARCH_TASKS?base.concat(dinArhiva().filter(t=>t.idEv===idEv)):base;
 }
 let ARCH_LOADING=false;
 // payload: {} pentru tot istoricul vizibil (bifa „arată arhivate”), sau {idEv} pentru un singur eveniment
 // (la deschiderea unui eveniment arhivat). Adaugă la cache (nu înlocuiește), ca cele două cazuri să coexiste.
 async function loadArchivedTasks(payload){
   if(ARCH_LOADING||!serverMin('6.5.0'))return; // serverele mai vechi nu au istoricul separat
-  ARCH_LOADING=true;
+  ARCH_LOADING=true;if(modal&&modal.type==='event')renderModal();
   try{
-    const r=await api('getArchivedTasks',payload||{});
+    const cont=token,r=await api('getArchivedTasks',payload||{});if(cont!==token||!D)return;
+    (r.events||[]).forEach(e=>ARCH_EV[e.id]=e);cuVechi(D);
+    {const am=new Set((r.chat||[]).map(c=>c.row));ARCH_CHAT=ARCH_CHAT.filter(c=>!am.has(c.row)).concat(r.chat||[]);}
     mergeArchTasks(r.tasks||[]);
     mergeArchVotes(r.votes||[]);
     renderApp(); if(modal)renderModal();
@@ -149,7 +159,8 @@ let L={functions:[],unclaimed:[],claiming:false,functie:localStorage.getItem('us
 // (fiecare request Apps Script are un cost fix de latență — de-l dubla la fiecare salvare se simțea).
 // _dataFresh ține minte dacă ultimul api() a adus deja D la zi, ca done() să nu mai ceară un refresh în plus.
 
-let _dataFresh=false;
+let _dataFresh=false,OCUPAT_MS=1200;
+const OCUPAT_REIA=4;
 
 // al = schimbarea din fundal căreia îi aparține cererea (vezi peLoc)
 async function api(action,payload,al){
@@ -158,17 +169,21 @@ async function api(action,payload,al){
   // O mutare care încă se poate anula pleacă înaintea oricărei alte salvări
   if(ASTEPT&&!['getData','getArchivedTasks','markOpened','setPrefs','setLocatie','partajeaza','getHarta','semnal'].includes(action)){await ASTEPT.trimite();_dataFresh=false;}
   if(action==='logout'||action==='impersonate')await coadaGoala();
-  const body=JSON.stringify(Object.assign({action,token},payload||{}));let res;
+  const body=JSON.stringify(Object.assign({action,token},payload||{})),cont=token;let res,j;
+  for(let i=0;;i++){
   try{res=await fetch(API,{method:'POST',redirect:'follow',body,keepalive:document.hidden&&body.length<60000});}
   catch(e){throw new Error('Nu am putut ajunge la server. Verifică internetul și încearcă din nou.');}
-  let j; try{j=await res.json();}catch(e){throw new Error('Răspuns invalid de la server.');}
+  try{j=await res.json();}catch(e){throw new Error('Răspuns invalid de la server.');}
+  // Mai mulți salvează deodată: serverul nu a scris nimic, deci cererea se poate repeta. Pauza diferă de la om la om.
+  if(j.ok||i>=OCUPAT_REIA||cont!==token||!(j.ocupat||/^Serverul este ocupat/.test(j.error||'')))break;
+  await new Promise(r=>setTimeout(r,OCUPAT_MS*(1+Math.random()*2)));}
   if(j.authError){localLogout();throw new Error(j.error||'Sesiune expirată.');}
   if(j.votObligatoriu)setTimeout(()=>refresh(true),0);
   if(!j.ok){const e=new Error(j.error||'Eroare necunoscută.');e.extra=j;throw e;}
   if(j.aviz)toast(j.aviz,'err');
   if(j.push)toast(j.push.dimineata?`Anunțul pe telefon pleacă la ${j.push.dimineata}:00`:`Anunț trimis pe telefon: ${j.push.n} din ${j.push.din}`);
   if(j.revot)toast('Materialul s-a schimbat: votul a repornit de la zero');
-  if(j.data){D=j.data;D._primit=Date.now();if(ASTEPT)ASTEPT.reaplica();_dataFresh=true;salveazaCache();IN_DRUM.forEach(f=>{if(f!==al)f();});if(al)desenFundal();else{renderApp();if(modal)renderModal();}}
+  if(j.data){D=cuVechi(j.data);D._primit=Date.now();if(ASTEPT)ASTEPT.reaplica();_dataFresh=true;salveazaCache();IN_DRUM.forEach(f=>{if(f!==al)f();});if(al)desenFundal();else{renderApp();if(modal)renderModal();}}
   return j;
 }
 
@@ -276,7 +291,7 @@ function patchTask(id,mutator){
 // Trimite schimbarea pe server în fundal; la eroare, revino la starea dinainte (rollback) și arată mesajul
 
 async function bgSync(apiCall,onFail){
-  try{ const r=await apiCall(); if(r&&r.ok===false) throw new Error(r.error||'Eroare'); if(r&&r.autoClosed) refresh(true); return r; }
+  try{ const r=await apiCall(); if(r&&r.ok===false) throw new Error(r.error||'Eroare'); if(r&&r.autoClosed) refresh(true); if(r&&r.cereSala&&!seScrie($('#modal')))cereSala(r.cereSala); return r; }
   catch(e){ onFail&&onFail(); renderApp(); if(modal&&modal.type==='task')renderModal(); toast(e.message||'Eroare','err'); }
 }
 
@@ -303,7 +318,7 @@ const linkA=(u,l)=>u?`<a href="${safeUrl(u)}" target="_blank" rel="noopener nore
 /* ---------- LOGIN ---------- */
 
 async function refresh(silent){
-  try{const r=await api('getData');if(!_dataFresh){D=r;D._primit=Date.now();IN_DRUM.forEach(f=>f());if(ASTEPT)ASTEPT.reaplica();salveazaCache();}if(silent)desenFundal();else{renderApp();renderModal();}}
+  try{const r=await api('getData');if(!_dataFresh){D=cuVechi(r);D._primit=Date.now();IN_DRUM.forEach(f=>f());if(ASTEPT)ASTEPT.reaplica();salveazaCache();}if(silent)desenFundal();else{renderApp();renderModal();}}
   catch(e){if(!silent)toast(e.message,'err');}
 }
 
@@ -383,7 +398,7 @@ const myFeedback=()=>{
   const eu=me().email,scris=new Set(D.chat.filter(c=>c.email===eu).map(c=>c.idTask));
   const al=t=>t&&!CLOSED.includes(t.status)&&(t.respEmail===eu||(t.membri||[]).some(m=>m.email===eu));
   return [...D.chat.filter(c=>c.email!==eu&&(scris.has(c.idTask)||al(taskById(c.idTask)))).map(c=>({id:c.idTask,la:roMs(c.data),cine:c.autor,text:c.mesaj})),
-    ...D.votes.filter(v=>v.obs&&isActiveVote(v)&&v.email!==eu&&al(taskById(v.idTask))).map(v=>({id:v.idTask,la:roMs(v.data),cine:v.votant,text:(v.decizie==='Nu e bine'?'cere modificări: ':'')+v.categorie+': '+v.obs+(v.facutDe?' (motiv scris de administrator)':'')})),...inLoculMeu(),...mutariFeedback(),...rxNoi()]
+    ...D.votes.filter(v=>v.obs&&isActiveVote(v)&&v.email!==eu&&al(taskById(v.idTask))).map(v=>({id:v.idTask,la:roMs(v.data),cine:v.votant,text:(v.decizie==='Nu e bine'?'cere modificări: ':'')+v.categorie+': '+v.obs+(v.facutDe?' (motiv scris de administrator)':'')})),...inLoculMeu(),...mutariFeedback(),...rxNoi(),...salaNoi()]
     .filter(x=>taskById(x.id)).sort((a,b)=>b.la-a.la).slice(0,20);
 };
 

@@ -32,7 +32,7 @@ function evCard(e){
   <div style="min-width:0"><div class="evh"><div class="grow"><h2>${esc(e.nume)}</h2><div class="muted small">${e.data?fmtD(e.data):'fără dată'}${typeof meteoEvHtml==='function'?meteoEvHtml(e):''}${viu?` · <span class="ramas">${textZile(zilePana(e.data))}</span>`:''}</div></div>${badge(e.anulat?'Anulat':e.status)}</div>
   <div class="row" style="margin-bottom:8px">${etichEv(e)}</div>
   <div class="row small muted" style="margin-bottom:8px"><div class="bar grow"><i style="width:${p.p}%"></i></div>${p.d}/${p.m} obligatorii</div>
-  ${acumHtml(e)}
+  ${salaCard(e)}${acumHtml(e)}
   <div class="row"><button class="btn ghost sm" data-act="openEvent" data-id="${esc(e.id)}">Detalii</button>${taskNouEv(e)}<button class="btn ghost sm" data-act="toggleEvCard" data-id="${esc(e.id)}" aria-expanded="${open}">${ts.length} task-uri ${ic(open?'chevron-up':'chevron-down')}</button></div></div>
   ${open?`<div class="lst">${list(ts,false)}</div>`:''}</div>`;
 }
@@ -71,6 +71,7 @@ function postariBox(e){
 // Ce îi trebuie responsabilului din munca celorlalte departamente, direct în task
 function contextBox(t){
   const e=evById(t.idEv);if(!e)return'';
+  if(eSala(t))return salaEv(e)?`<h3>Sala</h3><p>${esc(salaText(e))}</p>`:'';
   const conf=D.sponsors.filter(s=>s.idEv===e.id&&s.tip==='Confirmat');
   const sponsori=conf.length?`<div class="small" style="margin-top:6px"><b>Sponsori confirmați:</b> ${conf.map(s=>esc(s.nume)+(s.detalii?' ('+esc(s.detalii)+')':'')).join(', ')}</div>`:'';
   const formular=e.hrFormLink?`<div class="small" style="margin-top:6px"><b>Înscriere voluntari:</b> ${linkA(e.hrFormLink,'formular')} până la ${esc(fmtLimita(e.hrFormLimita))}</div>`:'';
@@ -96,6 +97,8 @@ function mEvent(e){
   ${acumHtml(e)}
   ${e.anulat?`<div class="note">Anulat: ${esc(e.anulat)}</div>${isMgr()?`<button class="btn ghost sm" data-act="restoreEv" data-id="${esc(e.id)}">Reactivează evenimentul</button>`:''}`:''}
   <div class="row" style="margin-bottom:12px">${taskNouEv(e)}${isMgr()&&!arch&&serverMin('6.6.0')?`<button class="btn ghost sm" data-act="editEv" data-id="${esc(e.id)}">${ic('pencil')} Modifică sau anulează</button>`:''}</div>
+  ${e.vechi&&!ARCH_EV[e.id]&&ARCH_LOADING?'<p class="muted small" role="status">Se încarcă istoricul evenimentului…</p>':''}
+  ${salaBox(e)}
   ${sect('stadiu','Stadiul departamentelor',faraTitlu(stadiuBox(e)),true)}
   ${sect('post','Postarea aprobată',faraTitlu(postariBox(e)),true)}
   ${sect('proiecte','Materiale Proiecte',`<div data-scope="proj">
