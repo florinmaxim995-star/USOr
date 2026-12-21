@@ -1,8 +1,8 @@
 // Ține fișierele site-ului pe dispozitiv, pentru pornire rapidă și fără internet. Datele de pe server nu trec pe aici.
 // La fiecare versiune nouă, V trebuie să fie același cu ?v= din index.html.
-const V='7.4.0', CACHE='uso-'+V;
+const V='7.6.0', CACHE='uso-'+V;
 const FISIERE=['./','manifest.webmanifest','css/serif-latin.woff2','css/serif-latin-ext.woff2','css/cinzel-latin.woff2','css/cinzel-latin-ext.woff2','img/logo.png','img/logo-lat.png','img/logo-lat-negru.png','img/favicon.png','img/app-192.png','css/app.css?v='+V,
-  ...['iconuri','00_core','01_auth','02_dashboard','03_admin','04_events','05_tasks','06_votes','07_calendar','08_meteo','09_tema','10_clipuri','11_zilnic','12_dictare','13_aplicatie','14_setari','15_harta'].map(n=>'js/'+n+'.js?v='+V)];
+  ...['iconuri','00_core','01_auth','02_dashboard','03_admin','04_events','05_tasks','06_votes','07_calendar','08_meteo','09_tema','10_clipuri','11_zilnic','12_dictare','13_aplicatie','14_setari','15_harta','16_secretariat','17_ghid','18_anunt'].map(n=>'js/'+n+'.js?v='+V)];
 
 self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(FISIERE.map(u=>new Request(u,{cache:'reload'})))).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(l=>Promise.all(l.filter(k=>k.startsWith('uso-')&&k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
@@ -16,4 +16,15 @@ self.addEventListener('fetch',e=>{
     return;
   }
   e.respondWith(caches.open(CACHE).then(c=>c.match(q)).then(r=>r||fetch(q)));
+});
+
+// Anunțul de grafică (vezi 8e din Cod.gs): vine gol, textul e aici. Rămâne pe ecran până e apăsat sau închis.
+self.addEventListener('push',e=>e.waitUntil(self.registration.showNotification('Grafică de votat',{body:'Te așteaptă o grafică la vot. Apasă ca să votezi.',icon:'img/app-192.png',tag:'grafica',renotify:true,requireInteraction:true,vibrate:[300,150,300,150,300]})));
+self.addEventListener('notificationclick',e=>{
+  e.notification.close();
+  e.waitUntil(self.clients.matchAll({type:'window',includeUncontrolled:true}).then(l=>{
+    const c=l.find(x=>x.url.startsWith(self.registration.scope));
+    if(c){c.postMessage('voturi');return c.focus();}
+    return self.clients.openWindow('./?v=votes');
+  }));
 });
