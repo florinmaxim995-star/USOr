@@ -501,6 +501,14 @@ button.stat::after{content:"";position:absolute;inset:-12px -8px}button.stat svg
 .ghq>div{padding:0 0 14px}.ghq p{margin:0 0 8px}.ghq ol{margin:0 0 8px;padding-left:20px}.ghq li{margin:2px 0}
 #ghidR .sect>summary svg.i:first-child{margin-left:0}
 .hint{margin:4px 0 8px;font-size:12px;color:var(--mu)}.hint>summary{cursor:pointer;padding:6px 0;text-decoration:underline}.hint p{margin:0 0 4px}
+/* Reacții la mesaje */
+.rx{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:6px}
+.rxc,.rxp,.rxa button{background:none;border:1px solid var(--bd-soft);border-radius:999px;color:inherit;cursor:pointer;font:inherit;font-size:13px;min-height:32px;padding:2px 10px}
+.rxc.on,.rxa button.on{border-color:var(--gold2)}
+.rxp{border-color:transparent;padding:2px 6px;opacity:.55}.rxp:hover,.rxp[aria-expanded=true]{opacity:1}
+.rxa{flex-basis:100%;display:flex;flex-wrap:wrap;align-items:center;gap:4px}
+.rxa button{font-size:20px;min-width:44px;min-height:44px;padding:2px 6px}.rxa .rxt{font-size:13px;padding:2px 12px}.rxa p{flex-basis:100%;margin:4px 0 0}
+@media(pointer:coarse){.msg{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}}
 /* Task-urile finalizate */
 .fin{margin-top:18px;border-top:1px solid var(--bd-soft);padding-top:10px}
 .fin-h{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;background:none;border:0;color:var(--tx);font:inherit;text-align:left;cursor:pointer;padding:6px 4px;border-radius:var(--r1)}
