@@ -509,6 +509,14 @@ button.stat::after{content:"";position:absolute;inset:-12px -8px}button.stat svg
 .rxa{flex-basis:100%;display:flex;flex-wrap:wrap;align-items:center;gap:4px}
 .rxa button{font-size:20px;min-width:44px;min-height:44px;padding:2px 6px}.rxa .rxt{font-size:13px;padding:2px 12px}.rxa p{flex-basis:100%;margin:4px 0 0}
 @media(pointer:coarse){.msg{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}}
+/* Vremea */
+button.vreme{background:none;border:0;padding:4px 0;margin:0;color:inherit;font:inherit;text-align:left;cursor:pointer;min-height:32px}
+button.vreme:hover{color:var(--gold2)}
+.vora{display:flex;align-items:center;gap:12px;padding:7px 0;border-bottom:1px solid var(--bd-soft);font-size:14px;flex-wrap:wrap}
+.vora b{min-width:46px}
+.vprog{flex-basis:100%;color:var(--gold2);font-weight:650;font-size:13px}
+#meteoProba{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(76px + env(safe-area-inset-bottom,0px));z-index:30;display:flex;align-items:center;gap:8px;background:var(--panel);border:1px solid var(--bd-soft);border-radius:var(--r2);padding:8px;width:max-content;max-width:calc(100vw - 16px);font-size:13px}
+#meteoProba span{min-width:120px;text-align:center}
 /* Task-urile finalizate */
 .fin{margin-top:18px;border-top:1px solid var(--bd-soft);padding-top:10px}
 .fin-h{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;background:none;border:0;color:var(--tx);font:inherit;text-align:left;cursor:pointer;padding:6px 4px;border-radius:var(--r1)}
