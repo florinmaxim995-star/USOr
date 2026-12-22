@@ -6,9 +6,8 @@
 #votlock .in{max-width:720px;margin:0 auto}
 #votlock h1{font-size:20px;margin:0 0 6px}
 body.blocat{overflow:hidden}
-.nr-l{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(165px,1fr))}
-.nr{cursor:pointer}
-.nr b.z{display:block;font-size:36px;line-height:1.1;color:var(--gold2)}
+.nr{display:flex;gap:16px;align-items:center;padding:12px 0;border-bottom:1px solid var(--bd-soft);cursor:pointer}
+.nr b.z{min-width:52px;text-align:center;font-size:30px;line-height:1.1;color:var(--gold2)}
 .set-r{border:1px solid var(--bd-soft);border-radius:var(--r2);padding:10px 12px;margin-bottom:8px}
 .set-r .bife{margin:8px 0 0}
 .set-r .two{margin:0}
@@ -80,10 +79,13 @@ function rezumatHtml(){
   <p class="small" style="margin:0 0 6px"><b>Task-uri obișnuite:</b> ${cateTask(ale.length)} la tine${rest.length?`, ${rest.length} la ceilalți`:''}</p>${ale.slice(0,8).map(rand).join('')}${ale.length>8?`<p class="muted small">… și încă ${ale.length-8}</p>`:''}${altele}
   ${ev.map(e=>`<div class="nrow" data-act="openEvent" data-id="${esc(e.id)}"><div><b>${ic('calendar-days')} ${esc(e.nume)}</b><div class="muted small">${cateTask(t.filter(x=>x.idEv===e.id).length)}</div></div><small>${textZile(zilePana(e.data))}</small></div>`).join('')}`;
 }
-function numaratoareHtml(){
-  const ev=evActive();if(!ev.length)return'';const t=deschise();
-  return `<div class="sec"><div class="hd"><h2>Până la evenimente</h2></div><div class="nr-l">${ev.map(e=>{const n=zilePana(e.data),k=t.filter(x=>x.idEv===e.id).length;
-    return `<div class="card nr" data-act="openEvent" data-id="${esc(e.id)}"><b class="z">${n===0?'Azi':Math.abs(n)}</b><div class="small">${n===0?'este ziua':n>0?(n===1?'zi rămasă':(n%100>=20||n%100===0?'de ':'')+'zile rămase'):(n===-1?'zi':'zile')+' de când a fost'}</div><div style="font-weight:650;margin-top:8px">${esc(e.nume)}</div><div class="muted small">${fmtD(e.data)} · ${cateTask(k)}</div><div class="bar" role="img" aria-label="${evProgress(e).p}% din task-urile obligatorii sunt gata"><i style="width:${evProgress(e).p}%"></i></div></div>`;}).join('')}</div></div>`;
+// Pe Acasă: evenimentele care vin, cu numărătoarea, apoi postările și ședințele
+function urmeazaHtml(){
+  const ev=evActive().filter(e=>e.data>=D.todayStr),alt=calItems().filter(x=>['post','sed'].includes(x.k)&&x.zi>=D.todayStr&&!x.anul).sort((a,b)=>(a.zi+a.ora).localeCompare(b.zi+b.ora)).slice(0,3);
+  return `<section class="sec"><div class="hd"><h2>Urmează</h2></div>${ev.length?`<div class="nr-l">${ev.slice(0,4).map(e=>{const n=zilePana(e.data),p=evProgress(e).p;
+    return `<div class="nr" data-act="openEvent" data-id="${esc(e.id)}"><b class="z">${n===0?'Azi':n}</b><div class="grow"><div class="ttl">${esc(e.nume)}</div><div class="muted small">${n===0?'este ziua':n===1?'zi rămasă':(n%100>=20||n%100===0?'de ':'')+'zile rămase'} · ${fmtD(e.data).slice(0,5)}${salaEv(e)?' · '+esc(e.sala.nume):''}</div><div class="bar" role="img" aria-label="${p}% din task-urile obligatorii sunt gata"><i style="width:${p}%"></i></div></div></div>`;}).join('')}</div>`:''}
+  ${alt.map(x=>`<div class="urm" data-act="${x.k==='sed'?'openMeeting':'openEvent'}" data-id="${esc(x.id)}"><span>${fmtD(x.zi).slice(0,5)}${x.ora?' '+esc(x.ora):''}</span><b>${esc(x.t)}</b></div>`).join('')}
+  ${!ev.length&&!alt.length?'<p class="muted small">Nimic planificat.</p>':''}<button class="btn ghost sm" data-act="nav" data-v="cal">Deschide calendarul</button></section>`;
 }
 
 /* ---------- panoul VPI: task-urile predefinite ---------- */

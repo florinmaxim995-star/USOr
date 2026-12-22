@@ -73,7 +73,6 @@ function voteCardHtml(t){
     <div class="vc-head"><span class="vc-av">${esc(initials)}</span><div><b>${esc(who)}</b><small>${esc(TIP_LABEL[t.tip]||t.tip)} · ${esc(evName(t.idEv))}</small></div></div>${eticheteVot(t)?`<div style="padding:0 14px 10px">${eticheteVot(t)}</div>`:''}
     ${media}
     ${['Grafica_PR','Vot_Formular','Vot_Text','Vot_Clip'].includes(t.tip)?`<div style="padding:12px 14px 0;font-weight:650">${esc(t.titlu)}</div>`:''}${t.copy?`<div class="vc-caption"${t.link?'':t.tip==='Vot_Clip'?'':' style="font-size:16px;line-height:1.55;min-height:180px;overflow-wrap:anywhere"'}>${esc(t.copy)}</div>`:(media?'':'<div class="vc-caption muted">Fără descriere încă.</div>')}
-    ${t.link&&t.tip!=='Vot_Clip'?`<a class="vc-link" href="${safeUrl(t.link)}" target="_blank" rel="noopener noreferrer" onpointerdown="event.stopPropagation()">Deschide resursa</a>`:''}
     <div class="vc-meta">${ic('heart','inimă')} ${t.pro} · ${ic('x','respins')} ${t.contra}${versCur(t)?' · V'+versCur(t).n:''}${t.votPana?' · '+votPanaHtml(t):''}</div>
   </div>`;
 }
@@ -139,6 +138,8 @@ Object.assign(VIEWS, {
   const props=canReview?D.tasks.filter(x=>x.status==='Propunere'):[];
   const pending=votePending();
   const cur=pending[0];
+  const aleMele=t.filter(x=>x.respEmail===me().email);
+  const rand=x=>`<div class="trow" data-act="openTask" data-id="${esc(x.id)}"><div class="tmain"><div class="ttl">${esc(x.titlu)}</div><div class="tmeta">${evById(x.idEv)?`<span>${esc(evName(x.idEv))}</span>`:''}${x.tip==='Vot_Varianta'?'':`<span>${ic('heart','inimă')} ${x.pro} · ${ic('x','respins')} ${x.contra}</span>`}${x.lipsa?`<span>${x.lipsa.length===1?'mai lipsește un vot':'mai lipsesc '+x.lipsa.length+' voturi'}</span>`:''}${eticheteVot(x)}${versPrev(x)?`<span>V${versCur(x).n}</span>`:''}${votPanaHtml(x)}${myVote(x.id)?'<span>'+ic('check')+' ai votat</span>':''}</div>${butoaneVot(x)}</div>${x.status==='La vot'?'':`<div class="tside">${badge(x.status)}</div>`}</div>`;
   const nrMsg=cur?D.chat.filter(c=>c.idTask===cur.id).length:0;
   const cardSec=cur&&cur.tip==='Vot_Varianta'?`<div class="sec"><div class="hd"><h2>De votat <span class="muted small">(${pending.length} rămase)</span></h2></div><div class="card"><h2 style="margin:0 0 8px;font-size:16px">${esc(cur.titlu)}</h2><div class="row" style="margin-bottom:8px">${eticheteVot(cur)}${votPanaHtml(cur)}</div>${cur.copy?`<p style="white-space:pre-wrap">${esc(cur.copy)}</p>`:''}${(cur.det||{}).faza==='departajare'?`<div class="note">${regulaVot(cur)}</div>`:''}${varianteHtml(cur)}</div></div>`:cur?`<div class="sec"><div class="hd"><h2>De votat <span class="muted small">(${pending.length} rămase)</span></h2></div>
     ${schimbariHtml(cur)}<div class="votestack">${voteCardHtml(cur)}</div>
@@ -152,8 +153,10 @@ Object.assign(VIEWS, {
     <div class="row"><button class="btn" data-act="submitVoteReject">Trimite respingerea</button><button class="btn ghost" data-act="cancelVoteReject">Renunță</button></div>
     </div>${VC_CHAT_OPEN?`<div class="vc-reject">${voteChatHtml(cur)}</div>`:''}</div>`
     :(t.some(canVoteOn)?`<div class="sec"><div class="empty">${ic('party-popper')} Ai votat tot. Mulțumim!</div></div>`:'');
-  return `<div class="row sec"><h2 class="grow tp" style="margin:0">Voturi</h2><button class="btn" data-act="propune">${ic('plus')} Pune ceva la vot</button></div>${pushInvitatie()}${cardSec}${canReview&&(!simplu()||props.length)?`<div class="sec"><div class="hd"><h2>Propuneri de task</h2></div>${props.length?props.map(x=>`<div class="prow"><div><b>${esc(x.titlu)}</b><div class="muted small">pentru ${esc(x.respFunctie||'nealocat')}${x.respNume?' — '+esc(x.respNume):''} · propus de ${esc(x.autorCerere)}${x.deadData?' · termen '+fmtD(x.deadData):''}</div></div><div class="pa2">${D.signerSlot==='VPI'?`<button class="btn sm" data-act="approveProp" data-id="${esc(x.id)}">${ic('check')} Aprobă</button><button class="btn sm ghost" data-act="rejectProp" data-id="${esc(x.id)}">${ic('x')} Respinge</button>`:'<span class="muted small">Așteaptă VPI</span>'}</div></div>`).join(''):'<div class="empty">Nicio propunere în așteptare.</div>'}</div>`:''}
-  ${simplu()?`<details class="sect" data-sect="vtoate" ${SECT.vtoate?'open':''}><summary>Toate materialele la vot${ic('chevron-down')}</summary>`:''}<div class="sec"><div class="hd"><h2>În votare (toate)</h2></div>${t.length?t.map(x=>`<div class="trow" data-act="openTask" data-id="${esc(x.id)}"><div class="tmain"><div class="ttl">${esc(x.titlu)}</div><div class="tmeta"><span>${esc(evName(x.idEv))}</span>${x.tip==='Vot_Varianta'?'':`<span>${ic('heart','inimă')} ${x.pro} · ${ic('x','respins')} ${x.contra}</span>`}${x.lipsa?`<span>${x.lipsa.length===1?'mai lipsește un vot':'mai lipsesc '+x.lipsa.length+' voturi'}</span>`:''}${eticheteVot(x)}${versPrev(x)?`<span>V${versCur(x).n}</span>`:''}${votPanaHtml(x)}${myVote(x.id)?'<span>'+ic('check')+' ai votat</span>':''}</div>${amModificatBtn(x)?`<div style="margin-top:8px">${amModificatBtn(x)}</div>`:''}</div><div class="tside">${badge(x.status)}</div></div>`).join(''):'<div class="empty">Nimic în votare acum.</div>'}</div>${simplu()?'</details>':''}`;
+  return `<div class="row sec"><h2 class="grow tp" style="margin:0">Voturi</h2><button class="btn" data-act="propune">${ic('plus')} Pune ceva la vot</button></div>${pushInvitatie()}${cardSec}${props.length?`<div class="sec"><div class="hd"><h2>Propuneri de task</h2></div>${props.map(x=>`<div class="prow"><div><b>${esc(x.titlu)}</b><div class="muted small">pentru ${esc(x.respFunctie||'nealocat')}${x.respNume?' — '+esc(x.respNume):''} · propus de ${esc(x.autorCerere)}${x.deadData?' · termen '+fmtD(x.deadData):''}</div></div><div class="pa2">${D.signerSlot==='VPI'?`<button class="btn sm" data-act="approveProp" data-id="${esc(x.id)}">${ic('check')} Aprobă</button><button class="btn sm ghost" data-act="rejectProp" data-id="${esc(x.id)}">${ic('x')} Respinge</button>`:'<span class="muted small">Așteaptă VPI</span>'}</div></div>`).join('')}</div>`:''}
+  ${aleMele.length?`<div class="sec"><div class="hd"><h2>Trimise de tine</h2></div>${aleMele.map(rand).join('')}</div>`:''}
+  ${sect('vtoate',`Toate materialele la vot (${t.length})`,t.length?t.map(rand).join(''):'<div class="empty">Nimic în votare acum.</div>',!cur&&!aleMele.length&&!simplu())}
+  ${simplu()?'':sect('vfeed','Feedback recent la grafici',dashFeedbackPostits(),false)}`;
  },
 });
 
@@ -164,7 +167,7 @@ Object.assign(ACTIONS, {
  voteMsg(){VC_CHAT_OPEN=!VC_CHAT_OPEN;VC_REJECT_OPEN=VC_NOTE_OPEN=false;renderApp();const o=$('.vc-chat [name=mesaj]');if(o)o.focus();},
  voteNope(){VC_REJECT_OPEN=true;VC_NOTE_OPEN=VC_CHAT_OPEN=false;renderApp();const o=$('#vcObs');if(o)o.focus();},
  voteNote(){VC_NOTE_OPEN=true;VC_REJECT_OPEN=VC_CHAT_OPEN=false;renderApp();const o=$('#vcNoteTxt');if(o)o.focus();},
- submitVoteNote(el){return run(el,async()=>{const o=$('#vcNoteTxt').value.trim();if(!o)throw new Error('Scrie observația sau apasă '+ic('heart','inimă')+'.');await castVote('Bine','','',o);});},
+ submitVoteNote(el){return run(el,async()=>{const o=$('#vcNoteTxt').value.trim();if(!o)throw new Error('Scrie observația sau apasă pe inimă.');await castVote('Bine','','',o);});},
  compare(el){openModal({type:'compare',id:el.dataset.id,fromTask:!!(modal&&modal.type==='task')});},
  cancelVoteReject(){VC_REJECT_OPEN=VC_NOTE_OPEN=false;renderApp();},
  delVoteChat(el){if(!confirm('Ștergi mesajul?'))return;return run(el,async()=>{await api('deleteChatMsg',{idTask:el.dataset.tid,row:Number(el.dataset.row)});await done();});},

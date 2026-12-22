@@ -86,7 +86,7 @@ let D=null, view=localStorage.getItem('uso_view')||'dash', modal=null;
 // Scurtăturile aplicației instalate deschid direct o pagină: ?v=tasks
 {const v=new URLSearchParams(location.search).get('v');if(['dash','events','cal','tasks','votes','team'].includes(v)){view=v;history.replaceState(null,'',location.pathname);}}
 
-let F={q:'',status:'',dept:'',ev:'',mine:false,scope:'',functie:''}, showArch=false, TM=localStorage.getItem('uso_tm')||(window.innerWidth<700?'list':'board'), EVB=localStorage.getItem('uso_evb')||'board', MORE_OPEN=false, EXPANDED_EVS=new Set(), VC_REJECT_OPEN=false;
+let F={q:'',status:'',dept:'',ev:'',mine:localStorage.getItem('uso_ale')!=='toate',scope:'',functie:''}, FILTRE=false, showArch=false, TM=localStorage.getItem('uso_tm8')||'list', EVB=localStorage.getItem('uso_evb8')||'list', VC_REJECT_OPEN=false;
 
 const serverMin=v=>{const a=String(D.apiVersion||'0').split('.').map(Number),b=v.split('.').map(Number);for(let i=0;i<3;i++)if((a[i]||0)!==b[i])return (a[i]||0)>b[i];return true;};
 
@@ -162,6 +162,27 @@ let L={functions:[],unclaimed:[],claiming:false,functie:localStorage.getItem('us
 let _dataFresh=false,OCUPAT_MS=1200;
 const OCUPAT_REIA=4;
 
+// Un răspuns care nu mai vine (telefon adormit, semnal pierdut) nu are voie să țină pe loc restul salvărilor
+let API_MS=45000,LENT_MS=2500;
+const CITIRI=['getData','getArchivedTasks','markOpened','getHarta','semnal'];
+async function cereServer(body,scrie){
+  const c=new AbortController();let ceas;
+  const limita=new Promise((ok,no)=>{ceas=setTimeout(()=>{c.abort();const e=new Error('Serverul nu a răspuns la timp. '+(scrie?'Verifică dacă s-a salvat înainte să încerci din nou.':'Încearcă din nou.'));e.tarziu=true;no(e);},API_MS+body.length/20);});
+  const cere=async()=>{
+    let res;try{res=await fetch(API,{method:'POST',redirect:'follow',body,signal:c.signal,keepalive:document.hidden&&body.length<60000});}
+    catch(e){throw new Error('Nu am putut ajunge la server. Verifică internetul și încearcă din nou.');}
+    try{return await res.json();}catch(e){throw new Error('Răspuns invalid de la server.');}
+  };
+  try{return await Promise.race([limita,cere()]);}finally{clearTimeout(ceas);}
+}
+// O salvare care durează se vede, ca omul să știe că apăsarea a mers
+let IN_SALVARE=0;
+function arataSalvarea(n){
+  IN_SALVARE+=n;let e=$('#salvare');
+  if(IN_SALVARE>0&&!e){e=document.createElement('div');e.id='salvare';e.setAttribute('role','status');e.textContent='Se salvează…';document.body.append(e);}
+  else if(IN_SALVARE<=0&&e)e.remove();
+}
+
 // al = schimbarea din fundal căreia îi aparține cererea (vezi peLoc)
 async function api(action,payload,al){
   _dataFresh=false;
@@ -169,14 +190,16 @@ async function api(action,payload,al){
   // O mutare care încă se poate anula pleacă înaintea oricărei alte salvări
   if(ASTEPT&&!['getData','getArchivedTasks','markOpened','setPrefs','setLocatie','partajeaza','getHarta','semnal'].includes(action)){await ASTEPT.trimite();_dataFresh=false;}
   if(action==='logout'||action==='impersonate')await coadaGoala();
-  const body=JSON.stringify(Object.assign({action,token},payload||{})),cont=token;let res,j;
+  const body=JSON.stringify(Object.assign({action,token},payload||{})),cont=token,scrie=!!token&&!!D&&!CITIRI.includes(action)&&!['setLocatie','logout'].includes(action);let j,lent=false;
+  const ceasLent=scrie?setTimeout(()=>{lent=true;arataSalvarea(1);},LENT_MS):0;
+  try{
   for(let i=0;;i++){
-  try{res=await fetch(API,{method:'POST',redirect:'follow',body,keepalive:document.hidden&&body.length<60000});}
-  catch(e){throw new Error('Nu am putut ajunge la server. Verifică internetul și încearcă din nou.');}
-  try{j=await res.json();}catch(e){throw new Error('Răspuns invalid de la server.');}
+  j=await cereServer(body,scrie);
   // Mai mulți salvează deodată: serverul nu a scris nimic, deci cererea se poate repeta. Pauza diferă de la om la om.
   if(j.ok||i>=OCUPAT_REIA||cont!==token||!(j.ocupat||/^Serverul este ocupat/.test(j.error||'')))break;
   await new Promise(r=>setTimeout(r,OCUPAT_MS*(1+Math.random()*2)));}
+  }catch(e){if(e.tarziu&&scrie&&!al)setTimeout(()=>refresh(true),0);throw e;} // vedem ce a apucat să se salveze
+  finally{clearTimeout(ceasLent);if(lent)arataSalvarea(-1);}
   if(j.authError){localLogout();throw new Error(j.error||'Sesiune expirată.');}
   if(j.votObligatoriu)setTimeout(()=>refresh(true),0);
   if(!j.ok){const e=new Error(j.error||'Eroare necunoscută.');e.extra=j;throw e;}
@@ -291,7 +314,7 @@ function patchTask(id,mutator){
 // Trimite schimbarea pe server în fundal; la eroare, revino la starea dinainte (rollback) și arată mesajul
 
 async function bgSync(apiCall,onFail){
-  try{ const r=await apiCall(); if(r&&r.ok===false) throw new Error(r.error||'Eroare'); if(r&&r.autoClosed) refresh(true); if(r&&r.cereSala&&!seScrie($('#modal')))cereSala(r.cereSala); return r; }
+  try{ const r=await apiCall(); if(r&&r.ok===false) throw new Error(r.error||'Eroare'); if(r&&r.autoClosed) refresh(true); if(r&&r.puneSala&&!seScrie($('#modal'))&&taskById(r.puneSala))fereastraSala(taskById(r.puneSala)); if(r&&r.cereSala&&!seScrie($('#modal')))cereSala(r.cereSala); return r; }
   catch(e){ onFail&&onFail(); renderApp(); if(modal&&modal.type==='task')renderModal(); toast(e.message||'Eroare','err'); }
 }
 
@@ -326,6 +349,8 @@ async function refresh(silent){
 
 const TABS=[['dash','Acasă'],['events','Evenimente'],['tasks','Task-uri'],['votes','Voturi'],['team','Echipă']];
 
+// Pe telefon, jos: paginile de zi cu zi. Restul e la „Mai mult”.
+const TAB_JOS=['dash','tasks','votes','cal'];
 const TAB_ICONS={dash:ic('house'),events:ic('calendar-days'),tasks:ic('list-checks'),votes:ic('vote'),team:ic('users')};
 
 // Elementul pe care era focusul se regăsește după redesenare, ca tastatura să nu piardă locul
@@ -335,7 +360,7 @@ const puneFocus=(rad,cheie)=>{const e=cheie&&$(cheie,rad);if(e)e.focus({preventS
 function starePagina(){const lock=!!$('#votlock');$('#app').toggleAttribute('inert',lock||!!modal);$('#modal').toggleAttribute('inert',lock);}
 
 // Forma paginii, cât vin datele
-const schelet=()=>`<div class="top"><div class="sk" style="width:104px;height:38px"></div><div class="sk" style="width:40px;height:40px;margin-left:auto"></div></div><main aria-busy="true" aria-label="Se încarcă"><div class="sk" style="width:55%;height:32px;margin:8px 0 24px"></div><div class="bento"><div class="sk b-azi" style="min-height:280px"></div>${'<div class="sk" style="min-height:128px"></div>'.repeat(4)}</div></main>`;
+const schelet=()=>`<div class="top"><div class="sk" style="width:104px;height:38px"></div><div class="sk" style="width:40px;height:40px;margin-left:auto"></div></div><main aria-busy="true" aria-label="Se încarcă"><div class="sk" style="width:55%;height:32px;margin:8px 0 24px"></div><div class="acasa"><div class="sk" style="min-height:280px"></div><div class="sk" style="min-height:200px"></div></div></main>`;
 
 // Cât ții un post-it sau un card, pagina nu se redesenează sub el; schimbările apar când îi dai drumul
 let AMANAT=false;
@@ -354,11 +379,9 @@ function renderApp(){
   app.innerHTML=`${D.impersonating?`<div class="imperbar">${ic('eye')} <span>Ești în contul <b>${esc(me().functie)}</b>${me().liber?'':' ('+esc(me().nume)+')'}${serverMin('7.3.0')?' · poți vota și bifa task-uri':' · doar vizualizare'}</span><button class="btn sm ghost" data-act="stopImpersonate">Ieși</button></div>`:''}
   ${(D.claims||[]).length?`<div class="imperbar">${ic('key-round')} ${D.claims.length===1?'O cerere de acces așteaptă':D.claims.length+' cereri de acces așteaptă'} aprobarea ta <button class="btn sm ghost" data-act="openClaims">Vezi</button></div>`:''}
   <div class="offline" role="status">${ic('wifi-off')} Fără internet. Vezi ultimele date; nu se poate salva nimic acum.</div><header class="top"><img src="${logoLat()}" alt="USO"><div class="who"><b>${nameTag(me().nume)}</b><small>${esc(me().functie)}${me().dept?' · '+esc(me().dept):''}</small></div>
-  <button class="btn ghost sm bell pin" data-act="openNotif" title="Notificări" aria-label="Notificări">${ic('bell')}${unread()?`<b class="bdg">${unread()}</b>`:''}</button><button class="btn ghost sm pin" data-act="openGhid" title="Ghid USO" aria-label="Ghid USO">${ic('circle-help')}</button>${D.canAdminUsers?'<button class="btn ghost sm pin" data-act="openAdmin" title="Panou admin" aria-label="Panou admin">'+ic('settings')+'</button>':''}
-  <button class="btn ghost sm moreBtn" data-act="toggleMore" title="Meniu" aria-label="Meniu">${ic('ellipsis')}</button>
-  <div class="hact${MORE_OPEN?' show':''}"><button class="btn ghost sm" data-act="refresh" title="Reîncarcă" aria-label="Reîncarcă">${ic('refresh-cw')}<span class="lbl"> Reîncarcă</span></button>${D.canImpersonate&&!D.impersonating?'<button class="btn ghost sm" data-act="openImpersonate" title="Intră în contul altei funcții">'+ic('eye')+' Intră ca…</button>':''}${serverMin('7.3.0')?'<button class="btn ghost sm doar-tel" data-act="openHarta">'+ic('map-pin')+' Hartă</button>':''}<button class="btn ghost sm" data-act="openAccount">Setări</button><button class="btn ghost sm" data-act="logout">Ieșire</button></div></header>
+  <button class="btn ghost sm bell pin" data-act="openNotif" title="Notificări" aria-label="Notificări">${ic('bell')}${unread()?`<b class="bdg">${unread()}</b>`:''}</button><button class="btn ghost sm pin" data-act="openGhid" title="Ghid USO" aria-label="Ghid USO">${ic('circle-help')}</button><button class="btn ghost sm moreBtn ${simplu()?'':'doar-calc'}" data-act="meniu" title="Meniu" aria-label="Meniu">${ic('ellipsis')}</button></header>
   <nav class="toptabs" aria-label="Pagini">${TB.map(([k,l])=>`<button class="${view===k?'on':''}" ${view===k?'aria-current="page"':''} data-act="nav" data-v="${k}">${l}${cnt[k]?`<span class="cnt">${cnt[k]}</span>`:''}</button>`).join('')}</nav>
-  <nav class="botnav" aria-label="Pagini">${TB.filter(([k])=>k!=='harta').map(([k,l])=>`<button class="${view===k?'on':''}" ${view===k?'aria-current="page"':''} data-act="nav" data-v="${k}"><span class="ic">${TAB_ICONS[k]}</span>${l}${cnt[k]?`<span class="cnt">${cnt[k]}</span>`:''}</button>`).join('')}</nav>
+  <nav class="botnav" aria-label="Pagini">${(simplu()?TB:TAB_JOS.map(k=>TABS.find(x=>x[0]===k))).filter(([k])=>k!=='harta').map(([k,l])=>`<button class="${view===k?'on':''}" ${view===k?'aria-current="page"':''} data-act="nav" data-v="${k}"><span class="ic">${TAB_ICONS[k]}</span>${l}${cnt[k]?`<span class="cnt">${cnt[k]}</span>`:''}</button>`).join('')}${simplu()?'':`<button class="${TAB_JOS.includes(view)?'':'on'}" data-act="meniu"><span class="ic">${ic('ellipsis')}</span>Mai mult</button>`}</nav>
   <main id="view" class="${schimbat?'intra':''}">${VIEWS[view]()}</main><div class="foot"><span class="dot"></span>${D._dinCache?'Se actualizează…':'Sincronizat '+esc(D.serverTime)} · API v${esc(D.apiVersion)}</div>`;
   const t2=$('.board',app);if(t2&&!schimbat)t2.scrollLeft=scr;
   if(view==='harta')hartaMonteaza();
@@ -368,11 +391,15 @@ function renderApp(){
 function taskRow(t,showEv){
   const completable=canEditTask(t)&&!CLOSED.includes(t.status)&&!VOTABLE.includes(t.tip)&&!CER_DATE.includes(t.tip)&&t.status!=='Propunere';
   if(simplu())return taskRowSimplu(t,completable);
-  return `<div class="trow" data-act="openTask" data-id="${esc(t.id)}">${completable?`<input type="checkbox" class="rowdone" aria-label="Bifează ca finalizat" data-act="quickDone" data-id="${esc(t.id)}" title="Bifează ca finalizat">`:'<span class="rowdone-sp"></span>'}<div class="tmain"><div class="ttl">${esc(t.titlu)}</div>
-  <div class="tmeta">${t.asteapta?`<span>${ic('hourglass')} așteaptă ${esc(t.asteapta)}</span>`:''}${showEv===false?'':`<span>${esc(evName(t.idEv))}</span>`}<span>${esc(t.dept)}</span><span>${t.respNume?esc(t.respNume):'<i>Nealocat</i>'}</span><span class="tag">${esc(TIP_LABEL[t.tip]||t.tip)}</span>${mutareTag(t)}${t.alocatLa&&t.respEmail?`<span>${ic('clock')} primit ${ago(t.alocatLa)}</span>`:''}</div></div>
-  <div class="tside">${statBtn(t)}<span class="dl ${isOverdue(t)?'late':''}">${t.deadData?fmtD(t.deadData)+(t.deadOra?' '+esc(t.deadOra):''):'fără termen'}</span>${maApucBtn(t)}</div></div>`;
+  return `<div class="trow" data-act="openTask" data-id="${esc(t.id)}">${completable?`<input type="checkbox" class="rowdone" aria-label="Bifează ca finalizat" data-act="quickDone" data-id="${esc(t.id)}" title="Bifează ca finalizat">`:'<span class="rowdone-sp"></span>'}<div class="tmain"><div class="ttl">${esc(titluScurt(t))}</div>
+  <div class="tmeta">${[t.asteapta?`<span>${ic('hourglass')} așteaptă ${esc(t.asteapta)}</span>`:'',showEv===false||!evById(t.idEv)?'':`<span>${esc(evName(t.idEv))}</span>`,t.respEmail===me().email?'':`<span>${t.respNume?esc(t.respNume):'Nealocat'}</span>`,mutareTag(t)].join('')}</div></div>
+  <div class="tside">${t.deadData?`<span class="dl ${isOverdue(t)?'late':''}">${termenScurt(t)}</span>`:''}${statBtn(t,'stx '+(STATUS_CLS[t.status]||''))}</div></div>`;
 }
 
+// Task-urile create automat au numele evenimentului la coadă; în listă el apare oricum dedesubt
+const titluScurt=t=>{const e=evById(t.idEv),c=e?' — '+e.nume:'';return c&&t.titlu.endsWith(c)?t.titlu.slice(0,-c.length):t.titlu;};
+// „azi”, „mâine”, „14 ian.”; anul doar când e altul
+const termenScurt=t=>{const n=zilePana(t.deadData),o=t.deadOra&&n>=0?' '+esc(t.deadOra.slice(0,5)):'';return (n===0?'azi':n===1?'mâine':n===-1?'ieri':Number(t.deadData.slice(8))+' '+LUNI[Number(t.deadData.slice(5,7))-1].slice(0,3)+(t.deadData.slice(0,4)===D.todayStr.slice(0,4)?'':' '+t.deadData.slice(0,4)))+o;};
 const list=(arr,showEv)=>arr.length?arr.map(t=>taskRow(t,showEv)).join(''):'<div class="empty">'+ic('check')+'Niciun task aici. Totul e la zi.</div>';
 
 
@@ -464,7 +491,7 @@ function notifModal(){
   const rows=myNew().sort((a,b)=>b.alocatLa-a.alocatLa);
   const fb=myFeedback();
   const vot=votePending(),rez=rezumatHtml();
-  return `<h1>Notificări</h1>${mutariNotif()}${vot.length?`<h3 style="margin-top:0">Votează</h3>${vot.map(x=>`<div class="nrow ${x.votPana&&x.votPana<Date.now()?'new':''}" data-act="openTask" data-id="${esc(x.id)}"><div><b>Votează: ${esc(x.titlu)}</b><div class="muted small">${esc(TIP_LABEL[x.tip]||x.tip)} ${eticheteVot(x)}</div></div><small>${votPanaHtml(x)}</small></div>`).join('')}`:''}${rez}${fb.length?`<h3>Mesaje și feedback</h3>${fb.map(x=>`<div class="nrow ${x.la>s?'new':''}" data-act="openTask" data-id="${esc(x.id)}"><div><b>${esc(taskById(x.id).titlu)}</b><div class="small">${esc(x.cine)}: ${esc(x.text)}</div></div><small>${ago(x.la-59000)}</small></div>`).join('')}<h3>Task-uri</h3>`:''}
+  return `<h1>Notificări</h1>${pushPoate()&&pushOprit()?`<div class="nrow" data-act="openPush"><div><b>Notificările pe telefon sunt oprite aici</b><div class="muted small">Apasă ca să le pornești, pentru grafica de votat.</div></div>${ic('bell')}</div>`:''}${mutariNotif()}${vot.length?`<h3 style="margin-top:0">Votează</h3>${vot.map(x=>`<div class="nrow ${x.votPana&&x.votPana<Date.now()?'new':''}" data-act="openTask" data-id="${esc(x.id)}"><div><b>Votează: ${esc(x.titlu)}</b><div class="muted small">${esc(TIP_LABEL[x.tip]||x.tip)} ${eticheteVot(x)}</div></div><small>${votPanaHtml(x)}</small></div>`).join('')}`:''}${rez}${fb.length?`<h3>Mesaje și feedback</h3>${fb.map(x=>`<div class="nrow ${x.la>s?'new':''}" data-act="openTask" data-id="${esc(x.id)}"><div><b>${esc(taskById(x.id).titlu)}</b><div class="small">${esc(x.cine)}: ${esc(x.text)}</div></div><small>${ago(x.la-59000)}</small></div>`).join('')}<h3>Task-uri</h3>`:''}
   ${rows.length?rows.map(x=>`<div class="nrow ${x.alocatLa>s?'new':''}" data-act="openTask" data-id="${esc(x.id)}"><div><b>${esc(x.titlu)}</b><div class="muted small">${esc(evName(x.idEv))} · ${badge(x.status)}</div></div><small>${ic('clock')} primit ${ago(x.alocatLa)}</small></div>`).join(''):'<div class="empty">Nu ai task-uri noi.</div>'}
 `;
 }
@@ -484,7 +511,6 @@ const MODALS={}; // ferestre adăugate de alte fișiere: MODALS[tip](modal) înt
 document.addEventListener('click',e=>{
   const el=e.target.closest('[data-act]');
   if(el&&el.tagName!=='INPUT'){const fn=ACTIONS[el.dataset.act];if(fn){const r=fn(el);if(r&&r.catch)r.catch(()=>{});}return;}
-  if(MORE_OPEN&&!e.target.closest('.hact')){MORE_OPEN=false;renderApp();}
   if(e.target.id==='modal'){closeModalAnimated();}
 });
 document.addEventListener('change',e=>{
@@ -492,7 +518,7 @@ document.addEventListener('change',e=>{
   if(t.dataset&&t.dataset.act==='toggleArch'){ACTIONS.toggleArch(t);return;}
   if(t.id==='fsel'){L.functie=t.value;L.sent=false;L.claiming=false;drawLogin();return;}
   if(t.name==='decizie'){const b=$('#rejbox');if(b)b.classList.toggle('hide',t.value!=='Nu e bine');return;}
-  if(t.id==='fst'||t.id==='fdp'||t.id==='fev'||t.id==='fmine'){F.status=$('#fst').value;F.dept=$('#fdp').value;F.ev=$('#fev').value;F.mine=$('#fmine').checked;$('#tl').innerHTML=tasksList();}
+  if(t.id==='fst'||t.id==='fdp'||t.id==='fev'){F.status=$('#fst').value;F.dept=$('#fdp').value;F.ev=$('#fev').value;$('#tl').innerHTML=tasksList();filtreNr();}
   if(t.dataset&&t.dataset.act==='toggleCl'){ACTIONS.toggleCl(t);return;}
   if(t.dataset&&t.dataset.act==='debifeaza'){ACTIONS.debifeaza(t);return;}
   if(t.dataset&&t.dataset.act==='quickDone'){ACTIONS.quickDone(t);return;}
@@ -503,7 +529,7 @@ document.addEventListener('change',e=>{
 });
 
 document.addEventListener('input',e=>{if(e.target.id==='who'){const h=$('#whoh');const q=e.target.value;if(!q){h.textContent='';return;}const r=resolveWho(q);h.innerHTML=r.u?''+ic('check')+' <b>'+esc(r.u.functie)+'</b> — '+esc(r.u.nume)+(r.u.dept?' · '+esc(r.u.dept):''):(r.n>1?r.n+' potriviri: '+r.list.slice(0,4).map(u=>esc(u.functie)).join(', ')+'…':'Nicio potrivire încă.');}
-if(e.target.id==='fq'){F.q=e.target.value;$('#tl').innerHTML=tasksList();}});
+if(e.target.id==='fq'){F.q=e.target.value;$('#tl').innerHTML=tasksList();filtreNr();}});
 document.addEventListener('submit',e=>{
   const f=e.target.closest('form[data-form]');if(!f)return;e.preventDefault();
   const fn=FORMS[f.dataset.form];if(fn)run(f.querySelector('button:not([type=button])'),()=>fn(f));
@@ -527,6 +553,14 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&token&&D&
 
 /* ---------- swipe stil Tinder pe cardul de vot curent ---------- */
 let vcDrag=null;
+// Dacă telefonul a înghițit ridicarea degetului (apel, notificare, schimbarea aplicației), tragerea rămasă în aer ar opri redesenarea paginii
+function lasaMiscarile(){
+  if(vcDrag){vcDrag.card.style.transform='';$$('.vc-stamp,.vc-val',vcDrag.card).forEach(x=>x.style.opacity=0);vcDrag=null;}
+  dpGata(false);kbGata();deseneazaAmanat();
+}
+addEventListener('blur',lasaMiscarile);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)lasaMiscarile();});
+document.addEventListener('pointerdown',e=>{if(e.isPrimary&&(vcDrag||dpDrag||kbDrag&&kbDrag.active))lasaMiscarile();},true);
 document.addEventListener('pointerdown',e=>{
   const card=e.target.closest('.votecard');
   if(!card||e.target.closest('a,button,iframe,video,.vc-tap,.vc-dots'))return;
@@ -596,9 +630,20 @@ document.addEventListener('keydown',e=>{
 },true);
 
 Object.assign(ACTIONS, {
- nav(el){view=el.dataset.v;MORE_OPEN=false;localStorage.setItem('uso_view',view);renderApp();},
- toggleMore(){MORE_OPEN=!MORE_OPEN;renderApp();},
- refresh(el){MORE_OPEN=false;return run(el,()=>refresh());},
- openNotif(){MORE_OPEN=false;openModal({type:'notif'});localStorage.setItem(seenKey(),String(Date.now()));if(oraAcum()>=8)localStorage.setItem(rezKey(),D.todayStr);renderApp();},
+ nav(el){if(view!==el.dataset.v)scrollTo(0,0);view=el.dataset.v;localStorage.setItem('uso_view',view);if(modal){modal=null;renderModal();}renderApp();},
+ meniu(){openModal({type:'meniu'});},
+ refresh(el){if(modal){modal=null;renderModal();}return run(el,async()=>{await refresh();toast('Datele sunt la zi');});},
+ openNotif(){openModal({type:'notif'});localStorage.setItem(seenKey(),String(Date.now()));if(oraAcum()>=8)localStorage.setItem(rezKey(),D.todayStr);renderApp();},
  closeModal(){closeModalAnimated();},
 });
+
+/* ---------- meniul: tot ce nu e de zi cu zi ---------- */
+MODALS.meniu=()=>{
+  const r=(act,i,t,sub,cls,x)=>`<button type="button" class="men ${cls||''}" data-act="${act}" ${x||''}>${i}<span>${t}${sub?`<small>${sub}</small>`:''}</span>${ic('chevron-right')}</button>`;
+  // Paginile care nu încap jos pe telefon; pe calculator sunt deja sus
+  const pag=TABS.filter(([k])=>!(simplu()?TAB_SIMPLU:TAB_JOS).includes(k)&&(k!=='harta'||serverMin('7.3.0'))).map(([k,l])=>r(k==='harta'?'openHarta':'nav',TAB_ICONS[k],l,'',simplu()?'':'doar-tel',`data-v="${k}"`)).join('');
+  return `<h1>Mai mult</h1><div class="meniu">${pag}
+  ${r('openAccount',ic('smartphone'),'Setări','Aspect, locație, PIN')}${pushPoate()?r('openPush',ic('bell'),'Notificări pe telefon',PUSH_AICI?'Pornite aici':'Oprite aici'):''}${r('openGhid',ic('circle-help'),'Ghid USO','Cum se face orice în aplicație')}
+  ${D.canAdminUsers?r('openAdmin',ic('settings'),'Panou admin'):''}${D.canImpersonate&&!D.impersonating?r('openImpersonate',ic('eye'),'Intră ca…','Vezi aplicația ca altă funcție'):''}
+  ${r('refresh',ic('refresh-cw'),'Reîncarcă')}${r('logout',ic('key-round'),'Ieșire')}</div>`;
+};
