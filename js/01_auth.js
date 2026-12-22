@@ -32,7 +32,7 @@ async function afterLogin(r){
   app.innerHTML=schelet();await refresh();if(!D&&token)ecranFaraDate();pushVerifica();
 }
 
-function localLogout(){pushTace();token='';localStorage.removeItem('uso_token');localStorage.removeItem('uso_cache');localStorage.setItem('uso_pref_strain','1');D=null;PREF_URCAT='';L.sent=false;ECRAN='';blocheaza();showLogin();}
+function localLogout(){modal=null;renderModal();pushTace();token='';localStorage.removeItem('uso_token');localStorage.removeItem('uso_cache');localStorage.setItem('uso_pref_strain','1');D=null;PREF_URCAT='';L.sent=false;ECRAN='';blocheaza();showLogin();}
 
 /* ---------- date ---------- */
 
@@ -54,10 +54,10 @@ function mAccount(){
 
 
 Object.assign(ACTIONS, {
- logout(el){MORE_OPEN=false;return run(el,async()=>{try{await api('logout');}catch(e){}localLogout();});},
- openAccount(){MORE_OPEN=false;renderApp();openModal({type:'account'});},
+ logout(el){return run(el,async()=>{try{await api('logout');}catch(e){}localLogout();});},
+ openAccount(){renderApp();openModal({type:'account'});},
  loginMode(el){L.mode=el.dataset.m;L.err='';drawLogin();},
- openImpersonate(){MORE_OPEN=false;renderApp();openModal({type:'impersonate'});},
+ openImpersonate(){renderApp();openModal({type:'impersonate'});},
  stopImpersonate(el){return run(el,async()=>{const prev=localStorage.getItem('uso_prev_token');if(!prev){localLogout();return;}if(ASTEPT)await ASTEPT.trimite();await coadaGoala();localStorage.removeItem('uso_prev_token');token=prev;localStorage.setItem('uso_token',token);await refresh();});},
  otpBack(){L.sent=false;L.claiming=false;drawLogin();},
 });

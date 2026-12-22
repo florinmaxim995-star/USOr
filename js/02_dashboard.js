@@ -53,7 +53,7 @@ function feedbackPostitsHtml(groups,title){
 
 function dashFeedbackPostits(){
   if(!(D.isPrMgr||isMgr()))return'';
-  return feedbackPostitsHtml(graficaFeedback());
+  return feedbackPostitsHtml(graficaFeedback()).replace(/<div class="hd">.*?<\/div>/,'');
 }
 
 const initiale=n=>String(n||'').split(/\s+/).map(x=>x[0]||'').slice(0,2).join('').toUpperCase()||'?';
@@ -63,38 +63,36 @@ const culoareDept=d=>CULORI_DEPT[hsh(normTight(d))%CULORI_DEPT.length];
 
 Object.assign(VIEWS, {
  dash(){
-  const k=D.kpi,eu=me(),mine=D.tasks.filter(t=>t.respEmail===eu.email&&!CLOSED.includes(t.status)).sort(byDead),toVote=votePending();
+  const eu=me(),mine=alMeuDeschis(),toVote=votePending();
   const tarzii=mine.filter(isOverdue).length,azi=mine.filter(t=>!t.asteapta&&t.deadData===D.todayStr).length,h=oraAcum();
-  const stare=[tarzii?`<b>${tarzii===1?'un task întârziat':tarzii+' întârziate'}</b>`:'',azi?`<b>${azi===1?'un task':azi+' task-uri'}</b> cu termen azi`:'',toVote.length?`<b>${toVote.length===1?'un vot':toVote.length+' voturi'}</b> te așteaptă`:''].filter(Boolean).join(' · ');
-  const urm=calItems().filter(x=>x.zi>=D.todayStr&&!x.anul).sort((a,b)=>(a.zi+a.ora).localeCompare(b.zi+b.ora)).slice(0,3),ev=evActive().filter(e=>e.data>=D.todayStr)[0];
-  const card=(v,ico,cap,nr,rand,cls)=>`<div class="card b-c ${cls||''}" data-act="nav" data-v="${v}"><span class="cap">${ic(ico)} ${cap}</span><b>${nr}</b>${rand}</div>`;
+  const stare=[tarzii?`<b class="late">${tarzii===1?'un task întârziat':tarzii+' întârziate'}</b>`:'',azi?`<b>${azi===1?'un task':azi+' task-uri'}</b> cu termen azi`:''].filter(Boolean).join(' · ');
   const salut=`<div class="salut"><h1>${h>=5&&h<11?'Bună dimineața':h>=18||h<5?'Bună seara':'Bună ziua'}, ${esc(eu.liber?eu.functie:String(eu.nume||'').split(' ')[0])}</h1><p>${ZILE_LUNGI[new Date(D.todayStr+'T12:00:00Z').getUTCDay()]}, ${Number(D.todayStr.slice(8))} ${LUNI[Number(D.todayStr.slice(5,7))-1]}${vremeHtml()}</p></div>`;
   if(simplu())return dashSimplu(salut);
-  return `${salut}
-  ${!D.hasPin&&!D.impersonating?`<div class="note">Nu ai PIN setat. Poți intra mai rapid cu PIN în loc de cod pe email. <button class="btn sm" data-act="openAccount" style="margin-left:8px">Setează PIN</button></div>`:''}${instalareAcasaHtml()}${pushInvitatie()}
-  <div class="bento">
-   <section class="card b-azi"><h2>Azi</h2><p class="stare">${stare||'Nimic urgent azi.'}</p><h3 style="margin:0 0 4px">Task-urile mele</h3>${list(mine.slice(0,6))}${mine.length>6?`<button class="btn ghost sm" style="margin-top:8px" data-act="taskMele">Vezi toate cele ${mine.length}</button>`:''}</section>
-   ${card('votes','vote','Așteaptă votul tău',toVote.length,toVote.slice(0,2).map(t=>`<span class="rd">Votează: ${esc(t.titlu)}</span>`).join('')||`<span class="rd muted">Ai votat tot · ${k.inVote} în votare</span>`,toVote.length?'cere':'')}
-   ${card('events','calendar-days','Evenimente active',k.activeEvents,ev?`<span class="rd">${esc(ev.nume)} · ${textZile(zilePana(ev.data))}</span>`:'<span class="rd muted">Niciunul cu dată</span>')}
-   ${card('tasks','list-checks','Task-uri întârziate',k.overdueTasks,`<span class="rd muted">${k.overdueTasks?'din toate cele pe care le vezi':'Totul e la timp'}</span>`,k.overdueTasks?'kpi warn':'')}
-   ${card('cal','calendar','Urmează',urm.length?fmtD(urm[0].zi).slice(0,5):'—',urm.map(x=>`<span class="rd">${fmtD(x.zi).slice(0,5)} · ${esc(x.t)}</span>`).join('')||'<span class="rd muted">Nimic planificat</span>')}
-  </div>
-  ${numaratoareHtml()}
-  ${dashFeedbackPostits()}
-  ${dashPostits()}`;
+  const pin=!D.hasPin&&!D.impersonating?`<div class="note">Poți intra mai repede cu un PIN, fără cod pe email. <button class="btn sm" data-act="openAccount" style="margin-left:8px">Setează PIN</button></div>`:'';
+  const echipa=D.canSeeAll?D.tasks.filter(t=>isOverdue(t)&&!eAlMeu(t)).length:0;
+  return `${salut}${pushInvitatie()||instalareAcasaHtml()||pin}
+  <div class="acasa"><div>
+   ${toVote.length?`<section class="sec"><div class="hd"><h2>De votat</h2><span class="nrc">${toVote.length}</span></div>${toVote.slice(0,3).map(t=>`<div class="trow" data-act="nav" data-v="votes"><div class="tmain"><div class="ttl">${esc(t.titlu)}</div><div class="tmeta"><span>${esc(TIP_LABEL[t.tip]||t.tip)}</span>${votPanaHtml(t)}</div></div>${ic('chevron-right')}</div>`).join('')}</section>`:''}
+   <section class="sec"><div class="hd"><h2>De făcut</h2>${mine.length?`<span class="nrc">${mine.length}</span>`:''}${stare?`<span class="stare">${stare}</span>`:''}</div>${mine.length?list(mine.slice(0,5)):`<div class="empty">${ic('check')}Nu ai nimic de făcut acum.</div>`}${mine.length>5?`<button class="btn ghost sm" data-act="taskMele">Vezi toate cele ${mine.length}</button>`:''}</section>
+  </div><aside>${urmeazaHtml()}${echipa?`<button type="button" class="men" data-act="taskEchipa">${ic('users')}<span>${echipa===1?'Un task întârziat':echipa+(echipa%100>=20||echipa%100===0?' de':'')+' task-uri întârziate'} în echipă</span>${ic('chevron-right')}</button>`:''}</aside></div>`;
  },
 });
 
+// Deschide pagina Task-uri cu lista curată: ale mele, ale tuturor sau ale unei funcții
+function arataTask(ale,functie){Object.assign(F,{mine:ale,functie:functie||'',q:'',scope:'',dept:'',ev:'',status:''});TM='list';view='tasks';localStorage.setItem('uso_view',view);renderApp();scrollTo(0,0);}
+// Post-it-urile cu câte task-uri are fiecare funcție, pe pagina Echipă
+const incarcareHtml=()=>simplu()?'':sect('incarcare','Încărcare pe funcții',dashPostits().replace('<h2>Încărcare pe funcții</h2>','<span class="grow"></span>'),DASH_EDIT);
 Object.assign(ACTIONS, {
  dashLaLoc(){localStorage.removeItem(dashCheie());renderApp();},
  toggleDashEdit(){DASH_EDIT=!DASH_EDIT;renderApp();},
- taskMele(){F.mine=true;F.scope=F.functie=F.dept=F.ev=F.status='';TM='list';view='tasks';localStorage.setItem('uso_view',view);renderApp();},
- teamFilter(el){F.functie=el.dataset.f;F.scope='';F.dept='';F.ev='';F.mine=false;view='tasks';localStorage.setItem('uso_view',view);renderApp();},
+ taskMele(){arataTask(true);},
+ taskEchipa(){arataTask(false);},
+ teamFilter(el){arataTask(false,el.dataset.f);},
 });
 
 // Pagina Echipă pentru serverele dinainte de 7.3 (cea nouă e în 15_harta.js)
 function echipaVeche(){
   const grup={};D.coordStats.forEach(c=>{(grup[c.dept||'Conducere']=grup[c.dept||'Conducere']||[]).push(c);});
   return '<h2 class="tp" style="margin:0 0 16px">Echipa</h2>'+Object.keys(grup).sort((a,b)=>(b==='Conducere')-(a==='Conducere')||a.localeCompare(b,'ro')).map(g=>`<div class="sec"><div class="hd"><h2>${esc(g)}</h2><span class="muted small">${grup[g].length}</span></div><div class="grid">${grup[g].map(c=>`<div class="card team-card" data-act="teamFilter" data-f="${esc(c.functie)}"><div style="display:flex;gap:12px;align-items:center"><span class="av" style="background:${culoareDept(g)}" aria-hidden="true">${esc(initiale(c.nume))}</span><div style="min-width:0"><b>${esc(c.nume)}</b><div><span class="pas" style="background:${culoareDept(g)}">${esc(c.functie)}</span></div></div></div>
-  <div class="row" style="margin:12px 0 8px"><span class="badge s-prog">${c.count} active</span><span class="badge s-ok">${c.doneCount} finalizate</span></div>${c.journalUrl?linkA(c.journalUrl,'Jurnal activitate'):'<span class="muted small">Fără jurnal încă</span>'}</div>`).join('')}</div></div>`).join('');
+  <div class="row" style="margin:12px 0 8px"><span class="badge s-prog">${c.count} active</span><span class="badge s-ok">${c.doneCount} finalizate</span></div>${c.journalUrl?linkA(c.journalUrl,'Jurnal activitate'):''}</div>`).join('')}</div></div>`).join('')+incarcareHtml();
  }

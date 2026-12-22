@@ -5,24 +5,25 @@ const GHID=[
  {k:'cont',t:'Contul și conectarea',i:'key-round',l:[
   ['intru','Cum intru în cont?',['Alege funcția ta din listă.','Scrie PIN-ul de 6 cifre sau cere un cod pe email.','Rămâi conectat 14 zile pe același dispozitiv.'],'conectare login logare autentific parola'],
   ['pinuitat','Am uitat PIN-ul. Ce fac?',['La conectare, alege codul pe email.','După ce intri, deschide Setări și pune un PIN nou. În primele 15 minute nu ți se cere cel vechi.'],'pierdut parola resetez recuperez stiu amintesc'],
-  ['pinpun','Cum pun sau schimb PIN-ul?',['Deschide Setări, sus. Pe telefon e în meniul cu trei puncte.','Scrie PIN-ul nou, de 6 cifre, fără modele simple ca 123456.','Celelalte dispozitive ies din cont și intră cu PIN-ul nou.'],'setez modific parola noua'],
+  ['pinpun','Cum pun sau schimb PIN-ul?',['Deschide Setări: pe telefon la „Mai mult”, jos; pe calculator din meniul cu trei puncte, sus.','Scrie PIN-ul nou, de 6 cifre, fără modele simple ca 123456.','Celelalte dispozitive ies din cont și intră cu PIN-ul nou.'],'setez modific parola noua'],
   ['pinblocat','De ce scrie „Prea multe încercări greșite”?','După 5 PIN-uri greșite, conectarea cu PIN se oprește 15 minute. Poți intra între timp cu cod pe email.','blocat lasa incercari'],
   ['cod','Nu primesc codul pe email.',['Uită-te în Spam și în Promoții.','Codul e valabil 10 minute; după aceea cere altul.','Dacă tot nu vine, roagă VPI să verifice emailul funcției tale.'],'vine mail ajunge spam otp'],
   ['functie','Funcția mea nu are cont. Cum o cer?',['La conectare, alege funcția ta.','Scrie numele și adresa ta Gmail, apoi codul primit pe email.','Cererea e verificată și aprobată. Primești un email când e gata.'],'cont nou inregistrez inscriu membru creez'],
   ['emailnou','Mi-am schimbat emailul sau funcția.','Contul e legat de funcție și de email. Doar VPI le poate schimba, din Panoul admin.','adresa noua alt mail'],
-  ['ies','Cum ies din cont?','Apasă Ieșire, sus. Pe telefon e în meniul cu trei puncte. Fă asta mereu pe un telefon sau calculator care nu e al tău.','deconectez logout delogare iesire']]},
+  ['ies','Cum ies din cont?','Apasă Ieșire: pe telefon la „Mai mult”, jos; pe calculator din meniul cu trei puncte, sus. Fă asta mereu pe un telefon sau calculator care nu e al tău.','deconectez logout delogare iesire']]},
  {k:'tasks',t:'Task-uri',i:'list-checks',l:[
   ['dau','Cum dau un task cuiva?',['Pentru un eveniment, apasă „+ Task nou” pe cardul evenimentului. Altfel, din pagina Task-uri.','Scrie ce trebuie făcut și pentru cine: un nume sau o funcție. Dacă alegi doar departamentul, merge la managerul lui.','Dacă nu ești în conducere, pentru altă funcție pleacă o propunere, pe care o aprobă VPI.'],'creez adaug fac nou sarcina atribui trimit deleg pun','tasks'],
-  ['alemele','Unde văd ce am de făcut?','Pe Acasă sunt task-urile tale. În pagina Task-uri le vezi cu termen, status și detalii.','sarcini mele gasesc lista azi','dash'],
+  ['alemele','Unde văd ce am de făcut?','Pe Acasă, la „De făcut”. În pagina Task-uri, „Ale mele” le arată pe toate, grupate după termen, iar „Toate” le arată și pe ale colegilor.','sarcini mele gasesc lista azi toate colegilor','dash'],
+  ['filtre','Cum caut sau filtrez task-urile?','În pagina Task-uri, apasă „Filtre”. Poți căuta după nume, alege statusul, departamentul, evenimentul sau funcția și poți trece de la listă la tablou.','caut cautare filtru filtrez departament status tablou functii','tasks'],
   ['gata','Cum marchez un task ca terminat?','Bifează pătratul din listă sau apasă „Am făcut task-ul” pe pagina lui. Dacă toți pașii din checklist sunt bifați, se închide singur.','finalizez inchid termin bifez gata','tasks'],
   ['debifez','Am bifat din greșeală. Cum revin?',['În primele 5 secunde, apasă „Anulează”.','După aceea, deschide „Finalizate”, jos în pagina Task-uri, și debifează-l.','Responsabilul poate face asta 24 de ore. Conducerea, oricând până la arhivare.'],'gresit debifez redeschid inapoi anulez desfac finalizat','tasks'],
-  ['lucru','Cum arăt că lucrez la un task?','Apasă „Mă apuc de el” în listă sau apasă pe status, direct pe card, și alege „În lucru”. Doar deschiderea unui task nu îi schimbă statusul.','lucru status schimb incep apuc','tasks'],
-  ['mut','Cum mut un post-it în altă coloană?','În Tablou, trage-l cu mouse-ul. Pe telefon, ține degetul apăsat puțin, apoi mută. Coloanele unde nu poate merge se estompează.','tablou trag coloana kanban muta','tasks'],
+  ['lucru','Cum arăt că lucrez la un task?','Apasă pe status, direct în listă, și alege „În lucru”, sau deschide task-ul și apasă „Mă apuc de el”. Doar deschiderea unui task nu îi schimbă statusul.','lucru status schimb incep apuc','tasks'],
+  ['mut','Cum mut un post-it în altă coloană?','În pagina Task-uri, apasă „Filtre” și alege „Tablou”. Trage post-it-ul cu mouse-ul. Pe telefon, ține degetul apăsat puțin, apoi mută. Coloanele unde nu poate merge se estompează.','tablou trag coloana kanban muta','tasks'],
   ['ascunse','Unde sunt task-urile terminate?','Jos, în pagina Task-uri, la „Finalizate”. Vezi cine le-a terminat, când și dacă a fost la timp.','finalizate disparut vechi inchise istoric','tasks'],
   ['termen','Cum schimb termenul sau responsabilul?','Doar conducerea poate: apasă pe statusul de pe card și schimbă data sau omul. Dacă nu ești în conducere, scrie la „Discuție” ce ai nevoie.','deadline tarziu data prelungesc aman altcineva persoana','tasks'],
   ['ev-gresit','Am pus task-ul la evenimentul greșit.','Conducerea îl mută: apasă pe statusul de pe card și alege alt eveniment. Task-urile create automat rămân la evenimentul lor.','mut alt eveniment raport gresit','tasks'],
-  ['membri','Cum adaug colegi la un task?','Deschide task-ul și, la „Membri”, scrie numele sau funcția. Pot fi cel mult 5. Membrii pot lucra la task, dar responsabilul rămâne unul singur.','impreuna echipa membru coleg ajuta','tasks'],
-  ['checklist','Cum împart un task în pași?','Deschide task-ul și adaugă pașii la „Checklist”. Când îi bifezi pe toți, task-ul se închide singur.','pasi lista subtask etape','tasks'],
+  ['membri','Cum adaug colegi la un task?','Deschide task-ul, apasă „+ Coleg” și scrie numele sau funcția. Pot fi cel mult 5. Membrii pot lucra la task, dar responsabilul rămâne unul singur.','impreuna echipa membru coleg ajuta','tasks'],
+  ['checklist','Cum împart un task în pași?','Deschide task-ul, apasă „+ Pași” și scrie-i pe rând. Când îi bifezi pe toți, task-ul se închide singur.','pasi lista subtask etape','tasks'],
   ['scriu','Cum scriu cuiva despre un task?','Deschide task-ul și scrie la „Discuție”. Între două mesaje așteaptă 10 secunde.','mesaj chat comentariu discutie intreb'],
   ['reactii','Cum reacționez la un mesaj?','Ține apăsat pe mesaj, sau apasă pe fața mică de sub el, și alege ❤️, 👍 sau alta. Încă o apăsare o scoate. Cine a scris mesajul vede reacția la clopoțel. Tot de acolo poți copia textul.','reactie inima like emoji raspund copiez text mesajului apas lung'],
   ['sterg','Cum șterg un task?','Doar conducerea poate, de pe pagina task-ului. Task-urile obligatorii ale unui eveniment nu se șterg.','elimin scot','tasks'],
@@ -47,7 +48,7 @@ const GHID=[
   ['evnou','Cum creez un eveniment?',['Doar conducerea poate, din pagina Evenimente.','Scrie numele și data și alege dacă e mare sau mic.','Fiecare departament își primește singur task-urile, cu termene.'],'adaug fac nou','events'],
   ['cum-merge','Cum merge un eveniment, pas cu pas?',['Proiecte scrie textul.','Educațional îl verifică, iar Internaționalizare când sunt implicați studenți internaționali.','Președintele validează textul.','PR face afișul, care trece la vot.','HR pune formularul, iar Promoting planifică și face promovarea.'],'etape flux ordine pasi text afis','events'],
   ['rand','Ce înseamnă „Acum e rândul”?','Arată cine are ceva de făcut acum la eveniment, ca să meargă totul mai departe.','urmeaza departament intarzie','events'],
-  ['sala','Cum trec sala la un eveniment?',['SG sau SGA: la task-ul „Rezervarea sălii”, scrie sala și orele. Fără ele, task-ul nu se închide.','Conducerea o poate trece și direct, din pagina evenimentului, cu „Pune sala”. Atunci task-ul se închide singur.','Sala apare la eveniment și în calendar, iar echipa află la clopoțel. Dacă data evenimentului se schimbă, sala apare „de reconfirmat”.'],'sali rezervare rezerv aula amfiteatru loc ore cerere','events'],
+  ['sala','Cum trec sala la un eveniment?',['Deschide task-ul de rezervare și apasă „Trece sala”. Scrie sala și orele, iar task-ul se închide. Merge la orice task care pomenește o sală, și după ce a fost închis.','Conducerea o poate trece și direct, din pagina evenimentului, cu „Pune sala”. Atunci task-ul se închide singur.','Sala apare la eveniment și în calendar, iar echipa află la clopoțel. Dacă data evenimentului se schimbă, sala apare „de reconfirmat”.'],'sali rezervare rezerv aula amfiteatru loc ore cerere','events'],
   ['evmut','Cum schimb data unui eveniment?','Conducerea o schimbă din pagina evenimentului. Termenele task-urilor deschise se mută cu tot atâtea zile.','amanat alta mut modific reprogramez','events'],
   ['evanulat','Cum anulez un eveniment?','Conducerea îl anulează din pagina evenimentului și scrie motivul. Task-urile deschise se închid. Îl poți reactiva din „arată arhivate”.','sterg renunt anulare reactivez','events'],
   ['evinchis','Cum se închide un eveniment?','Președintele, VPI și VPE confirmă toți trei în pagina evenimentului. Apoi evenimentul se arhivează.','arhivez final termin confirmare','events'],
@@ -63,7 +64,8 @@ const GHID=[
  {k:'notif',t:'Notificări',i:'bell',l:[
   ['clopotel','Unde văd ce e nou?','La clopoțel: voturile care te așteaptă, mesajele, observațiile și task-urile primite.','noutati notificare anunt'],
   ['email','Primesc emailuri de la aplicație?','Nu la fiecare acțiune. Vin codurile de conectare și, dacă VPI l-a pornit, un singur email periodic cu ce ai rămas de făcut.','mail reminder spam des'],
-  ['push','Cum pornesc notificările pe telefon?',['Setări, „Anunță-mă când e o grafică de votat”, apoi Permite.','Pe iPhone, pune întâi aplicația pe ecranul principal și deschide-o de acolo.','Vin doar pentru grafică și se repetă la 3 ore, între 9 și 21, până votezi. Pentru restul, uită-te la clopoțel.'],'push notificare primesc alerta sunet apare opresc']]},
+  ['anunt','Cum îi anunț pe cei care nu au votat grafica?',['În pagina Voturi, la grafica ta, apasă „Anunță”. Conducerea poate anunța la orice grafică.','Primesc notificare pe telefon doar cei care nu au votat și au notificările pornite. Îți spunem și cine nu le are.','Se poate o dată la 10 minute, între 9 și 21. La graficele urgente, oricând.'],'anunta buton votat grafica nevotat reamintesc trimit','votes'],
+  ['push','Cum pornesc notificările pe telefon?',['Meniu, „Notificări pe telefon”, bifează și alege Permite. Cu „Trimite-mi o probă” vezi dacă ajung.','Pe iPhone, pune întâi aplicația pe ecranul principal și deschide-o de acolo.','Dacă scrie că sunt blocate, tot acolo găsești pașii pentru telefonul tău.','Vin doar pentru grafică și se repetă la 3 ore, între 9 și 21, până votezi. Pentru restul, uită-te la clopoțel.'],'push notificare primesc alerta sunet apare opresc']]},
  {k:'team',t:'Colegi, hartă și locație',i:'users',l:[
   ['cine','Cum aflu cine se ocupă de ceva?','În Echipă, colegii sunt grupați pe departamente. Apasă pe un coleg ca să vezi task-urile funcției lui.','responsabil persoana departament gasesc coleg','team'],
   ['online','Ce înseamnă punctul verde?','Persoana are aplicația deschisă acum.','online activ conectat','team'],
@@ -71,7 +73,7 @@ const GHID=[
   ['harta','Ce se vede pe hartă?','Doar cine și-a pornit locația. Punctul gri este ultimul loc știut, cu ora lui. Cei din același loc apar ca un singur punct, cu numărul lor.','colegii punct gri','harta'],
   ['vede-loc','Cine îmi vede locația?','Doar membrii cu cont, și numai dacă ai pornit-o tu.','intimitate privat date sigur']]},
  {k:'sg',t:'SG și SGA',i:'arrow-left',l:[
-  ['dau-sg','Cum dau un task celuilalt?',['În pagina Task-uri, alege să dai task-uri lui SG sau SGA.','Bifează unul sau mai multe și scrie, dacă vrei, de ce.','Task-ul rămâne al tău până când celălalt îl acceptă, la clopoțel.'],'mut transfer sga sg preia cedez secretar','tasks'],
+  ['dau-sg','Cum dau un task celuilalt?',['În pagina Task-uri, apasă „Dă task-uri lui…”.','Bifează unul sau mai multe și scrie, dacă vrei, de ce.','Task-ul rămâne al tău până când celălalt îl acceptă, la clopoțel.'],'mut transfer sga sg preia cedez secretar','tasks'],
   ['ajutor','Cum cer ajutor fără să dau task-ul?','Deschide task-ul și apasă „Am nevoie de ajutor”. Celălalt e anunțat și apare ca membru.','sprijin impreuna sga sg'],
   ['lipsesc','Lipsesc câteva zile. Cine îmi ține locul?','În Setări, la „Când lipsești”, alege perioada. Task-urile noi merg la celălalt și rămân la el. Cele pe care le ai deja le dai separat.','concediu vacanta inlocuitor plecat sesiune absent']]},
  {k:'app',t:'Aplicația și setările',i:'settings',l:[
@@ -82,7 +84,7 @@ const GHID=[
   ['vremeexact','Cât de exactă e vremea de pe site?',['Vine de la Open-Meteo, calculată pentru zona ta, și se reîmprospătează la 15 minute. O ploaie scurtă, pe un singur cartier, poate să lipsească.','Pe Acasă, apasă pe vreme ca să vezi orele următoare și ce ai atunci în calendar.'],'vremea exacta exact gresita prognoza ploua afara ore temperatura vant'],
   ['net','Merge fără internet?','Vezi ultimele date și ghidul acesta, dar ca să salvezi ceva ai nevoie de conexiune.','offline semnal conexiune'],
   ['dictez','Pot dicta în loc să scriu?','Da, cu microfonul din câmpurile de text, acolo unde browserul îl permite. Verifică textul înainte să trimiți.','voce microfon vorbesc'],
-  ['vechi','Văd o versiune veche sau ceva nu se încarcă.',['Apasă Reîncarcă, sus. Pe telefon e în meniul cu trei puncte.','Dacă nu ajunge, închide aplicația de tot și deschide-o din nou.'],'bug eroare merge aplicatia blocat refresh actualizez functioneaza']]},
+  ['vechi','Văd o versiune veche sau ceva nu se încarcă.',['Apasă Reîncarcă: pe telefon la „Mai mult”, jos; pe calculator din meniul cu trei puncte, sus.','Dacă nu ajunge, închide aplicația de tot și deschide-o din nou.'],'bug eroare merge aplicatia blocat refresh actualizez functioneaza']]},
  {k:'admin',t:'Pentru VPI',i:'settings',doar:()=>D.canAdminUsers,l:[
   ['adaug','Cum adaug un membru nou?','Din Panoul admin: alege funcția, scrie numele și emailul. Omul primește pe email linkul și un PIN.','cont creez persoana utilizator inregistrez'],
   ['dreptvot','Cum dau sau iau dreptul de vot?','Din Panoul admin, la persoana respectivă.','board poate vota'],
@@ -135,6 +137,6 @@ function ghidCorp(q){
 MODALS.ghid=m=>`<h1>Ghid USO</h1><label class="f"><span>Ce vrei să știi?</span><input id="ghidQ" type="text" autocomplete="off" enterkeyhint="search" placeholder="ex. am bifat din greșeală" value="${esc(m.q||'')}"></label><div id="ghidR" aria-live="polite">${ghidCorp(m.q)}</div>`;
 document.addEventListener('input',e=>{if(e.target.id!=='ghidQ'||!modal)return;modal.q=e.target.value;$('#ghidR').innerHTML=ghidCorp(modal.q);accesibil();});
 Object.assign(ACTIONS,{
- openGhid(){MORE_OPEN=false;openModal({type:'ghid',q:'',cap:{dash:'tasks',harta:'team'}[view]||view});},
+ openGhid(){openModal({type:'ghid',q:'',cap:{dash:'tasks',harta:'team'}[view]||view});},
  ghidMergi(el){modal=null;view=el.dataset.v;localStorage.setItem('uso_view',view);renderModal();renderApp();scrollTo(0,0);},
 });
