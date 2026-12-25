@@ -585,6 +585,10 @@ body.simplu .fin-l .tside{flex:1 1 100%;flex-direction:row;align-items:center;ju
 .rap{list-style:none;margin:0 0 16px;padding:0}.rap li{display:flex;gap:12px;padding:7px 0;font-size:16px;line-height:1.4;overflow-wrap:anywhere}.rap svg.i{flex:0 0 auto;margin-top:3px;color:var(--gold2)}.rap span{min-width:0}.rap small{display:block;color:var(--mu);font-size:14px}
 .calt{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:8px 0 16px}
 .calt button{font:inherit;font-weight:650;min-height:44px;padding:8px;border:1px solid var(--bd);border-radius:var(--r2);background:none;color:var(--c);cursor:pointer}.calt button:last-child:nth-child(odd){grid-column:1/-1}.calt button.on{border-color:var(--c);background:var(--f)}
+/* Casetele din „Ce adaugi?” (07_calendar.js) */
+.casete>.cas:not(:only-of-type){border:1px solid var(--bd);border-radius:var(--r2);padding:4px 12px;margin-bottom:12px}.cash{display:flex;align-items:center;justify-content:space-between;color:var(--c);min-height:44px}
+.cash .iconb{width:44px;height:44px;margin-right:-8px;border:0;background:none;color:var(--mu);cursor:pointer;display:grid;place-items:center}
+.cas .two{grid-template-columns:repeat(auto-fit,minmax(116px,1fr));gap:0 10px}.cas input[type=date],.cas input[type=time]{padding-left:9px;padding-right:5px}.cas input,.cas select{min-width:0;font-size:16px}.casete .cas-plus,.casete .cas-ok{width:100%}.casete .cas-plus{border-style:dashed;margin-bottom:12px}
 /* „Nu merge ceva” (23_probleme.js) */
 .calt.pr button{color:var(--tx)}.calt.pr button.on{color:var(--gold2);border-color:var(--gold);background:var(--gold-bg)}.prob h3{margin:0}.prob input{font-size:16px}
 .prob-s{border:1px solid var(--bd-soft);border-radius:var(--r2);padding:12px;margin-bottom:16px;line-height:1.5;overflow-wrap:anywhere}

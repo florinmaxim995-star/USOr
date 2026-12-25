@@ -50,7 +50,7 @@ function aplicaTema(){
   // Culorile din calendar sunt scrise în cod: pe fundal deschis trec pe nuanțe mai închise, ca să se citească
   if(typeof CAL_T!=='undefined'){
     CAL_T.ev[2]=lum?'#8a6100':'#ffdb58';CAL_T.post[2]=lum?'#5b3db5':'#c9b8ff';CAL_T.sed[2]=lum?'#1d5fbf':'#9cc7ff';
-    CAL_T.promo[2]=lum?'#96420a':'#ffb27a';CAL_T.activ[2]=lum?'#0b615c':'#7fdcd6';CAL_T.liber[2]=lum?'#9c2850':'#f5a8c0';CAL_T.sala[2]=lum?'#1b6640':'#8fe0b4';
+    CAL_T.promo[2]=lum?'#96420a':'#ffb27a';CAL_T.activ[2]=lum?'#0b615c':'#7fdcd6';CAL_T.ment[2]=lum?'#56620f':'#cde37a';CAL_T.liber[2]=lum?'#9c2850':'#f5a8c0';CAL_T.sala[2]=lum?'#1b6640':'#8fe0b4';
     CAL_T.ev[1]=lum?'rgba(255,200,40,.28)':'rgba(255,219,88,.18)';
   }
   let m=document.querySelector('meta[name=theme-color]');
