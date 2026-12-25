@@ -30,7 +30,7 @@ function deFacut(){
     .sort((a,b)=>a.k<b.k?-1:a.k>b.k?1:0);
 }
 function dashSimplu(sus){
-  const l=deFacut(),arat=ACASA_TOT?l:l.slice(0,ACASA_MAX),urm=calItems().filter(x=>x.zi>=D.todayStr&&!x.anul).sort((a,b)=>(a.zi+a.ora).localeCompare(b.zi+b.ora))[0];
+  const l=deFacut(),arat=ACASA_TOT?l:l.slice(0,ACASA_MAX),urm=calItems().filter(x=>x.k!=='liber'&&x.zi>=D.todayStr&&!x.anul).sort((a,b)=>(a.zi+a.ora).localeCompare(b.zi+b.ora))[0];
   return `${sus}<section class="sec"><div class="hd"><h2>De făcut</h2>${l.length?`<span class="nrc">${l.length}</span>`:''}</div>
   ${arat.map(x=>x.vot?votRowSimplu(x.t):taskRow(x.t)).join('')||`<div class="empty">${ic('check')}Nu ai nimic de făcut acum.</div>`}
   ${l.length>ACASA_MAX?`<button class="btn ghost" data-act="acasaTot">${ACASA_TOT?'Arată mai puține':'Vezi toate cele '+l.length}</button>`:''}</section>

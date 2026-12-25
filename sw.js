@@ -1,6 +1,6 @@
 // Ține fișierele site-ului pe dispozitiv, pentru pornire rapidă și fără internet. Datele de pe server nu trec pe aici.
 // La fiecare versiune nouă, V trebuie să fie același cu ?v= din index.html.
-const V='8.4.0', CACHE='uso-'+V;
+const V='8.5.0', CACHE='uso-'+V;
 const FISIERE=['./','manifest.webmanifest','css/serif-latin.woff2','css/serif-latin-ext.woff2','css/cinzel-latin.woff2','css/cinzel-latin-ext.woff2','img/logo.png','img/logo-lat.png','img/logo-lat-negru.png','img/favicon.png','img/app-192.png','css/app.css?v='+V,
   ...['iconuri','00_core','01_auth','02_dashboard','03_admin','04_events','05_tasks','06_votes','07_calendar','08_meteo','09_tema','10_clipuri','11_zilnic','12_dictare','13_aplicatie','14_setari','15_harta','16_secretariat','17_ghid','18_anunt','19_reactii','20_sala','21_harti','22_raport'].map(n=>'js/'+n+'.js?v='+V)];
 

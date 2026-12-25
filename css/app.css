@@ -477,7 +477,15 @@ body.simplu .trow .tmain{flex:1 1 180px}
 body.simplu .trow .ttl{font-size:16px}
 body.simplu .trow .tmeta{font-size:14px}
 .trow .late{color:var(--bad)}
-body.simplu .calg{display:none!important}body.simplu .call{display:block}body.simplu .calf{display:none}
+body.simplu .call{display:block}body.simplu .calf{display:none}
+body.simplu .calhd,.calg.lunamica,.calz{max-width:520px}
+.calg.lunamica .dh{text-align:center;padding:0}
+.calg.lunamica .calc{min-height:52px;text-align:center;padding:4px 0;border-color:transparent;background:none;color:inherit;font:inherit}
+.calg.lunamica .calc .n{font-size:14px;color:var(--tx)}
+.calg.lunamica .calp{display:flex}
+.calg .calc.lib{background:rgba(245,120,160,.13)}
+.calg.lunamica .calc.ales{background:var(--gold)}.calg.lunamica .calc.ales .n{color:#1a1205;border-color:#1a1205}.calg.lunamica .calc.ales .calp i{background:#1a1205!important}
+.calz{margin-top:16px}.calz>.btn{margin-top:8px;width:100%}.calzh{display:flex;align-items:center;gap:8px;min-height:44px;margin-bottom:8px}.calzh h3{margin:0;flex:1}
 body.simplu .vc-actions{gap:12px;padding-left:16px!important;padding-right:16px!important}
 body.simplu .vc-btn{flex:1 1 0;max-width:220px;justify-content:center;white-space:nowrap;width:auto;height:56px;border-radius:var(--r3);padding:0 12px;display:inline-flex;align-items:center;gap:8px;font-size:16px;font-weight:650}
 body.simplu .vc-btn svg.i{width:22px;height:22px}
@@ -575,6 +583,8 @@ body.simplu .fin-l .tside{flex:1 1 100%;flex-direction:row;align-items:center;ju
 .qi input{font-size:16px}.qi .btn.on{border-color:var(--gold);color:var(--gold2)}.qi-e{margin:0;color:var(--mu)}
 .trow:has(>.qi){flex-wrap:wrap}.trow>.qi{flex:1 1 100%;margin:0 0 0 32px}body.simplu .trow>.qi{margin-left:0}.rowdone-sp{width:20px;margin-right:0}
 .rap{list-style:none;margin:0 0 16px;padding:0}.rap li{display:flex;gap:12px;padding:7px 0;font-size:16px;line-height:1.4;overflow-wrap:anywhere}.rap svg.i{flex:0 0 auto;margin-top:3px;color:var(--gold2)}.rap span{min-width:0}.rap small{display:block;color:var(--mu);font-size:14px}
+.calt{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:8px 0 16px}
+.calt button{font:inherit;font-weight:650;min-height:44px;padding:8px;border:1px solid var(--bd);border-radius:var(--r2);background:none;color:var(--c);cursor:pointer}.calt button:last-child:nth-child(odd){grid-column:1/-1}.calt button.on{border-color:var(--c);background:var(--f)}
 .evsala{display:flex;gap:8px;align-items:baseline;margin:0 0 10px;font-size:14px}.evsala svg.i{color:var(--gold2)}
 .evp{display:flex;align-items:center;gap:12px;margin-bottom:12px;color:var(--mu);font-size:13px;cursor:pointer}.evp .bar{flex:1;height:5px}
 .tinfo{display:flex;flex-wrap:wrap;gap:6px 18px;color:var(--mu);font-size:14px;margin-bottom:12px}
