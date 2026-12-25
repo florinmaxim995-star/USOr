@@ -267,7 +267,7 @@ function mTask(t){
   <h1>${esc(t.titlu)}</h1><div class="row" style="margin:6px 0 10px">${statBtn(t)}${isOverdue(t)?'<span class="badge s-bad">întârziat</span>':''}${eVar?'':eticheteVot(t)}${et.map(l=>`<span class="lchip on" style="--lc:${D.labelColors[l]};cursor:default">${esc(l)}</span>`).join('')}</div>
   <div class="tinfo">${t.idEv==='GENERAL'?'':`<span>${ic('calendar-days')} ${esc(evName(t.idEv))}</span>`}<span>${ic('clock')} ${t.deadData?fmtD(t.deadData)+(t.deadOra?' '+esc(t.deadOra):''):'fără termen'}</span><span>${ic('users')} ${t.respNume?esc(t.respNume)+' ('+esc(t.respFunctie)+')':'nealocat'}</span></div>${butoaneVot(t)}
   ${t.asteapta?`<div class="note">${ic('hourglass')} Așteaptă ${esc(t.asteapta)}. Te poți pregăti între timp; vezi aici când e gata.</div>`:''}
-  ${gataHtml(t)}${salaTask(t)}<div data-scope="te">${edit}</div>${mutareHtml(t)}
+  ${gataHtml(t)}${salaTask(t)}${postareTask(t)}<div data-scope="te">${edit}</div>${mutareHtml(t)}
   ${editing?'':contextBox(t)}
   ${simplu()?`${t.tip==='General'&&(t.checklist||[]).length?checklistBox(t,can):''}${voteBox}${sq}${rej}${chatBox}${sect('tmai','Mai multe',(t.tip==='General'?((t.checklist||[]).length?'':checklistBox(t,can))+labelsBox(t,can)+membersBox(t,can):'')+votesBox,false)}`
    :`${general?(pasi||modal.x_pasi?checklistBox(t,can):'')+(colegi||modal.x_coleg?membersBox(t,can):'')+(modal.x_et?labelsBox(t,can):''):''}${plusBox}
