@@ -36,7 +36,23 @@ const eInstalata=()=>matchMedia('(display-mode: standalone)').matches||navigator
 const eIphone=()=>/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();INSTAL=e;if(D&&view==='dash'&&!modal)renderApp();});
 addEventListener('appinstalled',()=>{INSTAL=null;toast('Aplicația e instalată');if(D)renderApp();});
-if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(e=>console.warn('Service worker',e));
+if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').then(urmaresteVersiunea).catch(e=>console.warn('Service worker',e));
+
+/* ---------- versiune nouă: o filă rămasă deschisă trece singură la ea, când omul nu face nimic ---------- */
+let LINISTE_MS=10000,MISCARE_LA=Date.now();
+['pointerdown','pointermove','keydown','wheel','touchmove'].forEach(e=>addEventListener(e,()=>{MISCARE_LA=Date.now();},{passive:true}));
+function potReincarca(){
+  const acum=Date.now();
+  return navigator.onLine!==false&&!modal&&!seScrie(document.body)&&!$('[aria-busy="true"]')&&!ASTEPT&&!LUCREAZA&&!LA_RAND.length&&!CERERI&&acum-CERERE_LA>=LINISTE_MS
+    &&(document.hidden||acum-MISCARE_LA>=LINISTE_MS)&&!(D?D.impersonating:L.sent);
+}
+function urmaresteVersiunea(reg){
+  let la=Date.now(),ceas=0;
+  const cauta=()=>{if(!document.hidden&&Date.now()-la>300000){la=Date.now();reg.update().catch(()=>{});}};
+  document.addEventListener('visibilitychange',cauta);setInterval(cauta,600000);
+  if(!navigator.serviceWorker.controller)return; // prima vizită: pagina e deja cea nouă
+  navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!ceas)ceas=setInterval(()=>{if(potReincarca()){clearInterval(ceas);location.reload();}},Math.min(3000,LINISTE_MS));});
+}
 
 const ghidIphone='<ol class="small" style="margin:8px 0;padding-left:20px"><li>Deschide site-ul în Safari.</li><li>Apasă butonul Share (pătratul cu săgeată în sus).</li><li>Alege „Add to Home Screen” („Adaugă la ecranul principal”).</li></ol>';
 function instalareContHtml(){

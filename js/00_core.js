@@ -169,6 +169,7 @@ const OCUPAT_REIA=4;
 // Un răspuns care nu mai vine (telefon adormit, semnal pierdut) nu are voie să țină pe loc restul salvărilor
 let API_MS=45000,LENT_MS=2500;
 const CITIRI=['getData','getArchivedTasks','markOpened','getHarta','getRaport','semnal'];
+let CERERI=0,CERERE_LA=0; // o versiune nouă nu reîncarcă pagina peste o cerere (vezi 13_aplicatie.js)
 async function cereServer(body,scrie){
   const c=new AbortController();let ceas;
   const limita=new Promise((ok,no)=>{ceas=setTimeout(()=>{c.abort();const e=new Error('Serverul nu a răspuns la timp. '+(scrie?'Verifică dacă s-a salvat înainte să încerci din nou.':'Încearcă din nou.'));e.tarziu=true;no(e);},API_MS+body.length/20);});
@@ -177,7 +178,7 @@ async function cereServer(body,scrie){
     catch(e){throw new Error('Nu am putut ajunge la server. Verifică internetul și încearcă din nou.');}
     try{return await res.json();}catch(e){throw new Error('Răspuns invalid de la server.');}
   };
-  try{return await Promise.race([limita,cere()]);}finally{clearTimeout(ceas);}
+  CERERI++;try{return await Promise.race([limita,cere()]);}finally{clearTimeout(ceas);CERERI--;CERERE_LA=Date.now();}
 }
 // O salvare care durează se vede, ca omul să știe că apăsarea a mers
 let IN_SALVARE=0;
