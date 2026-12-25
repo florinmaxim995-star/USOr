@@ -17,6 +17,7 @@ function mAdmin(){
   const templ=(D.templates||[]).slice().sort((a,b)=>a.nume.localeCompare(b.nume,'ro'));
   const tf=modal.templForm;
   return `<h1>${ic('settings')} Panou admin</h1><p class="muted small">Doar tu, ca VPI, vezi acest panou. Fiecare acțiune rămâne consemnată în jurnalul de activitate.</p>
+  ${probAdmin()}
   <h3>Adaugă o persoană pe o funcție</h3>
   <p class="muted small" style="margin-top:-6px">Alege o funcție existentă din listă sau scrie una nouă. La „Adaugă”, persoana primește un email cu linkul site-ului și un PIN cu care se conectează.</p>
   <form data-form="adminAdd">
