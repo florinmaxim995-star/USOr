@@ -36,7 +36,7 @@ function blocheaza(fortat){
     :`<div style="max-width:420px;margin:0 auto">${media}</div>${t.copy?`<p style="white-space:pre-wrap;overflow-wrap:anywhere">${esc(t.copy)}</p>`:''}
     <div class="vc-actions"><button class="vc-btn nope" data-act="lockNope" aria-label="Nu e bine">${ic('x')}</button><button class="vc-btn like" data-act="lockLike" data-id="${esc(t.id)}" aria-label="Bine">${ic('heart')}</button></div>
     ${LOCK_X?`<div class="vc-reject" data-scope="lockx">${field('Motiv','<select name="categorie">'+opts(catsFor(t))+'</select>')}${field('Ce trebuie schimbat? (min. 15 caractere, 3 cuvinte)','<textarea name="obs"></textarea>')}<button class="btn" data-act="lockTrimite" data-id="${esc(t.id)}">Trimite ${ic('x')}</button></div>`:''}`}</div>
-  <p style="text-align:center;margin-top:18px"><button class="btn ghost sm" data-act="logout">Ieșire din cont</button></p></div>`;
+  <p style="text-align:center;margin-top:18px">${probPoate()?'<button class="btn ghost sm" data-act="openProblema">Nu merge ceva</button> ':''}<button class="btn ghost sm" data-act="logout">Ieșire din cont</button></p></div>`;
 }
 // Redesenează pagina, fereastra și ecranul de vot
 const redeseneaza=()=>{renderApp();if(modal)renderModal();blocheaza(true);};

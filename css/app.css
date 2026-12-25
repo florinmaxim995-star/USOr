@@ -585,6 +585,11 @@ body.simplu .fin-l .tside{flex:1 1 100%;flex-direction:row;align-items:center;ju
 .rap{list-style:none;margin:0 0 16px;padding:0}.rap li{display:flex;gap:12px;padding:7px 0;font-size:16px;line-height:1.4;overflow-wrap:anywhere}.rap svg.i{flex:0 0 auto;margin-top:3px;color:var(--gold2)}.rap span{min-width:0}.rap small{display:block;color:var(--mu);font-size:14px}
 .calt{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:8px 0 16px}
 .calt button{font:inherit;font-weight:650;min-height:44px;padding:8px;border:1px solid var(--bd);border-radius:var(--r2);background:none;color:var(--c);cursor:pointer}.calt button:last-child:nth-child(odd){grid-column:1/-1}.calt button.on{border-color:var(--c);background:var(--f)}
+/* „Nu merge ceva” (23_probleme.js) */
+.calt.pr button{color:var(--tx)}.calt.pr button.on{color:var(--gold2);border-color:var(--gold);background:var(--gold-bg)}.prob h3{margin:0}.prob input{font-size:16px}
+.prob-s{border:1px solid var(--bd-soft);border-radius:var(--r2);padding:12px;margin-bottom:16px;line-height:1.5;overflow-wrap:anywhere}
+.prob-ok{text-align:center;padding:24px 0 8px}.prob-ok>svg.i{width:44px;height:44px;color:var(--ok)}.prob-ok h1{margin:8px 0 4px}.prob-ok p{margin:0 0 20px}
+.prob-c{overflow-wrap:anywhere}.prob-c p{margin:8px 0;white-space:pre-wrap}.prob-c .late{color:var(--bad)}.prob-c .row{margin-top:10px}#modal.peste{z-index:85}
 .evsala{display:flex;gap:8px;align-items:baseline;margin:0 0 10px;font-size:14px}.evsala svg.i{color:var(--gold2)}
 .evp{display:flex;align-items:center;gap:12px;margin-bottom:12px;color:var(--mu);font-size:13px;cursor:pointer}.evp .bar{flex:1;height:5px}
 .tinfo{display:flex;flex-wrap:wrap;gap:6px 18px;color:var(--mu);font-size:14px;margin-bottom:12px}
