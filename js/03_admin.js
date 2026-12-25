@@ -3,6 +3,10 @@
 // Au rămas voturi sau bife din perioada când funcția era fără om?
 const areProbe=f=>{const id='functie:'+normTight(f);return D.votes.some(v=>v.email===id)||D.tasks.some(t=>t.status==='Finalizat'&&t.det&&t.det.facut&&t.det.facut.email===id);};
 
+// Ce task-uri vede contul: doar ale lui sau tot
+const vedeHtml=r=>!serverMin('8.1.0')?'':r.vedeFix?'<div class="vede muted small">Vede mereu tot</div>'
+  :`<div class="vede" role="group" aria-label="Ce task-uri vede ${esc(r.functie)}"><span class="muted small">Task-uri</span><div class="vtog">${[[0,'Doar ale lui'],[1,'Tot']].map(([v,t])=>`<button type="button" class="${!!v===r.vedeTot?'on':''}" aria-pressed="${!!v===r.vedeTot}" data-act="adminVede" data-fn="${esc(r.functie)}" data-tot="${v}">${t}</button>`).join('')}</div></div>`;
+
 function freshAdminModal(){return {type:'admin',depts:(D.depts||[]).slice(),templForm:null};}
 
 
@@ -26,9 +30,10 @@ function mAdmin(){
   <form data-form="adminFunctie">${field('Funcție (existentă sau nouă)','<input name="functie" list="afn" maxlength="60" required autocomplete="off" placeholder="ex. VPE">')}${field('Departament (opțional)','<input name="dept" maxlength="40" placeholder="ex. Birou">')}
   <label class="citem" style="margin-bottom:12px"><input type="checkbox" name="poateVota" checked><span>Membru de board (are drept de vot)</span></label><button class="btn">Adaugă cont de funcție</button></form>`:''}
   <h3>Funcții &amp; conturi (${rows.length})</h3>
+  ${serverMin('8.1.0')?'<p class="muted small" style="margin-top:-6px">„Doar ale lui”: task-urile proprii, Acasă, Evenimente, Calendar, Voturi și Echipă. „Tot”: și task-urile celorlalți, plus harta; un manager doar le vede, nu le modifică.</p>':''}
   ${rows.length?rows.map(r=>`<div class="arow">
     <div class="grow"><span class="fn">${esc(r.functie)}</span><span class="boardtag ${r.poateVota?'on':'off'}">${r.poateVota?'board':'fără board'}</span>
-    <div class="${r.activ&&r.email?'who':'free'}">${r.activ&&r.email?esc(r.nume)+' · '+esc(r.email):r.liber?'cont de funcție, în așteptarea unui om':'— liberă, neocupată —'}</div></div>
+    <div class="${r.activ&&r.email?'who':'free'}">${r.activ&&r.email?esc(r.nume)+' · '+esc(r.email):r.liber?'cont de funcție, în așteptarea unui om':'— liberă, neocupată —'}</div>${vedeHtml(r)}</div>
     <div class="acts">
     ${serverMin('7.3.0')?(r.liber||r.activ&&r.email?(r.email===me().email?'':`<button class="btn sm" data-act="intraCa" data-e="${esc(r.liber?(D.allUsers.find(u=>u.liber&&u.functie===r.functie)||{}).email:r.email)}">Intră ca…</button>`):`<button class="btn sm" data-act="adminAddFunctie" data-fn="${esc(r.functie)}">Adaugă cont de funcție</button>`):''}
     <button class="btn ghost sm" data-act="adminToggleBoard" data-fn="${esc(r.functie)}" data-cur="${r.poateVota?'1':'0'}">${r.poateVota?'Revocă board':'Acordă board'}</button>
@@ -64,12 +69,15 @@ function mAdmin(){
   :`<button class="btn ghost sm" style="margin-top:10px" data-act="newTemplateForm">+ Șablon nou</button>`}`;
 }
 
-// Cereri pentru funcții libere (VPI; în lipsa lui, Președintele)
-function mClaims(){
-  const c=D.claims||[];
-  return `<h1>${ic('key-round')} Cereri de acces</h1><p class="muted small">Emailul fiecărei persoane a fost confirmat cu un cod. Verifică dacă persoana chiar preia funcția înainte să aprobi.</p>
-  ${c.length?c.map(x=>`<div class="arow"><div class="grow"><span class="fn">${esc(x.functie)}</span><div class="small">${esc(x.nume)} · ${esc(x.email)}</div><div class="muted small">Cerut la ${esc(x.data)}</div></div>
-    <div class="acts"><button class="btn sm" data-act="decideClaim" data-id="${esc(x.id)}" data-ok="1">Aprobă</button><button class="btn ghost sm" data-act="decideClaim" data-id="${esc(x.id)}" data-ok="0">Respinge</button></div></div>`).join(''):'<div class="empty">Nicio cerere în așteptare.</div>'}`;
+// Cineva fără cont cere acces: apare la notificările celui care aprobă (VPI; în lipsa lui, Președintele)
+const cereriAcces=()=>D.impersonating?[]:D.claims||[];
+const accesNoi=()=>cereriAcces().length+(D.pinGresit>Number(localStorage.getItem(seenKey())||0)?1:0);
+function accesNotif(){
+  const c=cereriAcces(),nou=serverMin('8.3.0'),p=D.pinGresit&&new Date(D.pinGresit);
+  return `${c.length?`<h3 style="margin-top:0">${c.length===1?'Cerere de acces':'Cereri de acces'}</h3>${c.map(x=>`<div class="note"><b>${esc(x.nume)}</b> · ${esc(x.email)}<div class="small">vrea funcția <b>${esc(x.functie)}</b> · ${esc(x.data.slice(0,16))}</div>
+    <div class="row" style="margin-top:8px"><button class="btn sm" data-act="decideClaim" data-id="${esc(x.id)}" data-ok="1">${ic('check')} ${nou?'Trimite codul':'Aprobă'}</button><button class="btn ghost sm" data-act="decideClaim" data-id="${esc(x.id)}" data-ok="0">Refuză</button></div></div>`).join('')}
+    ${nou&&c.length>3?'<div style="margin-bottom:16px"><button class="btn ghost sm" data-act="refuzaToate">Refuză-le pe toate</button></div>':''}`:''}
+  ${p?`<div class="nrow ${D.pinGresit>Number(localStorage.getItem(seenKey())||0)?'new':''}" data-act="openAccount"><div><b>PIN greșit de 5 ori la contul tău</b><div class="muted small">Pe ${p.toLocaleDateString('ro-RO',{day:'numeric',month:'long'})}, la ${p.toLocaleTimeString('ro-RO',{hour:'2-digit',minute:'2-digit'})}. Dacă nu ai fost tu, apasă aici și schimbă PIN-ul.</div></div>${ic('key-round')}</div>`:''}`;
 }
 
 /* ---------- ACȚIUNI (click) ---------- */
@@ -86,13 +94,17 @@ Object.assign(ACTIONS, {
    modal.templForm={id:t.id,nume:t.nume,dept:t.dept,titlu:t.titlu,checklist:t.checklist.join('\n'),etichete:t.etichete.slice()};renderModal();},
  cancelTemplateForm(){modal.templForm=null;renderModal();},
  delTemplate(el){if(!confirm('Ștergi definitiv acest șablon?'))return;return run(el,async()=>{await api('adminDeleteTemplate',{id:el.dataset.id});await done('Șablon șters');});},
- openClaims(){openModal({type:'claims'});},
- decideClaim(el){const c=(D.claims||[]).find(x=>x.id===el.dataset.id);if(!c)return;const aproba=el.dataset.ok==='1';
-   if(!confirm((aproba?'Aprobi':'Respingi')+' cererea lui '+c.nume+' pentru „'+c.functie+'”?'))return;
-   return run(el,async()=>{const r=await api('adminDecideClaim',{id:c.id,aproba});await done((aproba?'Acces aprobat':'Cerere respinsă')+(r.emailTrimis?'':' (emailul nu a putut fi trimis; anunță tu persoana)'));});},
+ decideClaim(el){const c=cereriAcces().find(x=>x.id===el.dataset.id);if(!c)return;const aproba=el.dataset.ok==='1',toate=D.claims.slice();
+   const muta=()=>{D.claims=(D.claims||[]).filter(x=>x.id!==c.id);},inapoi=()=>{D.claims=toate;renderApp();if(modal)renderModal();};
+   muta();renderApp();renderModal();
+   return cuAnulare(aproba?'Codul pleacă spre '+c.email:'Cerere refuzată',()=>bgSync(async()=>{const r=await api('adminDecideClaim',{id:c.id,aproba},muta);
+     if(!r.emailTrimis)toast('Contul e activ, dar emailul nu a plecat. Spune-i lui '+c.nume+' să ceară un cod din pagina de intrare.','err');return r;},inapoi),inapoi,muta);},
+ refuzaToate(el){if(!confirm('Refuzi toate cele '+cereriAcces().length+' cereri?'))return;return run(el,async()=>{await api('adminDecideClaim',{toate:true});await done('Cereri refuzate');});},
  openAdmin(){renderApp();openModal(freshAdminModal());},
  adminToggleBoard(el){const functie=el.dataset.fn;const next=el.dataset.cur!=='1';
    return run(el,async()=>{await api('adminSetBoardRight',{functie,poateVota:next});await done(next?'Drept de board acordat':'Drept de board revocat');modal=freshAdminModal();renderModal();});},
+ adminVede(el){const functie=el.dataset.fn,tot=el.dataset.tot==='1',r=(D.adminFunctions||[]).find(x=>x.functie===functie);if(!r||r.vedeTot===tot)return;
+   return run(el,async()=>{await api('adminSetVedere',{functie,tot});await done(tot?functie+' vede acum toate task-urile':functie+' vede acum doar task-urile lui');renderModal();});},
  adminDisconnect(el){const functie=el.dataset.fn;
    if(!confirm(el.textContent.includes('Desființează')?'Desființezi contul de funcție „'+functie+'”? Task-urile lui deschise rămân pe funcție, fără responsabil.':'Sigur deconectezi funcția „'+functie+'”? Contul se dezactivează și devine liberă pentru revendicare.'))return;
    return run(el,async()=>{await api('adminDisconnectUser',{functie});await done('Funcția a fost deconectată');modal=freshAdminModal();renderModal();});},

@@ -67,25 +67,41 @@ Object.assign(VIEWS, {
   const tarzii=mine.filter(isOverdue).length,azi=mine.filter(t=>!t.asteapta&&t.deadData===D.todayStr).length,h=oraAcum();
   const stare=[tarzii?`<b class="late">${tarzii===1?'un task întârziat':tarzii+' întârziate'}</b>`:'',azi?`<b>${azi===1?'un task':azi+' task-uri'}</b> cu termen azi`:''].filter(Boolean).join(' · ');
   const salut=`<div class="salut"><h1>${h>=5&&h<11?'Bună dimineața':h>=18||h<5?'Bună seara':'Bună ziua'}, ${esc(eu.liber?eu.functie:String(eu.nume||'').split(' ')[0])}</h1><p>${ZILE_LUNGI[new Date(D.todayStr+'T12:00:00Z').getUTCDay()]}, ${Number(D.todayStr.slice(8))} ${LUNI[Number(D.todayStr.slice(5,7))-1]}${vremeHtml()}</p></div>`;
-  if(simplu())return dashSimplu(salut);
   const pin=!D.hasPin&&!D.impersonating?`<div class="note">Poți intra mai repede cu un PIN, fără cod pe email. <button class="btn sm" data-act="openAccount" style="margin-left:8px">Setează PIN</button></div>`:'';
-  const echipa=D.canSeeAll?D.tasks.filter(t=>isOverdue(t)&&!eAlMeu(t)).length:0;
-  return `${salut}${pushInvitatie()||instalareAcasaHtml()||pin}
+  const invit=modNouHtml()||pushInvitatie()||instalareAcasaHtml()||pin;   // cel mult una odată
+  if(simplu())return dashSimplu(salut+invit);
+  return `${salut}${ansambluHtml()}${invit}
   <div class="acasa"><div>
-   ${toVote.length?`<section class="sec"><div class="hd"><h2>De votat</h2><span class="nrc">${toVote.length}</span></div>${toVote.slice(0,3).map(t=>`<div class="trow" data-act="nav" data-v="votes"><div class="tmain"><div class="ttl">${esc(t.titlu)}</div><div class="tmeta"><span>${esc(TIP_LABEL[t.tip]||t.tip)}</span>${votPanaHtml(t)}</div></div>${ic('chevron-right')}</div>`).join('')}</section>`:''}
+   ${toVote.length?`<section class="sec"><div class="hd"><h2>De votat</h2><span class="nrc">${toVote.length}</span></div>${toVote.slice(0,3).map(t=>`<div class="trow" data-act="laVot" data-id="${esc(t.id)}"><div class="tmain"><div class="ttl">${esc(t.titlu)}</div><div class="tmeta"><span>${esc(TIP_LABEL[t.tip]||t.tip)}</span>${votPanaHtml(t)}</div></div>${ic('chevron-right')}</div>`).join('')}</section>`:''}
    <section class="sec"><div class="hd"><h2>De făcut</h2>${mine.length?`<span class="nrc">${mine.length}</span>`:''}${stare?`<span class="stare">${stare}</span>`:''}</div>${mine.length?list(mine.slice(0,5)):`<div class="empty">${ic('check')}Nu ai nimic de făcut acum.</div>`}${mine.length>5?`<button class="btn ghost sm" data-act="taskMele">Vezi toate cele ${mine.length}</button>`:''}</section>
-  </div><aside>${urmeazaHtml()}${echipa?`<button type="button" class="men" data-act="taskEchipa">${ic('users')}<span>${echipa===1?'Un task întârziat':echipa+(echipa%100>=20||echipa%100===0?' de':'')+' task-uri întârziate'} în echipă</span>${ic('chevron-right')}</button>`:''}</aside></div>`;
+  </div><aside>${urmeazaHtml()}</aside></div>`;
  },
 });
 
+/* ---------- ansamblul, pentru conturile care văd tot ---------- */
+// Un eveniment e rămas în urmă când are cel puțin un task întârziat
+const taskTarzii=()=>D.tasks.filter(t=>isOverdue(t)&&t.status!=='Propunere');
+const evInUrma=()=>evActive().filter(e=>!e.anulat).map(e=>({e,n:taskTarzii().filter(t=>t.idEv===e.id).length})).filter(x=>x.n);
+function ansambluHtml(){
+  if(D.limitat)return'';
+  const t=taskTarzii().length,v=D.tasks.filter(x=>VOTABLE.includes(x.tip)&&x.status==='La vot').length,u=evInUrma().length;
+  if(!t&&!v&&!u)return'';
+  const c=(act,n,unu,multe,x)=>`<button type="button" class="cif ${n?'':'zero'}" data-act="${act}" ${x||''}><b>${n}</b><small>${n===1?unu:multe}</small></button>`;
+  return `<div class="cifre">${c('taskEchipa',t,'task întârziat','task-uri întârziate')}${c('nav',v,'material la vot','materiale la vot','data-v="votes"')}${c('evUrma',u,'eveniment în urmă','evenimente în urmă')}</div>`;
+}
+MODALS.evUrma=()=>{const l=evInUrma();return `<h1>Evenimente rămase în urmă</h1>${l.map(({e,n})=>`<div class="nrow" data-act="openEvent" data-id="${esc(e.id)}"><div><b>${ic('calendar-days')} ${esc(e.nume)}</b><div class="muted small">${n===1?'un task întârziat':n+(n%100>=20||n%100===0?' de':'')+' task-uri întârziate'}</div></div><small>${textZile(zilePana(e.data))}</small></div>`).join('')||'<div class="empty">'+ic('check')+'Niciun eveniment nu e rămas în urmă.</div>'}`;};
+
 // Deschide pagina Task-uri cu lista curată: ale mele, ale tuturor sau ale unei funcții
-function arataTask(ale,functie){Object.assign(F,{mine:ale,functie:functie||'',q:'',scope:'',dept:'',ev:'',status:''});TM='list';view='tasks';localStorage.setItem('uso_view',view);renderApp();scrollTo(0,0);}
+function arataTask(ale,functie){if(D.limitat)ale=localStorage.getItem('uso_ale')!=='toate';Object.assign(F,{mine:ale,functie:functie||'',q:'',scope:'',dept:'',ev:'',status:''});TM='list';view='tasks';localStorage.setItem('uso_view',view);renderApp();scrollTo(0,0);}
 // Post-it-urile cu câte task-uri are fiecare funcție, pe pagina Echipă
 const incarcareHtml=()=>simplu()?'':sect('incarcare','Încărcare pe funcții',dashPostits().replace('<h2>Încărcare pe funcții</h2>','<span class="grow"></span>'),DASH_EDIT);
 Object.assign(ACTIONS, {
  dashLaLoc(){localStorage.removeItem(dashCheie());renderApp();},
  toggleDashEdit(){DASH_EDIT=!DASH_EDIT;renderApp();},
  taskMele(){arataTask(true);},
+ evUrma(){const l=evInUrma();if(l.length===1)openModal({type:'event',id:l[0].e.id});else openModal({type:'evUrma'});},
+ // Duce la Voturi exact la materialul apăsat
+ laVot(el){VOT_INTAI=el.dataset.id;ACTIONS.nav({dataset:{v:'votes'}});},
  taskEchipa(){arataTask(false);},
  teamFilter(el){arataTask(false,el.dataset.f);},
 });

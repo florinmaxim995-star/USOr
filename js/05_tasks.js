@@ -96,7 +96,7 @@ function filteredTasks(){
   if(F.status)t=t.filter(x=>x.status===F.status);
   if(F.dept)t=t.filter(x=>x.dept===F.dept);
   if(F.ev)t=t.filter(x=>x.idEv===F.ev);
-  if(F.mine)t=t.filter(eAlMeu);
+  if(F.mine&&!D.limitat)t=t.filter(eAlMeu);
   if(F.scope==='general')t=t.filter(x=>x.idEv==='GENERAL'||x.idEv==='SIDEQUEST');
   if(F.scope==='event')t=t.filter(x=>x.idEv!=='GENERAL'&&x.idEv!=='SIDEQUEST');
   if(F.functie)t=t.filter(x=>x.respFunctie===F.functie);
@@ -114,7 +114,7 @@ const colOf=s=>(COLS.find(c=>c.st.includes(s))||{}).k||'';
 
 function postit(t){
   const closed=CLOSED.includes(t.status),can=canEditTask(t)&&!closed;
-  const completable=can&&!VOTABLE.includes(t.tip)&&!CER_DATE.includes(t.tip)&&t.status!=='Propunere';
+  const completable=can&&!VOTABLE.includes(t.tip)&&!CER_DATE.includes(t.tip)&&!cereScurt(t)&&t.status!=='Propunere';
   const dl=t.deadData?fmtD(t.deadData)+(t.deadOra?' '+esc(t.deadOra):''):'fără termen';
   return `<div class="pi ${pcls(t.dept||t.id)} ${can?'':'nodrag'}" style="--rot:${rot(t.id)}deg;position:relative" data-drag="${can?'1':''}" data-id="${esc(t.id)}" data-act="openTask">${completable?`<label class="pidone" title="Bifează ca finalizat"><input type="checkbox" aria-label="Bifează ca finalizat" data-act="quickDone" data-id="${esc(t.id)}"></label>`:''}<div class="pt">${esc(t.titlu)}</div>
   ${t.asteapta?`<div class="muted small">${ic('hourglass')} așteaptă ${esc(t.asteapta)}</div>`:''}<div class="pm">${mutareTag(t)}<span>${esc(evName(t.idEv))}</span><span>${esc(t.dept)}</span><span>${t.respNume?esc(t.respNume):'<i>Nealocat</i>'}</span><span class="${isOverdue(t)?'late':''}">${dl}</span>${t.alocatLa&&t.respEmail?`<span>${ic('clock')} ${ago(t.alocatLa)}</span>`:''}</div>
@@ -155,7 +155,7 @@ function grupate(t){
 function tasksList(){
   let t=filteredTasks();
   if(TM==='board')return boardView(t);
-  if(TM==='func')return funcView(t);
+  if(TM==='func'&&!D.limitat)return funcView(t);
   if(!showArch)t=t.filter(x=>x.status!=='Arhivat');
   const fin=finalizateHtml(t);t=t.filter(x=>!CLOSED.includes(x.status));t.sort(byDead);
   if(CLOSED.includes(F.status))return fin||list([]);
@@ -209,7 +209,7 @@ function mTask(t){
       ${isMgr()?`<div class="two">${field('Termen','<input type="date" name="deadData" value="'+esc(t.deadData)+'">')}${field('Ora','<input type="time" name="deadOra" value="'+esc(t.deadOra)+'">')}</div>${field('Responsabil','<select name="resp">'+userOpts(t.respEmail)+'</select>')}${evSelect(t)}`:''}
       ${t.lipsa||t.tip==='Vot_Clip'?`${t.tip==='Vot_Clip'?bifeClip(t.det):''}<div class="bife">${bifaUrgent(t.det&&t.det.urgent)}</div>`:''}
       <div class="row"><button class="btn" data-act="saveTask">Salvează</button>${editBtn}
-      ${!votable&&!closed?'<button class="btn ghost" data-act="completeTask">'+ic('check')+' Finalizează</button>':''}
+      ${!votable&&!closed&&!cereScurt(t)?'<button class="btn ghost" data-act="completeTask">'+ic('check')+' Finalizează</button>':''}
       ${isMgr()&&!t.obligatoriu?'<button class="btn danger" data-act="deleteTask">Șterge</button>':''}</div>
       ${votable&&!closed?`<h3>Retrimite la vot (după modificări)</h3>${field('Notă pentru echipă','<input name="nota" maxlength="500" placeholder="Ce s-a schimbat?">')}<button class="btn ghost" data-act="resetVote">${ic('rotate-ccw')} Retrimite la vot</button>`:''}`;
     }
@@ -217,7 +217,7 @@ function mTask(t){
     const extra=t.tip==='HR_Nr_Voluntari'?`<p>Voluntari înscriși: <b>${(()=>{const ev=evById(t.idEv);return ev&&ev.hrNrVoluntari!=null?ev.hrNrVoluntari:'—';})()}</b></p>`:'';
     // Buton simplu de bifare, vizibil direct pe pagina task-ului (nu doar din „Editează”), pentru
     // orice task care se încheie printr-un singur click — fără vot, fără checklist.
-    const quickDoneBtn=(can&&!votable&&!CER_DATE.includes(t.tip)&&!closed&&t.status!=='Propunere')?'<button class="btn" data-act="completeTask">'+ic('check')+(serverMin('7.8.0')&&salaLipsa(t)?' Trece sala':' Am făcut task-ul')+'</button>':'';
+    const quickDoneBtn=(can&&!votable&&!CER_DATE.includes(t.tip)&&!cereScurt(t)&&!closed&&t.status!=='Propunere')?'<button class="btn" data-act="completeTask">'+ic('check')+(serverMin('7.8.0')&&salaLipsa(t)?' Trece sala':' Am făcut task-ul')+'</button>':'';
     // Orice task care are nevoie de un link (Drive, Canva…) sau o poză ca să meargă la vot — fie
     // că e deja o grafică de sistem, fie un task General creat manual (ex. un afiș) — primește direct
     // caseta simplă de link/poză pe pagina principală. Niciun buton separat, nicio conversie manuală:
@@ -243,7 +243,7 @@ function mTask(t){
       :t.tip==='Promo_Executie'?`<div data-scope="post">${field('Linkul postării','<input type="url" name="link" value="'+esc(t.link)+'" placeholder="https://instagram.com/…">')}${field('Sau scrie ce s-a făcut','<input name="copy" maxlength="500" value="'+esc(t.copy)+'" placeholder="ex. Am prezentat în 4 amfiteatre">')}<button class="btn" data-act="completeTask">${ic('check')} Promo realizat</button></div>`
       :t.tip==='HR_Formular'||t.tip==='Promo_Planificare'||t.tip==='HR_Nr_Voluntari'?'<button class="btn" data-act="editTask">Completează datele</button>':'';
     const aratCopy=t.copy&&!(pasBox&&(textDeVotat||['Intl_Traducere','Promo_Executie'].includes(t.tip)));
-    edit=`${aratCopy?`<p style="white-space:pre-wrap">${esc(t.copy)}</p>`:''}${extra}${simplu()&&t.tip==='General'&&quickLinkBox?sect('tlink','Are un link sau o poză de pus la vot?',quickLinkBox,false):linkMic?'':quickLinkBox}${mediaBox}${slideMic?'':addMoreBox}${pasBox}${quickDoneBtn||editBtn?`<div class="row tact">${quickDoneBtn}${maApucBtn(t).replace(' sm"','"')}${editBtn}</div>`:''}`;
+    edit=`${aratCopy?`<p style="white-space:pre-wrap">${esc(t.copy)}</p>`:''}${extra}${simplu()&&t.tip==='General'&&quickLinkBox?sect('tlink','Are un link sau o poză de pus la vot?',quickLinkBox,false):linkMic?'':quickLinkBox}${mediaBox}${slideMic?'':addMoreBox}${pasBox}${scurtBox(t)}${quickDoneBtn||editBtn?`<div class="row tact">${quickDoneBtn}${maApucBtn(t).replace(' sm"','"')}${editBtn}</div>`:''}`;
   }
   const eVar=t.tip==='Vot_Varianta';if(eVar)edit=variantaBox(t);
   const mv=myVote(t.id)||{};
@@ -370,7 +370,7 @@ async function kbCommit(id,colKey){
   const t=taskById(id);if(!t)return;const to=COLS.find(x=>x.k===colKey);if(!to)return;
   if(colOf(t.status)===to.k)return;
   const nu=oprestiMutarea(t,to);if(nu){toast(nu,'err');return;}
-  if(to.k==='done'&&cereSala(id))return;
+  if(to.k==='done'&&(cereSala(id)||opresteScurt(id)))return;
   // Post-it-ul rămâne pe loc în coloana nouă; serverul confirmă în fundal, iar la eroare se întoarce
   const status=to.k==='done'?'Finalizat':to.k==='vote'?'La vot':to.set, muta=()=>patchTask(id,x=>{x.status=status;}), snap=muta(), inapoi=()=>patchTask(id,x=>Object.assign(x,snap));
   return cuAnulare(to.k==='done'?'Task finalizat':to.k==='vote'?'Trimis la vot':'Mutat în „'+to.t+'”',
@@ -444,13 +444,13 @@ Object.assign(VIEWS, {
  tasks(){
   if(simplu())return tasksSimplu();
   const seg=(act,l,on)=>`<div class="vtog">${l.map(([k,t])=>`<button class="${on===k?'on':''}" aria-pressed="${on===k}" data-act="${act}" data-m="${k}">${t}</button>`).join('')}</div>`,toate=tasksWithArchived();
-  return `<div class="row sec"><h2 class="grow tp" style="margin:0">Task-uri</h2><button class="btn" data-act="newTask" data-ev="GENERAL">+ Task nou</button></div>
-  <div class="row tbara">${seg('ale',[['mele','Ale mele'],['toate','Toate']],F.mine?'mele':'toate')}<button class="btn ghost sm" data-act="filtre" aria-expanded="${FILTRE}">Filtre<span id="fnr">${filtreText()}</span> ${ic(FILTRE?'chevron-up':'chevron-down')}</button><button id="fsterge" class="btn ghost sm ${filtreAlese()?'':'hide'}" data-act="faraFiltre">${F.functie?esc(F.functie)+' ':'Șterge filtrele '}${ic('x')}</button>${daTaskuriBtn()}</div>
+  return `<div class="row sec"><h2 class="grow tp" style="margin:0">${D.limitat?'Task-urile mele':'Task-uri'}</h2><button class="btn" data-act="newTask" data-ev="GENERAL">+ Task nou</button></div>
+  <div class="row tbara">${D.limitat?'':seg('ale',[['mele','Ale mele'],['toate','Toate']],F.mine?'mele':'toate')}<button class="btn ghost sm" data-act="filtre" aria-expanded="${FILTRE}">Filtre<span id="fnr">${filtreText()}</span> ${ic(FILTRE?'chevron-up':'chevron-down')}</button><button id="fsterge" class="btn ghost sm ${filtreAlese()?'':'hide'}" data-act="faraFiltre">${F.functie?esc(F.functie)+' ':'Șterge filtrele '}${ic('x')}</button>${daTaskuriBtn()}</div>
   ${FILTRE?`<div class="card filtre"><input id="fq" aria-label="Caută" placeholder="Caută un task, un om sau un eveniment" value="${esc(F.q)}">
    <div class="filters"><select id="fst" aria-label="Status"><option value="">Toate statusurile</option>${opts([...new Set(toate.map(t=>t.status))],F.status)}</select>
    <select id="fdp" aria-label="Departament"><option value="">Toate departamentele</option>${opts([...new Set(toate.map(t=>t.dept))].sort(),F.dept)}</select>
    <select id="fev" aria-label="Eveniment"><option value="">Toate evenimentele</option>${opts([['GENERAL','Activitate generală'],['SIDEQUEST','Postări Sidequest'],...D.events.map(e=>[e.id,e.nume])],F.ev)}</select></div>
-   <div class="row">${seg('scope',[['','Toate'],['general','Generale'],['event','La evenimente']],F.scope)}${seg('tmode',[['list','Listă'],['board','Tablou'],['func','Pe funcții']],TM)}<label class="small"><input type="checkbox" data-act="toggleArch" ${showArch?'checked':''}> arată și arhivate</label></div>
+   <div class="row">${seg('scope',[['','Toate'],['general','Generale'],['event','La evenimente']],F.scope)}${seg('tmode',[['list','Listă'],['board','Tablou'],...(D.limitat?[]:[['func','Pe funcții']])],D.limitat&&TM==='func'?'list':TM)}<label class="small"><input type="checkbox" data-act="toggleArch" ${showArch?'checked':''}> arată și arhivate</label></div>
    ${D.canSeeAll?funcChips():''}</div>`:''}<div id="tl">${tasksList()}</div>`;
  },
 });
@@ -659,7 +659,7 @@ const finDeschis=()=>showArch||CLOSED.includes(F.status)||(D.impersonating?FIN_I
 function finRand(t){
   const p=poateDebifa(t),txt=gataText(t);
   return `<div class="trow" data-act="openTask" data-id="${esc(t.id)}">${p&&!simplu()?`<input type="checkbox" class="rowdone" checked aria-label="Debifează: nu e gata" title="Debifează: nu e gata" data-act="debifeaza" data-id="${esc(t.id)}">`:simplu()?'':'<span class="rowdone-sp"></span>'}<div class="tmain"><div class="ttl">${esc(t.titlu)}</div>
-  <div class="tmeta">${txt?`<span>${ic('check')} ${esc(txt)}</span>`:''}<span>${esc(evName(t.idEv))}</span><span>${esc(t.dept)}</span><span>${t.respNume?esc(t.respNume):'<i>Nealocat</i>'}</span></div></div>
+  <div class="tmeta">${t.info?`<span><b>${esc(infoText(t))}</b></span>`:''}${txt?`<span>${ic('check')} ${esc(txt)}</span>`:''}<span>${esc(evName(t.idEv))}</span><span>${esc(t.dept)}</span><span>${t.respNume?esc(t.respNume):'<i>Nealocat</i>'}</span></div></div>
   <div class="tside">${t.status==='Finalizat'?laTimp(t)||badge(t.status):badge(t.status)}<span class="dl">${t.deadData?'termen '+fmtD(t.deadData):'fără termen'}</span>${p&&simplu()?`<button class="btn ghost" data-act="debifeaza" data-id="${esc(t.id)}">Nu e gata</button>`:''}</div></div>`;
 }
 function finalizateHtml(l){

@@ -78,7 +78,8 @@ function voteCardHtml(t){
 }
 
 // Coada de vot, în ordinea afișată
-const votePending=()=>D.tasks.filter(x=>canVoteOn(x)&&!myVote(x.id)).sort(byDead);
+let VOT_INTAI='';   // materialul ales de pe Acasă vine primul
+const votePending=()=>D.tasks.filter(x=>canVoteOn(x)&&!myVote(x.id)).sort((a,b)=>(b.id===VOT_INTAI)-(a.id===VOT_INTAI)||byDead(a,b));
 // Versiunea văzută de votant; serverul refuză votul dacă materialul s-a schimbat între timp (voteSignature_)
 const voteVers=t=>versCur(t)?{versiune:versCur(t).n}:{};
 const voteSig=t=>JSON.stringify([t.link||'',t.galerie||[],t.copy||'']);
@@ -156,6 +157,7 @@ Object.assign(VIEWS, {
   return `<div class="row sec"><h2 class="grow tp" style="margin:0">Voturi</h2><button class="btn" data-act="propune">${ic('plus')} Pune ceva la vot</button></div>${pushInvitatie()}${cardSec}${props.length?`<div class="sec"><div class="hd"><h2>Propuneri de task</h2></div>${props.map(x=>`<div class="prow"><div><b>${esc(x.titlu)}</b><div class="muted small">pentru ${esc(x.respFunctie||'nealocat')}${x.respNume?' — '+esc(x.respNume):''} · propus de ${esc(x.autorCerere)}${x.deadData?' · termen '+fmtD(x.deadData):''}</div></div><div class="pa2">${D.signerSlot==='VPI'?`<button class="btn sm" data-act="approveProp" data-id="${esc(x.id)}">${ic('check')} Aprobă</button><button class="btn sm ghost" data-act="rejectProp" data-id="${esc(x.id)}">${ic('x')} Respinge</button>`:'<span class="muted small">Așteaptă VPI</span>'}</div></div>`).join('')}</div>`:''}
   ${aleMele.length?`<div class="sec"><div class="hd"><h2>Trimise de tine</h2></div>${aleMele.map(rand).join('')}</div>`:''}
   ${sect('vtoate',`Toate materialele la vot (${t.length})`,t.length?t.map(rand).join(''):'<div class="empty">Nimic în votare acum.</div>',!cur&&!aleMele.length&&!simplu())}
+  ${D.limitat?(l=>sect('vrez',`Alegeri încheiate (${l.length})`,l.length?l.map(rand).join(''):'',false))(D.tasks.filter(x=>x.altuia&&x.tip==='Vot_Varianta'&&CLOSED.includes(x.status))):''}
   ${simplu()?'':sect('vfeed','Feedback recent la grafici',dashFeedbackPostits(),false)}`;
  },
 });
