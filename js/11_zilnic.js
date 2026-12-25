@@ -56,7 +56,7 @@ const eEveniment=t=>!!evById(t.idEv);
 const eAutomat=t=>eEveniment(t)&&(t.obligatoriu||!!(t.det&&t.det.zile!==undefined));
 const eAlMeu=t=>t.respEmail===me().email||(t.membri||[]).some(m=>m.email===me().email)||(!t.respEmail&&normTight(me().functie)===normTight(t.respFunctie));
 const eDinDept=t=>!!normTight(me().dept)&&normTight(me().dept)===normTight(t.dept);
-const deschise=()=>D.tasks.filter(t=>!CLOSED.includes(t.status)&&t.status!=='Propunere'&&(D.canSeeAll||eAlMeu(t)||eDinDept(t)));
+const deschise=()=>dinListe().filter(t=>!CLOSED.includes(t.status)&&t.status!=='Propunere'&&(D.canSeeAll||eAlMeu(t)||eDinDept(t)));
 const zilePana=d=>Math.round((Date.parse(d)-Date.parse(D.todayStr))/864e5);
 const textZile=n=>n===0?'este azi':n===1?'mai este o zi':n>1?`mai sunt ${n} ${n%100>=20||n%100===0&&n>0?'de ':''}zile`:n===-1?'a fost ieri':`a fost acum ${-n} ${-n%100>=20?'de ':''}zile`;
 const cateTask=n=>n===0?'niciun task deschis':n===1?'un task deschis':`${n} ${n%100>=20||n%100===0?'de ':''}task-uri deschise`;
@@ -77,7 +77,7 @@ function rezumatHtml(){
   if(!gen.length&&!ev.length)return'';
   return `<h3 style="margin-top:0">${ic('sun')} Rezumatul zilei, ${fmtD(D.todayStr)}</h3>
   <p class="small" style="margin:0 0 6px"><b>Task-uri obișnuite:</b> ${cateTask(ale.length)} la tine${rest.length?`, ${rest.length} la ceilalți`:''}</p>${ale.slice(0,8).map(rand).join('')}${ale.length>8?`<p class="muted small">… și încă ${ale.length-8}</p>`:''}${altele}
-  ${ev.map(e=>`<div class="nrow" data-act="openEvent" data-id="${esc(e.id)}"><div><b>${ic('calendar-days')} ${esc(e.nume)}</b><div class="muted small">${cateTask(t.filter(x=>x.idEv===e.id).length)}</div></div><small>${textZile(zilePana(e.data))}</small></div>`).join('')}`;
+  ${ev.map(e=>`<div class="nrow" data-act="openEvent" data-id="${esc(e.id)}"><div><b>${ic('calendar-days')} ${esc(e.nume)}</b><div class="muted small">${cateTask(t.filter(x=>x.idEv===e.id).length)}${D.limitat?' la tine':''}</div></div><small>${textZile(zilePana(e.data))}</small></div>`).join('')}`;
 }
 // Pe Acasă: evenimentele care vin, cu numărătoarea, apoi postările și ședințele
 function urmeazaHtml(){
@@ -97,7 +97,7 @@ MODALS.setTaskuri=m=>{
   <form data-form="setTaskuri">${m.set.map((x,i)=>{const b=(n,l,on,dis)=>`<label class="citem"><input type="checkbox" name="${n}${i}" ${on?'checked':''} ${dis?'disabled':''}><span>${l}</span></label>`;
     return `<div class="set-r">${x.tip?`<b>${esc(x.titlu)}</b> <span class="muted small">${esc(x.dept)}</span>`:`<div class="two">${field('Titlu',`<input name="t${i}" maxlength="100" required value="${esc(x.titlu)}">`)}${field('Departament','<select name="d'+i+'">'+opts(depts,x.dept)+'</select>')}</div>`}
     <div class="bife" style="align-items:center"><label class="citem"><span>Zile</span><input type="number" name="z${i}" min="-120" max="${x.tip?0:60}" step="1" required value="${esc(x.zile)}" style="width:82px"></label>
-    ${x.intl&&x.tip?'<span class="tag">doar la internaționale</span>':b('m','mic',x.mic||x.fix,x.fix)+b('r','mare',x.mare||x.fix,x.fix)+(x.tip?'':b('n','internațional',x.intl))}${x.tip?(x.oblig?'<span class="tag">obligatoriu</span>':''):b('o','obligatoriu',x.oblig)+`<button type="button" class="btn ghost sm" data-act="scoateSet" data-i="${i}">${ic('x')} Scoate</button>`}</div></div>`;}).join('')}
+    ${x.intl&&x.tip?'<span class="tag">doar la internaționale</span>':b('m','mic',x.mic||x.fix,x.fix)+b('r','mare',x.mare||x.fix,x.fix)+(x.tip?'':b('n','internațional',x.intl))}${x.tip?(x.oblig?'<span class="tag">obligatoriu</span>':''):b('o','obligatoriu',x.oblig)+(x.cere?'<span class="tag">intră în raport</span>':'')+`<button type="button" class="btn ghost sm" data-act="scoateSet" data-i="${i}">${ic('x')} Scoate</button>`}</div></div>`;}).join('')}
   <button type="button" class="btn ghost sm" data-act="adaugaSet">+ Task nou în set</button>
   <div class="row" style="margin-top:14px"><button class="btn">Salvează setul</button><button type="button" class="btn ghost" data-act="setImplicit">Revino la setul inițial</button></div></form>`;
 };

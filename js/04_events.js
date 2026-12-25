@@ -10,6 +10,7 @@ const MIMES=['application/pdf','image/png','image/jpeg','application/vnd.openxml
 
 
 function evProgress(e){
+  if(e.gata){const [d,m]=e.gata;return{m,d,p:m?Math.round(d*100/m):0};} // cine vede doar task-urile lui află doar cât e gata
   const m=e.stadiu&&e.stadiu.length?e.stadiu:tasksForEvent(e.id).filter(t=>t.obligatoriu);const d=m.filter(t=>CLOSED.includes(t.status)).length;
   return {m:m.length,d,p:m.length?Math.round(d*100/m.length):0};
 }
@@ -50,7 +51,7 @@ const fmtLimita=s=>{const [z,o]=String(s||'').split(' ');return z?fmtD(z)+(o?' '
 function sponsoriBox(e){
   const arch=e.status==='Arhivat',sp=D.sponsors.filter(s=>s.idEv===e.id), pro=sp.filter(s=>s.tip==='Prospect'), conf=sp.filter(s=>s.tip==='Confirmat');
   return `  <h3>Sponsori (FR)</h3>
-  ${conf.length?`<div class="small"><b>Confirmați</b></div>${conf.map(s=>`<div class="vote good"><b>${esc(s.nume)}</b> — ${esc(s.detalii)} ${canFr()&&!arch?`<button class="btn danger sm" style="float:right" data-act="delSp" data-sid="${esc(s.id)}">${ic('x')}</button>`:''}</div>`).join('')}`:''}
+  ${conf.length?`<div class="small"><b>Confirmați</b></div>${conf.map(s=>`<div class="vote good"><b>${esc(s.nume)}</b>${s.detalii?' — '+esc(s.detalii):''} ${canFr()&&!arch?`<button class="btn danger sm" style="float:right" data-act="delSp" data-sid="${esc(s.id)}">${ic('x')}</button>`:''}</div>`).join('')}`:''}
   ${pro.length?`<div class="small"><b>De contactat</b></div>${pro.map(s=>`<div class="vote" data-scope="sp-${esc(s.id)}"><b>${esc(s.nume)}</b> ${esc(s.detalii)}${canFr()&&!arch?`<div class="row" style="margin-top:5px"><input name="detalii" class="grow" placeholder="Ce s-a primit?"><button class="btn sm" data-act="promoteSp" data-sid="${esc(s.id)}">Confirmat</button><button class="btn danger sm" data-act="delSp" data-sid="${esc(s.id)}">${ic('x')}</button></div>`:''}</div>`).join('')}`:''}
   ${!sp.length?'<p class="muted small">Niciun sponsor.</p>':''}
   ${canFr()&&!arch?`<div data-scope="addsp" style="margin-top:8px"><div class="two">${field('Sponsor','<input name="nume" maxlength="150">')}${field('Tip','<select name="tip"><option>Prospect</option><option>Confirmat</option></select>')}</div>${field('Detalii','<input name="detalii" maxlength="1000">')}<button class="btn ghost sm" data-act="addSp" data-id="${esc(e.id)}">Adaugă sponsor</button></div>`:''}`;
@@ -93,13 +94,13 @@ function mEvent(e){
   const dep=normTight(me().dept),viu=e.data&&!arch;
   const des=ts.filter(t=>!CLOSED.includes(t.status)),inch=ts.filter(t=>CLOSED.includes(t.status));
   return `<div class="mdl-cap"><h1>${esc(e.nume)}</h1><div class="row small">${badge(e.anulat?'Anulat':e.status)}${viu?`<span class="ramas">${textZile(zilePana(e.data))}</span>`:''}<span class="muted">${e.data?fmtD(e.data):'fără dată'}${typeof meteoEvHtml==='function'?meteoEvHtml(e):''}</span>${etichEv(e)}</div></div>
-  <div class="row small muted" style="margin-bottom:8px"><div class="bar grow"><i style="width:${p.p}%"></i></div>${p.d} din ${p.m} task-uri obligatorii gata</div>
+  ${D.limitat&&!p.m?'':`<div class="row small muted" style="margin-bottom:8px"><div class="bar grow"><i style="width:${p.p}%"></i></div>${p.d} din ${p.m} task-uri obligatorii gata</div>`}
   ${acumHtml(e)}
   ${e.anulat?`<div class="note">Anulat: ${esc(e.anulat)}</div>${isMgr()?`<button class="btn ghost sm" data-act="restoreEv" data-id="${esc(e.id)}">Reactivează evenimentul</button>`:''}`:''}
-  <div class="row" style="margin-bottom:12px">${taskNouEv(e)}${isMgr()&&!arch&&serverMin('6.6.0')?`<button class="btn ghost sm" data-act="editEv" data-id="${esc(e.id)}">${ic('pencil')} Modifică sau anulează</button>`:''}</div>
+  <div class="row" style="margin-bottom:12px">${taskNouEv(e)}${isMgr()&&!arch&&serverMin('6.6.0')?`<button class="btn ghost sm" data-act="editEv" data-id="${esc(e.id)}">${ic('pencil')} Modifică sau anulează</button>`:''}${raportBtn(e)}</div>
   ${e.vechi&&!ARCH_EV[e.id]&&ARCH_LOADING?'<p class="muted small" role="status">Se încarcă istoricul evenimentului…</p>':''}
   ${salaBox(e)}
-  ${sect('taskuri',`Task-uri (${!inch.length?des.length:des.length?des.length+' de făcut, '+inch.length+' gata':inch.length+', toate gata'})`,`${simplu()||!ts.length?'':`<div class="vtog" style="margin-bottom:12px">${[['list','Listă'],['board','Tablou']].map(([k,l])=>`<button class="${EVB===k?'on':''}" data-act="evbMode" data-m="${k}">${l}</button>`).join('')}</div>`}${EVB==='board'&&!simplu()?boardView(ts):!des.length&&inch.length?list(inch,false):list([...des].sort(byDead).slice(0,8),false)+sect('evrest',`Încă ${des.length-8} de făcut`,des.length>8?list([...des].sort(byDead).slice(8),false):'',false)+sect('evgata',`Gata (${inch.length})`,inch.length?list(inch,false):'',false)}`,true)}
+  ${D.limitat&&!ts.length?'<p class="muted small">Nu ai niciun task la evenimentul acesta.</p>':sect('taskuri',`${D.limitat?'Task-urile tale':'Task-uri'} (${!inch.length?des.length:des.length?des.length+' de făcut, '+inch.length+' gata':inch.length+', toate gata'})`,`${simplu()||!ts.length?'':`<div class="vtog" style="margin-bottom:12px">${[['list','Listă'],['board','Tablou']].map(([k,l])=>`<button class="${EVB===k?'on':''}" data-act="evbMode" data-m="${k}">${l}</button>`).join('')}</div>`}${EVB==='board'&&!simplu()?boardView(ts):!des.length&&inch.length?list(inch,false):list([...des].sort(byDead).slice(0,8),false)+sect('evrest',`Încă ${des.length-8} de făcut`,des.length>8?list([...des].sort(byDead).slice(8),false):'',false)+sect('evgata',`Gata (${inch.length})`,inch.length?list(inch,false):'',false)}`,true)}
   ${sect('stadiu','Stadiul departamentelor',faraTitlu(stadiuBox(e)),!ts.length)}
   ${sect('post','Postarea aprobată',faraTitlu(postariBox(e)),['prmarketing','promoting'].includes(dep))}
   ${sect('proiecte','Materiale Proiecte',`<div data-scope="proj">

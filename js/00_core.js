@@ -43,7 +43,7 @@ const app=$('#app');
 
 /* ---------- preferințele contului ---------- */
 // Serverul le ține pe cont (7.2); copia locală le aplică imediat, înainte să vină datele. În „Intră ca” se folosesc ale persoanei respective.
-const PREF={tema:['intunecat','luminos','auto'],mod:['detaliat','simplu'],meteo:['da','nu'],gata:['ascuns','arata']};
+const PREF={tema:['intunecat','luminos','auto'],mod:['simplu','detaliat'],meteo:['da','nu'],gata:['ascuns','arata']};
 const prefLocal=k=>k==='meteo'?(localStorage.getItem('uso_meteo_off')==='1'?'nu':'da'):localStorage.getItem('uso_'+k);
 function scriePrefLocal(k,v){if(k==='meteo'){v==='nu'?localStorage.setItem('uso_meteo_off','1'):localStorage.removeItem('uso_meteo_off');}else localStorage.setItem('uso_'+k,v);}
 function pref(k){const v=D&&D.impersonating?(D.prefs||{})[k]:prefLocal(k);return PREF[k].includes(v)?v:PREF[k][0];}
@@ -56,6 +56,7 @@ function prefDinDate(){
     Object.keys(PREF).forEach(k=>{
       const v=PREF_DRUM[k]||D.prefs[k];
       if(v){if(v!==prefLocal(k))scriePrefLocal(k,v);}
+      else if(k==='mod')localStorage.removeItem('uso_mod');  // nealese pe cont: pornește pe Simplu (8.4)
       else if(strain)scriePrefLocal(k,PREF[k][0]);         // rămase de la contul dinainte
       else if(pref(k)!==PREF[k][0])sus[k]=pref(k);          // alese înainte să existe pe cont
     });
@@ -124,12 +125,15 @@ function votesForTask(id){
   return ARCH_VOTES&&!base.length?ARCH_VOTES.filter(v=>v.idTask===id):base;
 }
 // Folosit DOAR de listele globale (board/listă/pe funcții) — respectă bifa „arată arhivate”.
-function tasksWithArchived(){return showArch&&ARCH_TASKS?D.tasks.concat(dinArhiva()):D.tasks;}
+function tasksWithArchived(){return showArch&&ARCH_TASKS?dinListe().concat(dinArhiva().filter(t=>!t.altuia)):dinListe();}
+// Contul care vede doar task-urile lui primește și materialele altora aflate la vot (`altuia`): ele stau doar la Voturi
+const dinListe=()=>D.limitat?D.tasks.filter(t=>!t.altuia):D.tasks;
+const areHarta=()=>serverMin('7.3.0')&&!D.limitat;
 // Folosit la nivel de eveniment (card, progres, pagina de detalii) — independent de bifa globală: dacă
 // istoricul evenimentului a fost deja cerut (la deschiderea lui), se vede, indiferent de „arată arhivate”.
 function tasksForEvent(idEv){
-  const base=D.tasks.filter(t=>t.idEv===idEv);
-  return ARCH_TASKS?base.concat(dinArhiva().filter(t=>t.idEv===idEv)):base;
+  const base=dinListe().filter(t=>t.idEv===idEv);
+  return ARCH_TASKS?base.concat(dinArhiva().filter(t=>t.idEv===idEv&&!t.altuia)):base;
 }
 let ARCH_LOADING=false;
 // payload: {} pentru tot istoricul vizibil (bifa „arată arhivate”), sau {idEv} pentru un singur eveniment
@@ -164,7 +168,7 @@ const OCUPAT_REIA=4;
 
 // Un răspuns care nu mai vine (telefon adormit, semnal pierdut) nu are voie să țină pe loc restul salvărilor
 let API_MS=45000,LENT_MS=2500;
-const CITIRI=['getData','getArchivedTasks','markOpened','getHarta','semnal'];
+const CITIRI=['getData','getArchivedTasks','markOpened','getHarta','getRaport','semnal'];
 async function cereServer(body,scrie){
   const c=new AbortController();let ceas;
   const limita=new Promise((ok,no)=>{ceas=setTimeout(()=>{c.abort();const e=new Error('Serverul nu a răspuns la timp. '+(scrie?'Verifică dacă s-a salvat înainte să încerci din nou.':'Încearcă din nou.'));e.tarziu=true;no(e);},API_MS+body.length/20);});
@@ -186,7 +190,7 @@ function arataSalvarea(n){
 // al = schimbarea din fundal căreia îi aparține cererea (vezi peLoc)
 async function api(action,payload,al){
   _dataFresh=false;
-  if(D&&D.impersonating&&!['getData','getArchivedTasks','markOpened','logout','getHarta',...(serverMin('7.3.0')?['voteTask','alegeVarianta','completeTask']:[])].includes(action))throw new Error(serverMin('7.3.0')?'Ești în contul altcuiva: de aici poți doar să votezi și să bifezi task-uri. Pentru restul, revino la contul tău.':'Aici poți doar să te uiți. Revino la contul tău ca să schimbi ceva.');
+  if(D&&D.impersonating&&!['getData','getArchivedTasks','markOpened','logout','getHarta','getRaport',...(serverMin('7.3.0')?['voteTask','alegeVarianta','completeTask','setInfo']:[])].includes(action))throw new Error(serverMin('7.3.0')?'Ești în contul altcuiva: de aici poți doar să votezi și să bifezi task-uri. Pentru restul, revino la contul tău.':'Aici poți doar să te uiți. Revino la contul tău ca să schimbi ceva.');
   // O mutare care încă se poate anula pleacă înaintea oricărei alte salvări
   if(ASTEPT&&!['getData','getArchivedTasks','markOpened','setPrefs','setLocatie','partajeaza','getHarta','semnal'].includes(action)){await ASTEPT.trimite();_dataFresh=false;}
   if(action==='logout'||action==='impersonate')await coadaGoala();
@@ -262,7 +266,7 @@ addEventListener('pagehide',()=>urmatoarea(true));
 const eText=e=>!!e&&/^(INPUT|TEXTAREA|SELECT)$/.test(e.tagName)&&!/^(checkbox|radio|button|file|hidden)$/.test(e.type);
 const seScrie=rad=>(rad.contains(document.activeElement)&&eText(document.activeElement))||$$('input,textarea',rad).some(e=>e.id!=='fq'&&eText(e)&&e.value!==e.defaultValue);
 function desenFundal(){
-  if(seScrie(app)){const l=$('#tl');if(l)l.innerHTML=tasksList();}else renderApp();
+  if(seScrie(app)){const l=$('#tl');if(l&&!seScrie(l))l.innerHTML=tasksList();}else renderApp();
   if(modal&&!seScrie($('#modal')))renderModal();
 }
 // Ce era scris într-o fereastră, ca să poată fi pus la loc dacă serverul refuză
@@ -288,11 +292,11 @@ const me=()=>D.user;
 
 const isMgr=()=>D.canManage;
 
-const canEditTask=t=>!t._nou&&t.tip!=='Vot_Varianta'&&(isMgr()||(t.membri||[]).some(m=>m.email===me().email)||t.respEmail===me().email||(!t.respEmail&&normTight(me().functie)===normTight(t.respFunctie))||(!!normTight(me().dept)&&normTight(me().dept)===normTight(t.dept))||(t.tip==='Sidequest_PR'&&D.isPrMgr));
+const canEditTask=t=>!t._nou&&!t.altuia&&t.tip!=='Vot_Varianta'&&((isMgr()&&!D.limitat)||(t.membri||[]).some(m=>m.email===me().email)||t.respEmail===me().email||(!t.respEmail&&normTight(me().functie)===normTight(t.respFunctie))||((!D.limitat||!t.respEmail&&t.status!=='Propunere')&&!!normTight(me().dept)&&normTight(me().dept)===normTight(t.dept))||(t.tip==='Sidequest_PR'&&D.isPrMgr));
 
 const canProiecte=()=>isMgr()||normTight(me().dept).includes('proiecte');
 
-const canFr=()=>isMgr()||normTight(me().dept)==='fr';
+const canFr=()=>isMgr()&&!D.limitat||normTight(me().dept)==='fr'; // ceilalți primesc doar numele sponsorilor confirmați
 
 const canVote=()=>me().poateVota||isMgr();
 
@@ -314,7 +318,7 @@ function patchTask(id,mutator){
 // Trimite schimbarea pe server în fundal; la eroare, revino la starea dinainte (rollback) și arată mesajul
 
 async function bgSync(apiCall,onFail){
-  try{ const r=await apiCall(); if(r&&r.ok===false) throw new Error(r.error||'Eroare'); if(r&&r.autoClosed) refresh(true); if(r&&r.puneSala&&!seScrie($('#modal'))&&taskById(r.puneSala))fereastraSala(taskById(r.puneSala)); if(r&&r.cereSala&&!seScrie($('#modal')))cereSala(r.cereSala); return r; }
+  try{ const r=await apiCall(); if(r&&r.ok===false) throw new Error(r.error||'Eroare'); if(r&&r.autoClosed) refresh(true); if(r&&r.puneSala&&!seScrie($('#modal'))&&taskById(r.puneSala))fereastraSala(taskById(r.puneSala)); if(r&&r.cereSala&&!seScrie($('#modal')))cereSala(r.cereSala); if(r&&r.cereInfo&&!seScrie($('#modal')))opresteScurt(r.cereInfo); return r; }
   catch(e){ onFail&&onFail(); renderApp(); if(modal&&modal.type==='task')renderModal(); toast(e.message||'Eroare','err'); }
 }
 
@@ -374,10 +378,10 @@ function renderApp(){
   prefDinDate();
   const foc=cheieFocus(app),tabla=$('.board',app),scr=tabla?tabla.scrollLeft:0,schimbat=ECRAN!==view;ECRAN=view;
   if(view==='sq')view='tasks';
-  const TB=TABS.filter(([k])=>(!simplu()||TAB_SIMPLU.includes(k))&&(k!=='harta'||serverMin('7.3.0')));
+  if(view==='harta'&&!areHarta())view='dash';
+  const TB=TABS.filter(([k])=>(!simplu()||TAB_SIMPLU.includes(k))&&(k!=='harta'||areHarta()));
   const cnt={votes:D.kpi.inVote+(D.signerSlot==='VPI'?D.kpi.pendingProposals||0:0)};
   app.innerHTML=`${D.impersonating?`<div class="imperbar">${ic('eye')} <span>Ești în contul <b>${esc(me().functie)}</b>${me().liber?'':' ('+esc(me().nume)+')'}${serverMin('7.3.0')?' · poți vota și bifa task-uri':' · doar vizualizare'}</span><button class="btn sm ghost" data-act="stopImpersonate">Ieși</button></div>`:''}
-  ${(D.claims||[]).length?`<div class="imperbar">${ic('key-round')} ${D.claims.length===1?'O cerere de acces așteaptă':D.claims.length+' cereri de acces așteaptă'} aprobarea ta <button class="btn sm ghost" data-act="openClaims">Vezi</button></div>`:''}
   <div class="offline" role="status">${ic('wifi-off')} Fără internet. Vezi ultimele date; nu se poate salva nimic acum.</div><header class="top"><img src="${logoLat()}" alt="USO"><div class="who"><b>${nameTag(me().nume)}</b><small>${esc(me().functie)}${me().dept?' · '+esc(me().dept):''}</small></div>
   <button class="btn ghost sm bell pin" data-act="openNotif" title="Notificări" aria-label="Notificări">${ic('bell')}${unread()?`<b class="bdg">${unread()}</b>`:''}</button><button class="btn ghost sm pin" data-act="openGhid" title="Ghid USO" aria-label="Ghid USO">${ic('circle-help')}</button><button class="btn ghost sm moreBtn ${simplu()?'':'doar-calc'}" data-act="meniu" title="Meniu" aria-label="Meniu">${ic('ellipsis')}</button></header>
   <nav class="toptabs" aria-label="Pagini">${TB.map(([k,l])=>`<button class="${view===k?'on':''}" ${view===k?'aria-current="page"':''} data-act="nav" data-v="${k}">${l}${cnt[k]?`<span class="cnt">${cnt[k]}</span>`:''}</button>`).join('')}</nav>
@@ -389,11 +393,11 @@ function renderApp(){
 }
 
 function taskRow(t,showEv){
-  const completable=canEditTask(t)&&!CLOSED.includes(t.status)&&!VOTABLE.includes(t.tip)&&!CER_DATE.includes(t.tip)&&t.status!=='Propunere';
+  const completable=canEditTask(t)&&!CLOSED.includes(t.status)&&!VOTABLE.includes(t.tip)&&!CER_DATE.includes(t.tip)&&!cereScurt(t)&&t.status!=='Propunere';
   if(simplu())return taskRowSimplu(t,completable);
   return `<div class="trow" data-act="openTask" data-id="${esc(t.id)}">${completable?`<input type="checkbox" class="rowdone" aria-label="Bifează ca finalizat" data-act="quickDone" data-id="${esc(t.id)}" title="Bifează ca finalizat">`:'<span class="rowdone-sp"></span>'}<div class="tmain"><div class="ttl">${esc(titluScurt(t))}</div>
   <div class="tmeta">${[t.asteapta?`<span>${ic('hourglass')} așteaptă ${esc(t.asteapta)}</span>`:'',showEv===false||!evById(t.idEv)?'':`<span>${esc(evName(t.idEv))}</span>`,t.respEmail===me().email?'':`<span>${t.respNume?esc(t.respNume):'Nealocat'}</span>`,mutareTag(t)].join('')}</div></div>
-  <div class="tside">${t.deadData?`<span class="dl ${isOverdue(t)?'late':''}">${termenScurt(t)}</span>`:''}${statBtn(t,'stx '+(STATUS_CLS[t.status]||''))}</div></div>`;
+  <div class="tside">${t.deadData?`<span class="dl ${isOverdue(t)?'late':''}">${termenScurt(t)}</span>`:''}${statBtn(t,'stx '+(STATUS_CLS[t.status]||''))}</div>${potScurt(t)?scurtHtml(t):''}</div>`;
 }
 
 // Task-urile create automat au numele evenimentului la coadă; în listă el apare oricum dedesubt
@@ -429,7 +433,7 @@ const myFeedback=()=>{
     .filter(x=>taskById(x.id)).sort((a,b)=>b.la-a.la).slice(0,20);
 };
 
-const unread=()=>{const s=Number(localStorage.getItem(seenKey())||0);return myNew().filter(t=>t.alocatLa>s).length+myFeedback().filter(x=>x.la>s).length+(rezumatNou()?1:0)+voturiObligatorii().length+mutariNoi();};
+const unread=()=>{const s=Number(localStorage.getItem(seenKey())||0);return myNew().filter(t=>t.alocatLa>s).length+myFeedback().filter(x=>x.la>s).length+(rezumatNou()?1:0)+voturiObligatorii().length+mutariNoi()+accesNoi();};
 
 const hsh=s=>{let h=0;for(const c of String(s))h=(h*31+c.charCodeAt(0))>>>0;return h;};
 
@@ -464,7 +468,6 @@ function renderModal(){
     else if(modal.type==='account')h=mAccount();
     else if(modal.type==='impersonate')h=mImpersonate();
     else if(modal.type==='admin')h=mAdmin();
-    else if(modal.type==='claims')h=mClaims();
     else if(MODALS[modal.type]){h=MODALS[modal.type](modal);if(h==null){modal=null;return renderModal();}}
   }catch(err){console.error(err);h='<p class="err">Eroare la afișare.</p>';}
   const sc=el.scrollTop;
@@ -491,7 +494,7 @@ function notifModal(){
   const rows=myNew().sort((a,b)=>b.alocatLa-a.alocatLa);
   const fb=myFeedback();
   const vot=votePending(),rez=rezumatHtml();
-  return `<h1>Notificări</h1>${pushPoate()&&pushOprit()?`<div class="nrow" data-act="openPush"><div><b>Notificările pe telefon sunt oprite aici</b><div class="muted small">Apasă ca să le pornești, pentru grafica de votat.</div></div>${ic('bell')}</div>`:''}${mutariNotif()}${vot.length?`<h3 style="margin-top:0">Votează</h3>${vot.map(x=>`<div class="nrow ${x.votPana&&x.votPana<Date.now()?'new':''}" data-act="openTask" data-id="${esc(x.id)}"><div><b>Votează: ${esc(x.titlu)}</b><div class="muted small">${esc(TIP_LABEL[x.tip]||x.tip)} ${eticheteVot(x)}</div></div><small>${votPanaHtml(x)}</small></div>`).join('')}`:''}${rez}${fb.length?`<h3>Mesaje și feedback</h3>${fb.map(x=>`<div class="nrow ${x.la>s?'new':''}" data-act="openTask" data-id="${esc(x.id)}"><div><b>${esc(taskById(x.id).titlu)}</b><div class="small">${esc(x.cine)}: ${esc(x.text)}</div></div><small>${ago(x.la-59000)}</small></div>`).join('')}<h3>Task-uri</h3>`:''}
+  return `<h1>Notificări</h1>${accesNotif()}${pushPoate()&&pushOprit()?`<div class="nrow" data-act="openPush"><div><b>Notificările pe telefon sunt oprite aici</b><div class="muted small">Apasă ca să le pornești, pentru grafica de votat.</div></div>${ic('bell')}</div>`:''}${mutariNotif()}${vot.length?`<h3 style="margin-top:0">Votează</h3>${vot.map(x=>`<div class="nrow ${x.votPana&&x.votPana<Date.now()?'new':''}" data-act="openTask" data-id="${esc(x.id)}"><div><b>Votează: ${esc(x.titlu)}</b><div class="muted small">${esc(TIP_LABEL[x.tip]||x.tip)} ${eticheteVot(x)}</div></div><small>${votPanaHtml(x)}</small></div>`).join('')}`:''}${rez}${fb.length?`<h3>Mesaje și feedback</h3>${fb.map(x=>`<div class="nrow ${x.la>s?'new':''}" data-act="openTask" data-id="${esc(x.id)}"><div><b>${esc(taskById(x.id).titlu)}</b><div class="small">${esc(x.cine)}: ${esc(x.text)}</div></div><small>${ago(x.la-59000)}</small></div>`).join('')}<h3>Task-uri</h3>`:''}
   ${rows.length?rows.map(x=>`<div class="nrow ${x.alocatLa>s?'new':''}" data-act="openTask" data-id="${esc(x.id)}"><div><b>${esc(x.titlu)}</b><div class="muted small">${esc(evName(x.idEv))} · ${badge(x.status)}</div></div><small>${ic('clock')} primit ${ago(x.alocatLa)}</small></div>`).join(''):'<div class="empty">Nu ai task-uri noi.</div>'}
 `;
 }
@@ -641,9 +644,9 @@ Object.assign(ACTIONS, {
 MODALS.meniu=()=>{
   const r=(act,i,t,sub,cls,x)=>`<button type="button" class="men ${cls||''}" data-act="${act}" ${x||''}>${i}<span>${t}${sub?`<small>${sub}</small>`:''}</span>${ic('chevron-right')}</button>`;
   // Paginile care nu încap jos pe telefon; pe calculator sunt deja sus
-  const pag=TABS.filter(([k])=>!(simplu()?TAB_SIMPLU:TAB_JOS).includes(k)&&(k!=='harta'||serverMin('7.3.0'))).map(([k,l])=>r(k==='harta'?'openHarta':'nav',TAB_ICONS[k],l,'',simplu()?'':'doar-tel',`data-v="${k}"`)).join('');
+  const pag=TABS.filter(([k])=>!(simplu()?TAB_SIMPLU:TAB_JOS).includes(k)&&(k!=='harta'||areHarta())).map(([k,l])=>r(k==='harta'?'openHarta':'nav',TAB_ICONS[k],l,'',simplu()?'':'doar-tel',`data-v="${k}"`)).join('');
   return `<h1>Mai mult</h1><div class="meniu">${pag}
-  ${r('openAccount',ic('smartphone'),'Setări','Aspect, locație, PIN')}${pushPoate()?r('openPush',ic('bell'),'Notificări pe telefon',PUSH_AICI?'Pornite aici':'Oprite aici'):''}${r('openGhid',ic('circle-help'),'Ghid USO','Cum se face orice în aplicație')}
+  ${D.impersonating?'':r('schimbaMod',ic('list-checks'),simplu()?'Treci pe Detaliat':'Treci pe Simplu',simplu()?'Toate paginile, tabloul și filtrele':'Text mai mare, doar ce ai de făcut')}${r('openAccount',ic('smartphone'),'Setări','Aspect, locație, PIN')}${pushPoate()?r('openPush',ic('bell'),'Notificări pe telefon',PUSH_AICI?'Pornite aici':'Oprite aici'):''}${r('openGhid',ic('circle-help'),'Ghid USO','Cum se face orice în aplicație')}
   ${D.canAdminUsers?r('openAdmin',ic('settings'),'Panou admin'):''}${D.canImpersonate&&!D.impersonating?r('openImpersonate',ic('eye'),'Intră ca…','Vezi aplicația ca altă funcție'):''}
   ${r('refresh',ic('refresh-cw'),'Reîncarcă')}${r('logout',ic('key-round'),'Ieșire')}</div>`;
 };

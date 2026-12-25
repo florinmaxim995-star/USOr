@@ -469,13 +469,11 @@ body.kb-trage{cursor:grabbing;-webkit-user-select:none;user-select:none}
 
 /* Modul Simplu: totul mai mare, butoane scrise, mai puține lucruri pe ecran */
 body.simplu main,body.simplu .mdl,body.simplu #votlock .in{zoom:1.15}
-body.simplu .mare{display:flex;align-items:center;gap:16px;width:100%;min-height:76px;text-align:left;font:inherit;color:var(--tx);background:var(--panel);border:1px solid var(--bd);border-radius:var(--r2);padding:12px 16px;margin-bottom:12px;cursor:pointer}
-.mare>span{flex:1;min-width:0}.mare b{display:block;font-size:20px;line-height:1.25}.mare small{font-size:14px;color:var(--mu)}
-.mare>svg.i:first-child{width:30px;height:30px;color:var(--gold2)}
-body.simplu .mare.cere{background:var(--gold-bg);border-color:var(--gold)}
 body.simplu .mdl .row>input[type=url],body.simplu .mdl form.row>input{flex:1 1 100%!important}
 body.simplu .trow{flex-wrap:wrap;gap:12px}
 body.simplu .trow .tmain{flex:1 1 180px}
+/* Pe telefon: titlul pe tot rândul, sub el termenul și butonul */
+@media(max-width:700px){body.simplu .trow:has(>.btn)>.tmain{display:contents}body.simplu .trow:has(>.btn) .ttl{flex:1 1 100%}body.simplu .trow:has(>.btn) .tmeta{flex:1 1 0;min-width:90px;margin:0}}
 body.simplu .trow .ttl{font-size:16px}
 body.simplu .trow .tmeta{font-size:14px}
 .trow .late{color:var(--bad)}
@@ -553,13 +551,16 @@ body.simplu .fin-l .tside{flex:1 1 100%;flex-direction:row;align-items:center;ju
 .btn.moreBtn{display:inline-flex}
 @media(max-width:700px){.doar-calc{display:none!important}.men.doar-tel{display:flex!important}}
 .acasa{display:grid;gap:8px 40px;grid-template-columns:minmax(0,3fr) minmax(0,2fr);align-items:start}
-.acasa .sec{margin-bottom:32px}
+.acasa .sec{margin-bottom:32px}.acasa .hd h2{white-space:nowrap}
 .nrc{background:var(--gold-bg);color:var(--gold2);border-radius:var(--r3);padding:1px 10px;font-size:13px;font-weight:650;font-variant-numeric:tabular-nums}
 .stare{margin-left:auto;color:var(--mu);font-size:14px}.stare b{color:var(--tx)}.stare b.late,.grup .late{color:var(--bad)}
 .nr-l{margin-bottom:8px}.nr .grow{min-width:0}.nr .bar{margin-top:8px;height:4px}
 .urm{display:flex;gap:12px;padding:10px 0;border-bottom:1px solid var(--bd-soft);cursor:pointer;font-size:14px}.urm span{color:var(--mu);white-space:nowrap;min-width:52px;font-variant-numeric:tabular-nums}.urm b{font-weight:500;min-width:0;overflow-wrap:anywhere}
 .acasa aside .btn{margin-top:16px}
 .men{display:flex;align-items:center;gap:14px;width:100%;min-height:56px;padding:8px 4px;background:none;border:0;border-bottom:1px solid var(--bd-soft);color:var(--tx);font:inherit;text-align:left;cursor:pointer}
+.cifre{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:24px}
+.cif{font:inherit;color:var(--tx);background:var(--panel);border:1px solid var(--bd-soft);border-radius:var(--r2);padding:12px 8px;text-align:center;cursor:pointer;min-height:76px}
+.cif b{display:block;font-size:26px;line-height:1.2;color:var(--gold2);font-variant-numeric:tabular-nums}.cif small{display:block;font-size:13px;line-height:1.3;color:var(--mu)}.cif.zero b{color:var(--mu)}
 .men>span{flex:1;min-width:0;font-weight:650}.men small{display:block;font-weight:400;color:var(--mu);font-size:13px}
 .men>svg.i:first-child{width:22px;height:22px;color:var(--gold2)}.men>svg.i:last-child{color:var(--mu)}
 .men:hover{background:var(--panel2)}.men.doar-tel{display:none}
@@ -569,6 +570,11 @@ body.simplu .fin-l .tside{flex:1 1 100%;flex-direction:row;align-items:center;ju
 .tbara{margin-bottom:16px;gap:8px 12px}.tbara #fsterge{border-style:dashed}
 .filtre{margin-bottom:16px;display:grid;gap:12px}.filtre .filters,.filtre .fchips{margin:0}
 .grup{border-top:0;border-bottom:1px solid var(--bd-soft)}.grup>summary{min-height:52px;font-size:15px}.grup>div{padding-bottom:12px}
+/* Răspunsul scurt din task și raportul evenimentului (22_raport.js) */
+.qi{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px;cursor:default}.qi .qi-n{width:130px;flex:0 1 130px}.qi>.mic-w,.qi>.qi-t{flex:1 1 180px;min-width:0}
+.qi input{font-size:16px}.qi .btn.on{border-color:var(--gold);color:var(--gold2)}.qi-e{margin:0;color:var(--mu)}
+.trow:has(>.qi){flex-wrap:wrap}.trow>.qi{flex:1 1 100%;margin:0 0 0 32px}body.simplu .trow>.qi{margin-left:0}.rowdone-sp{width:20px;margin-right:0}
+.rap{list-style:none;margin:0 0 16px;padding:0}.rap li{display:flex;gap:12px;padding:7px 0;font-size:16px;line-height:1.4;overflow-wrap:anywhere}.rap svg.i{flex:0 0 auto;margin-top:3px;color:var(--gold2)}.rap span{min-width:0}.rap small{display:block;color:var(--mu);font-size:14px}
 .evsala{display:flex;gap:8px;align-items:baseline;margin:0 0 10px;font-size:14px}.evsala svg.i{color:var(--gold2)}
 .evp{display:flex;align-items:center;gap:12px;margin-bottom:12px;color:var(--mu);font-size:13px;cursor:pointer}.evp .bar{flex:1;height:5px}
 .tinfo{display:flex;flex-wrap:wrap;gap:6px 18px;color:var(--mu);font-size:14px;margin-bottom:12px}
@@ -577,3 +583,4 @@ body.simplu .fin-l .tside{flex:1 1 100%;flex-direction:row;align-items:center;ju
 #salvare{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(18px + env(safe-area-inset-bottom,0px));z-index:95;background:var(--panel3);color:var(--tx);border:1px solid var(--bd);border-radius:var(--r3);padding:8px 18px;font-size:14px;box-shadow:var(--sh2);pointer-events:none}
 @media(max-width:900px){.acasa{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:700px){#salvare{bottom:calc(80px + env(safe-area-inset-bottom,0px))}.stare{margin-left:0}.acasa .sec{margin-bottom:28px}.filtre .vtog{flex:1 1 100%}.filtre .vtog button,.tbara .vtog button{flex:1}}
+.vede{display:flex;align-items:center;gap:8px;margin-top:8px}.vede.small{display:block}
